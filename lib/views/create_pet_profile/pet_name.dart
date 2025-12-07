@@ -75,8 +75,11 @@ class _CreatePetProfileState extends State<CreatePetProfile> {
             ),
             Divider(height: 1.h, color: theme.dividerColor),
             Expanded(
-              child: Padding(
-                padding: EdgeInsets.all(AppConstants.gap16Px.w),
+              child: SingleChildScrollView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: AppConstants.gap20Px.w,
+                  vertical: AppConstants.gap16Px.h,
+                ),
                 child: Column(
                   children: [
                     Row(
@@ -198,7 +201,10 @@ class _CreatePetProfileState extends State<CreatePetProfile> {
               ),
             ),
             Padding(
-              padding: EdgeInsets.all(AppConstants.gap16Px.w),
+              padding: EdgeInsets.symmetric(
+                horizontal: AppConstants.gap20Px.w,
+                vertical: AppConstants.gap16Px.h,
+              ),
               child: SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(

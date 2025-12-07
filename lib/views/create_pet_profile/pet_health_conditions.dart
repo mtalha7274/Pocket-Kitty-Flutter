@@ -74,135 +74,138 @@ class _CreatePetProfileStep2State extends State<CreatePetProfileStep2> {
             ),
             Divider(height: 1.h, color: theme.dividerColor),
             Expanded(
-              child: Padding(
-                padding: EdgeInsets.all(AppConstants.gap16Px.w),
-                child: SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Container(
-                              height: 8.h,
-                              decoration: BoxDecoration(
-                                color: theme.progressBarActive,
-                                borderRadius: BorderRadius.circular(999.r),
-                              ),
+              child: SingleChildScrollView(
+                padding: EdgeInsets.symmetric(
+                    vertical: AppConstants.gap16Px.h,
+                    horizontal: AppConstants.gap20Px.w),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            height: 8.h,
+                            decoration: BoxDecoration(
+                              color: theme.progressBarActive,
+                              borderRadius: BorderRadius.circular(999.r),
                             ),
                           ),
-                          Gap(AppConstants.gap8Px.w),
-                          Expanded(
-                              child: Container(
-                                  height: 8.h,
-                                  decoration: BoxDecoration(
-                                      color: theme.progressBarActive,
-                                      borderRadius:
-                                          BorderRadius.circular(999.r)))),
-                          Gap(AppConstants.gap8Px.w),
-                          Expanded(
-                              child: Container(
-                                  height: 8.h,
-                                  decoration: BoxDecoration(
-                                      color: theme.progressBarActive,
-                                      borderRadius:
-                                          BorderRadius.circular(999.r)))),
-                          Gap(AppConstants.gap8Px.w),
-                          Expanded(
-                              child: Container(
-                                  height: 8.h,
-                                  decoration: BoxDecoration(
-                                      color: theme
-                                          .progressBarActive, // Active for Step 2 based on prompt (or full based on HTML reference)
-                                      borderRadius:
-                                          BorderRadius.circular(999.r)))),
-                          Gap(AppConstants.gap8Px.w),
-                          Expanded(
-                              child: Container(
-                                  height: 8.h,
-                                  decoration: BoxDecoration(
-                                      color: theme
-                                          .progressBarActive, // Active for Step 2 based on prompt (or full based on HTML reference)
-                                      borderRadius:
-                                          BorderRadius.circular(999.r)))),
-                        ],
-                      ),
-                      Gap(AppConstants.gap24Px.h),
-                      SizedBox(
-                        width: 320.w,
-                        height: 320.h,
-                        child: Image.asset(
-                          'assets/images/cat_medical_illustration.png',
-                          fit: BoxFit.contain,
                         ),
+                        Gap(AppConstants.gap8Px.w),
+                        Expanded(
+                            child: Container(
+                                height: 8.h,
+                                decoration: BoxDecoration(
+                                    color: theme.progressBarActive,
+                                    borderRadius:
+                                        BorderRadius.circular(999.r)))),
+                        Gap(AppConstants.gap8Px.w),
+                        Expanded(
+                            child: Container(
+                                height: 8.h,
+                                decoration: BoxDecoration(
+                                    color: theme.progressBarActive,
+                                    borderRadius:
+                                        BorderRadius.circular(999.r)))),
+                        Gap(AppConstants.gap8Px.w),
+                        Expanded(
+                            child: Container(
+                                height: 8.h,
+                                decoration: BoxDecoration(
+                                    color: theme
+                                        .progressBarActive, // Active for Step 2 based on prompt (or full based on HTML reference)
+                                    borderRadius:
+                                        BorderRadius.circular(999.r)))),
+                        Gap(AppConstants.gap8Px.w),
+                        Expanded(
+                            child: Container(
+                                height: 8.h,
+                                decoration: BoxDecoration(
+                                    color: theme
+                                        .progressBarActive, // Active for Step 2 based on prompt (or full based on HTML reference)
+                                    borderRadius:
+                                        BorderRadius.circular(999.r)))),
+                      ],
+                    ),
+                    Gap(AppConstants.gap24Px.h),
+                    SizedBox(
+                      width: 320.w,
+                      height: 320.h,
+                      child: Image.asset(
+                        'assets/images/cat_medical_illustration.png',
+                        fit: BoxFit.contain,
                       ),
-                      Gap(AppConstants.gap24Px.h),
-                      TranslatedText(
-                        ViewConstants.healthConditionsTitle,
-                        textAlign: TextAlign.center,
+                    ),
+                    Gap(AppConstants.gap24Px.h),
+                    TranslatedText(
+                      ViewConstants.healthConditionsTitle,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: AppConstants.font24Px.f,
+                        fontWeight: FontWeight.bold,
+                        color: theme.primaryText,
+                      ),
+                    ),
+                    Gap(AppConstants.gap8Px.h),
+                    TranslatedText(
+                      ViewConstants.healthConditionsSubtitle,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: AppConstants.font16Px.f,
+                        fontWeight: FontWeight.normal,
+                        color: theme.subText,
+                      ),
+                    ),
+                    Gap(AppConstants.gap24Px.h),
+                    Container(
+                      constraints: BoxConstraints(maxWidth: 384.w),
+                      child: TextField(
+                        controller: _conditionsController,
+                        maxLines: 6,
                         style: TextStyle(
-                          fontSize: AppConstants.font24Px.f,
-                          fontWeight: FontWeight.bold,
                           color: theme.primaryText,
-                        ),
-                      ),
-                      Gap(AppConstants.gap8Px.h),
-                      TranslatedText(
-                        ViewConstants.healthConditionsSubtitle,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
                           fontSize: AppConstants.font16Px.f,
-                          fontWeight: FontWeight.normal,
-                          color: theme.subText,
                         ),
-                      ),
-                      Gap(AppConstants.gap24Px.h),
-                      Container(
-                        constraints: BoxConstraints(maxWidth: 384.w),
-                        child: TextField(
-                          controller: _conditionsController,
-                          maxLines: 6,
-                          style: TextStyle(
-                            color: theme.primaryText,
+                        decoration: InputDecoration(
+                          hintText: ViewConstants.healthConditionsHint.tr(),
+                          hintStyle: TextStyle(
+                            color: theme.inputHint,
                             fontSize: AppConstants.font16Px.f,
                           ),
-                          decoration: InputDecoration(
-                            hintText: ViewConstants.healthConditionsHint.tr(),
-                            hintStyle: TextStyle(
-                              color: theme.inputHint,
-                              fontSize: AppConstants.font16Px.f,
+                          filled: true,
+                          fillColor: theme.inputBackground,
+                          contentPadding: EdgeInsets.all(15.w),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12.r),
+                            borderSide: BorderSide(
+                              color: theme.inputBorder,
                             ),
-                            filled: true,
-                            fillColor: theme.inputBackground,
-                            contentPadding: EdgeInsets.all(15.w),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12.r),
-                              borderSide: BorderSide(
-                                color: theme.inputBorder,
-                              ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12.r),
+                            borderSide: BorderSide(
+                              color: theme.inputBorder,
                             ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12.r),
-                              borderSide: BorderSide(
-                                color: theme.inputBorder,
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12.r),
-                              borderSide: BorderSide(
-                                color: theme.primary.withOpacity(0.5),
-                                width: 2.w,
-                              ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12.r),
+                            borderSide: BorderSide(
+                              color: theme.primary.withOpacity(0.5),
+                              width: 2.w,
                             ),
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
             Padding(
-              padding: EdgeInsets.all(AppConstants.gap16Px.w),
+              padding: EdgeInsets.symmetric(
+                horizontal: AppConstants.gap20Px.w,
+                vertical: AppConstants.gap16Px.h,
+              ),
               child: SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(

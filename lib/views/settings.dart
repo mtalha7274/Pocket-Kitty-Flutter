@@ -102,21 +102,21 @@ class _SettingsState extends State<Settings> {
               height: 31.h,
               width: 31.4.w,
               decoration: BoxDecoration(
-                  color: themeProvider.baseTheme.settings.iconBackground,
+                  color: themeProvider.baseTheme.iconColor,
                   borderRadius: const BorderRadius.all(Radius.circular(8))),
               alignment: Alignment.center,
               child: SvgPicture.asset(
                 icon,
                 height: size.h,
                 width: size.w,
-                color: themeProvider.baseTheme.settings.icon,
+                color: themeProvider.baseTheme.iconColor,
               ),
             ),
             Gap((AppConstants.gap10Px + 1.6).w),
             TranslatedText(
               title,
               style: TextStyle(
-                  color: themeProvider.baseTheme.settings.tileTitle,
+                  color: themeProvider.baseTheme.primaryText,
                   fontSize: AppConstants.font14Px,
                   fontWeight: FontWeight.w500),
             )

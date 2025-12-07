@@ -7,6 +7,8 @@ import '../../views/homepage.dart';
 import '../../views/search.dart';
 import '../../views/settings.dart';
 import '../../views/camera.dart';
+import '../../views/create_pet_profile/pet_name.dart';
+import '../../views/create_pet_profile/pet_health_conditions.dart';
 
 class AppRouter {
   static Route<dynamic> generateRoute(RouteSettings settings) {
@@ -42,6 +44,16 @@ class AppRouter {
       final onImageCaptured = args?['onImageCaptured'] as Function(XFile)?;
       return CupertinoPageRoute(
         builder: (_) => CameraView(onImageCaptured: onImageCaptured),
+        settings: settings,
+      );
+    } else if (routeName == AppRoutes.createPetProfile.path) {
+      return CupertinoPageRoute(
+        builder: (_) => const CreatePetProfile(),
+        settings: settings,
+      );
+    } else if (routeName == AppRoutes.createPetProfileStep2.path) {
+      return CupertinoPageRoute(
+        builder: (_) => const CreatePetProfileStep2(),
         settings: settings,
       );
     } else {
@@ -104,5 +116,9 @@ class AppRouter {
       predicate ?? (route) => false,
       arguments: arguments,
     );
+  }
+
+  static void pop<T extends Object?>(BuildContext context, [T? result]) {
+    Navigator.pop(context, result);
   }
 }

@@ -8,22 +8,15 @@ abstract class BaseTheme {
   Color get surface;
   Color get onSurface;
   Color get overlay;
-
-  SettingsColors get settings;
-  BottomNavBarColors get bottomNavBar;
+  Color get subText;
+  Color get iconColor;
+  Color get progressBarActive;
+  Color get progressBarInactive;
+  Color get inputBackground;
+  Color get inputBorder;
+  Color get inputHint;
+  Color get dividerColor;
+  Color get buttonShadow;
 
   ThemeData get themeData;
-}
-
-abstract class SettingsColors {
-  Color get iconBackground;
-  Color get icon;
-  Color get tileTitle;
-  Color get switchThumb;
-}
-
-abstract class BottomNavBarColors {
-  Color get foreground;
-  Color get background;
-  Color get indicator;
 }

@@ -31,4 +31,13 @@ class ViewConstants {
   static const String more = "more";
   static const String cropImage = "cropImage";
   static const String requestTimeout = "requestTimeout";
+  static const String createPetProfile = "createPetProfile";
+  static const String whatsYourPetsName = "whatsYourPetsName";
+  static const String petNameSubtitle = "petNameSubtitle";
+  static const String petNameHint = "petNameHint";
+  static const String next = "next";
+  static const String healthConditionsTitle = "healthConditionsTitle";
+  static const String healthConditionsSubtitle = "healthConditionsSubtitle";
+  static const String healthConditionsHint = "healthConditionsHint";
+  static const String completeProfile = "completeProfile";
 }

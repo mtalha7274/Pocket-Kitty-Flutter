@@ -4,7 +4,6 @@ import '../config/config.dart';
 import '../core/services/force_update.dart';
 import '../viewmodels/providers/info_provider.dart';
 import '../viewmodels/theme_provider.dart';
-import '../widgets/custom_bottom_navigation_bar.dart';
 import 'homepage.dart';
 import 'search.dart';
 import 'settings.dart';
@@ -44,13 +43,6 @@ class _HomeState extends State<Home> {
       body: IndexedStack(
         index: _currentIndex,
         children: _pages.map((widget) => widget).toList(),
-      ),
-      bottomNavigationBar: CustomBottomNavigationBar(
-        onChanged: (index) {
-          if (_currentIndex == index) return;
-          _currentIndex = index;
-          setState(() {});
-        },
       ),
     );
   }

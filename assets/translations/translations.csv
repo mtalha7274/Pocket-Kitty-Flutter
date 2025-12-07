@@ -26,3 +26,12 @@ cropImage,Crop Image
 errorOpeningCamera,Error opening camera
 cameraAccessDenied,Camera access denied
 requestTimeout,Request timeout
+createPetProfile,Create Pet Profile
+whatsYourPetsName,What's your pet's name?
+petNameSubtitle,Let's start with the basics. Every good friend needs a name!
+petNameHint,e.g. Buddy
+next,Next
+healthConditionsTitle,Any known health conditions?
+healthConditionsSubtitle,Knowing about any conditions or allergies helps us provide better advice.
+healthConditionsHint,Please describe any known health conditions or allergies your pet has...
+completeProfile,Complete Profile

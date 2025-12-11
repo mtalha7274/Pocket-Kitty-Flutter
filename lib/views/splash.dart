@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 import '../config/router/app_router.dart';
 import '../config/router/app_routes.dart';
-import '../viewmodels/theme_provider.dart';
+import '../core/constants/app_constants.dart';
+import '../core/constants/view_constants.dart';
+import '../core/extensions/context.dart';
+import '../core/extensions/double.dart';
+import '../core/extensions/int.dart';
+import '../widgets/translated_text.dart';
 
 class Splash extends StatefulWidget {
   const Splash({super.key});
@@ -25,16 +29,39 @@ class _SplashState extends State<Splash> {
 
   @override
   Widget build(BuildContext context) {
-    final themeProvider = context.read<ThemeProvider>();
     return Scaffold(
-      body: Container(
+      backgroundColor: context.theme.primary,
+      body: SizedBox(
         height: double.infinity,
         width: double.infinity,
-        color: themeProvider.baseTheme.background,
-        child: Center(
-          child: Text(
-            'Splash',
-            style: TextStyle(color: themeProvider.baseTheme.primaryText),
+        child: Padding(
+          padding: EdgeInsets.all(AppConstants.gap24Px.w), // 24.w
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ClipRRect(
+                borderRadius:
+                    BorderRadius.circular(40), // Using new .r extension
+                child: Image.asset(
+                  'assets/images/splash_icon.png',
+                  height: 128.h, // 128.h
+                  width: 128.w, // 128.w
+                  fit: BoxFit.cover,
+                ),
+              ),
+              SizedBox(height: AppConstants.gap24Px.h), // 24.h
+              TranslatedText(
+                ViewConstants.appTitle,
+                style:
+                    context.theme.themeData.textTheme.headlineLarge?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 30.f,
+                  letterSpacing: -0.025 * 30,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
           ),
         ),
       ),

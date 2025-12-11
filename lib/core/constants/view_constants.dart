@@ -72,4 +72,5 @@ class ViewConstants {
   static const String getStarted = "getStarted";
   static const String alreadyHaveAccount = "alreadyHaveAccount";
   static const String logIn = "logIn";
+  static const String appTitle = "appTitle";
 }

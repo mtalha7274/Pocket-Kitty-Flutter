@@ -37,6 +37,10 @@ class DarkTheme implements BaseTheme {
   final Color dividerColor = const Color(0xFF9E9E9E);
   @override
   final Color buttonShadow = const Color(0xFF000000).withOpacity(0.1);
+  @override
+  final Color toggleBackground = const Color(0xFF333333);
+  @override
+  final Color toggleActive = const Color(0xFF424242);
 
   @override
   late final ThemeData themeData = ThemeData(

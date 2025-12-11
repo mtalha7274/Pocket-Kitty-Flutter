@@ -10,6 +10,13 @@ import '../../views/camera.dart';
 import '../../views/create_pet_profile/pet_name.dart';
 import '../../views/create_pet_profile/pet_health_conditions.dart';
 
+import '../../views/create_pet_profile/pet_species.dart';
+import '../../views/create_pet_profile/pet_breed.dart';
+import '../../views/create_pet_profile/pet_age.dart';
+import '../../views/create_pet_profile/pet_weight.dart';
+import '../../views/create_pet_profile/pet_profile_created.dart';
+import '../../views/create_pet_profile/welcome_screen.dart';
+
 class AppRouter {
   static Route<dynamic> generateRoute(RouteSettings settings) {
     final routeName = settings.name;
@@ -53,7 +60,37 @@ class AppRouter {
       );
     } else if (routeName == AppRoutes.createPetProfileStep2.path) {
       return CupertinoPageRoute(
-        builder: (_) => const CreatePetProfileStep2(),
+        builder: (_) => const CreatePetProfileSpecies(),
+        settings: settings,
+      );
+    } else if (routeName == AppRoutes.createPetProfileStep3.path) {
+      return CupertinoPageRoute(
+        builder: (_) => const CreatePetProfileBreed(),
+        settings: settings,
+      );
+    } else if (routeName == AppRoutes.createPetProfileStep4.path) {
+      return CupertinoPageRoute(
+        builder: (_) => const CreatePetProfileAge(),
+        settings: settings,
+      );
+    } else if (routeName == AppRoutes.createPetProfileStep5.path) {
+      return CupertinoPageRoute(
+        builder: (_) => const CreatePetProfileWeight(),
+        settings: settings,
+      );
+    } else if (routeName == AppRoutes.createPetProfileStep6.path) {
+      return CupertinoPageRoute(
+        builder: (_) => const CreatePetProfileHealthConditions(),
+        settings: settings,
+      );
+    } else if (routeName == AppRoutes.createPetProfileStep7.path) {
+      return CupertinoPageRoute(
+        builder: (_) => const PetProfileCreated(),
+        settings: settings,
+      );
+    } else if (routeName == AppRoutes.welcome.path) {
+      return CupertinoPageRoute(
+        builder: (_) => const WelcomeScreen(),
         settings: settings,
       );
     } else {

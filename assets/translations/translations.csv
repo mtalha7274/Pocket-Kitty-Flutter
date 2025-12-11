@@ -35,3 +35,34 @@ healthConditionsTitle,Any known health conditions?
 healthConditionsSubtitle,Knowing about any conditions or allergies helps us provide better advice.
 healthConditionsHint,Please describe any known health conditions or allergies your pet has...
 completeProfile,Complete Profile
+whatsYourPetsSpecies,What kind of pet do you have?
+petSpeciesSubtitle,Select the species of your pet to help us tailor our advice.
+dogs,Dogs
+cats,Cats
+birds,Birds
+others,Others
+otherSpeciesHint,e.g. Hamster or Lizard
+whatsYourPetsBreed,What breed is your pet?
+petBreedSubtitle,Knowing the breed helps us tailor advice. If you're unsure "Mixed" is a great option!
+petBreedHint,e.g. Golden Retriever
+whatsYourPetsAge,How old is your pet?
+petAgeSubtitle,Knowing their age helps us tailor advice for their life stage.
+years,Years
+months,Months
+yearsHint,e.g. 5
+monthsHint,e.g. 3
+whatsYourPetsWeight,What's your pet's weight?
+petWeightSubtitle,Knowing their weight helps us provide accurate advice.
+weightHint,e.g. 15
+lbs,lbs
+kg,kg
+profileCreatedSuccessTitle,Profile Created Successfully!
+profileCreatedSuccessSubtitle,You can always edit pet data and create more profiles later in the settings.
+continueToDashboard,Continue to Dashboard
+createAnotherProfile,Create another Pet Profile
+welcomeTitle,Welcome to AI Pet Assistant
+welcomeSubtitle1,Get personalized AI advice
+welcomeSubtitle2,track your pet's weight and never miss a feeding or medication with smart daily reminders.
+getStarted,Get started
+alreadyHaveAccount,Already have an account?
+logIn,Log In

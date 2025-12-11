@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:easy_localization/easy_localization.dart';
 
 import 'package:gap/gap.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/config/router/app_routes.dart';
+import 'package:pet_assistant/config/theme/fonts.dart';
+import 'package:pet_assistant/widgets/create_pet_profile_widgets/bottom_button.dart';
+import 'package:pet_assistant/widgets/create_pet_profile_widgets/custom_text_field.dart';
+import 'package:pet_assistant/widgets/create_pet_profile_widgets/header.dart';
+import 'package:pet_assistant/widgets/create_pet_profile_widgets/progress_bar.dart';
 import '../../core/extensions/context.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
@@ -20,10 +24,12 @@ class CreatePetProfile extends StatefulWidget {
 
 class _CreatePetProfileState extends State<CreatePetProfile> {
   final TextEditingController _nameController = TextEditingController();
+  final FocusNode _focusNode = FocusNode();
 
   @override
   void dispose() {
     _nameController.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -35,44 +41,7 @@ class _CreatePetProfileState extends State<CreatePetProfile> {
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: AppConstants.gap20Px.w,
-                vertical: AppConstants.gap8Px.h,
-              ),
-              child: Row(
-                children: [
-                  GestureDetector(
-                    onTap: () => AppRouter.pop(context),
-                    child: Container(
-                      width: 40.w,
-                      height: 40.h,
-                      alignment: Alignment.center,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.arrow_back_ios_new,
-                        color: theme.iconColor,
-                        size: 20.w,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: TranslatedText(
-                      ViewConstants.createPetProfile,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: AppConstants.font18Px.f,
-                        fontWeight: FontWeight.bold,
-                        color: theme.primaryText,
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 40.w),
-                ],
-              ),
-            ),
+            CreatePetProfileHeader(theme: theme),
             Divider(height: 1.h, color: theme.dividerColor),
             Expanded(
               child: SingleChildScrollView(
@@ -82,51 +51,7 @@ class _CreatePetProfileState extends State<CreatePetProfile> {
                 ),
                 child: Column(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Container(
-                            height: 8.h,
-                            decoration: BoxDecoration(
-                              color: theme.progressBarActive,
-                              borderRadius: BorderRadius.circular(999.r),
-                            ),
-                          ),
-                        ),
-                        Gap(AppConstants.gap8Px.w),
-                        Expanded(
-                            child: Container(
-                                height: 8.h,
-                                decoration: BoxDecoration(
-                                    color: theme.progressBarInactive,
-                                    borderRadius:
-                                        BorderRadius.circular(999.r)))),
-                        Gap(AppConstants.gap8Px.w),
-                        Expanded(
-                            child: Container(
-                                height: 8.h,
-                                decoration: BoxDecoration(
-                                    color: theme.progressBarInactive,
-                                    borderRadius:
-                                        BorderRadius.circular(999.r)))),
-                        Gap(AppConstants.gap8Px.w),
-                        Expanded(
-                            child: Container(
-                                height: 8.h,
-                                decoration: BoxDecoration(
-                                    color: theme.progressBarInactive,
-                                    borderRadius:
-                                        BorderRadius.circular(999.r)))),
-                        Gap(AppConstants.gap8Px.w),
-                        Expanded(
-                            child: Container(
-                                height: 8.h,
-                                decoration: BoxDecoration(
-                                    color: theme.progressBarInactive,
-                                    borderRadius:
-                                        BorderRadius.circular(999.r)))),
-                      ],
-                    ),
+                    CreatePetProfileProgressBar(theme: theme, currentStep: 1),
                     Gap(AppConstants.gap24Px.h),
                     SizedBox(
                       width: 320.w,
@@ -140,96 +65,32 @@ class _CreatePetProfileState extends State<CreatePetProfile> {
                     TranslatedText(
                       ViewConstants.whatsYourPetsName,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: AppConstants.font24Px.f,
-                        fontWeight: FontWeight.bold,
-                        color: theme.primaryText,
-                      ),
+                      style: AppFonts.title(theme),
                     ),
                     Gap(AppConstants.gap8Px.h),
                     TranslatedText(
                       ViewConstants.petNameSubtitle,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: AppConstants.font16Px.f,
-                        fontWeight: FontWeight.normal,
-                        color: theme.subText,
-                      ),
+                      style: AppFonts.subtitle(theme),
                     ),
                     Gap(AppConstants.gap24Px.h),
-                    Container(
-                      constraints: BoxConstraints(maxWidth: 384.w),
-                      child: TextField(
-                        controller: _nameController,
-                        style: TextStyle(
-                          color: theme.primaryText,
-                          fontSize: AppConstants.font16Px.f,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: ViewConstants.petNameHint.tr(),
-                          hintStyle: TextStyle(
-                            color: theme.inputHint,
-                            fontSize: AppConstants.font16Px.f,
-                          ),
-                          filled: true,
-                          fillColor: theme.inputBackground,
-                          contentPadding: EdgeInsets.all(15.w),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12.r),
-                            borderSide: BorderSide(
-                              color: theme.inputBorder,
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12.r),
-                            borderSide: BorderSide(
-                              color: theme.inputBorder,
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12.r),
-                            borderSide: BorderSide(
-                              color: theme.primary.withOpacity(0.5),
-                              width: 2.w,
-                            ),
-                          ),
-                        ),
-                      ),
+                    CreatePetProfileTextField(
+                      controller: _nameController,
+                      hintText: ViewConstants.petNameHint,
+                      theme: theme,
+                      focusNode: _focusNode,
                     ),
                   ],
                 ),
               ),
             ),
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: AppConstants.gap20Px.w,
-                vertical: AppConstants.gap16Px.h,
-              ),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
-                    AppRouter.pushNamed(
-                        context, AppRoutes.createPetProfileStep2.path);
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: theme.primary,
-                    foregroundColor: theme.onPrimary,
-                    padding:
-                        EdgeInsets.symmetric(vertical: AppConstants.gap16Px.h),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 4,
-                    shadowColor: theme.buttonShadow,
-                    textStyle: TextStyle(
-                      fontSize: AppConstants.font16Px.f,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  child: TranslatedText(ViewConstants.next),
-                ),
-              ),
+            CreatePetProfileButton(
+              theme: theme,
+              text: ViewConstants.next,
+              onPressed: () {
+                AppRouter.pushNamed(
+                    context, AppRoutes.createPetProfileStep2.path);
+              },
             ),
           ],
         ),

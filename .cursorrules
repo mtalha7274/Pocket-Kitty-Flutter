@@ -4,4 +4,5 @@
 - Use `lib/config/router/app_router.dart` for navigation (use `Navigator.pop()` for back navigation)
 - Add all user-facing texts to `assets/translations/translations.csv` and `lib/core/constants/view_constants.dart`, then use `lib/widgets/translated_text.dart` widget
 - Do not use `fontFamily` in TextStyle as it's already set in the theme
-- Use theme colors via `context.theme` extension from `lib/core/extensions/context.dart`
+- Use theme colors via `context.theme` extension from `lib/core/extensions/context.dart` and if opacity required, dont use withOpacity, instead use withAlpha
+- Add new strings in `assets/translations/translations.csv` and `lib/core/constants/view_constants.dart` and colors in `lib/config/theme` folder

@@ -38,7 +38,8 @@ class AppConstants {
   static const double gap18Px = 18.0;
   static const double gap20Px = 20.0;
   static const double gap22Px = 22.0;
-  static const double gap24Px = 22.0;
+  static const double gap24Px = 24.0;
+  static const double gap32Px = 32.0;
 
   // Local Storage keys
   static const String theme = 'theme';
@@ -48,6 +49,9 @@ class AppConstants {
   // App Links
   static const String countryUrl = "http://ip-api.com";
   static const String emailScheme = 'mailto';
+
+  // Border Radius
+  static const double radius12Px = 12.0;
 
   // Other Constants
 }

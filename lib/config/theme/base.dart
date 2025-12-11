@@ -17,6 +17,8 @@ abstract class BaseTheme {
   Color get inputHint;
   Color get dividerColor;
   Color get buttonShadow;
+  Color get toggleBackground;
+  Color get toggleActive;
 
   ThemeData get themeData;
 }

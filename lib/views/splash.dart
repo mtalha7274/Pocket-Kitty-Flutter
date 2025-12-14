@@ -22,7 +22,7 @@ class _SplashState extends State<Splash> {
     super.initState();
     Future.delayed(const Duration(milliseconds: 2000), () {
       if (mounted) {
-        AppRouter.pushReplacementNamed(context, AppRoutes.welcome.path);
+        AppRouter.pushReplacementNamed(context, AppRoutes.home.path);
       }
     });
   }
@@ -44,8 +44,8 @@ class _SplashState extends State<Splash> {
                     BorderRadius.circular(40), // Using new .r extension
                 child: Image.asset(
                   'assets/images/splash_icon.png',
-                  height: 128.h, // 128.h
-                  width: 128.w, // 128.w
+                  height: 128.d, // 128.h
+                  width: 128.d, // 128.w
                   fit: BoxFit.cover,
                 ),
               ),

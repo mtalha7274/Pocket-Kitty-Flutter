@@ -17,6 +17,7 @@ class AppConstants {
   static const double font6Px = 6.0;
   static const double font8Px = 8.0;
   static const double font10Px = 10.0;
+  static const double font11Px = 11.0;
   static const double font12Px = 12.0;
   static const double font14Px = 14.0;
   static const double font16Px = 16.0;
@@ -24,6 +25,7 @@ class AppConstants {
   static const double font20Px = 20.0;
   static const double font22Px = 22.0;
   static const double font24Px = 24.0;
+  static const double font32Px = 32.0;
 
   // Gap
   static const double gap0Px = 0.0;
@@ -52,6 +54,7 @@ class AppConstants {
 
   // Border Radius
   static const double radius12Px = 12.0;
+  static const double radius16Px = 16.0;
 
   // Other Constants
 }

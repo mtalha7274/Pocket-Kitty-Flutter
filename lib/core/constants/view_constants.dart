@@ -73,4 +73,22 @@ class ViewConstants {
   static const String alreadyHaveAccount = "alreadyHaveAccount";
   static const String logIn = "logIn";
   static const String appTitle = "appTitle";
+
+  // Dashboard
+  static const String healthStatus = "healthStatus";
+  static const String aiCalculated = "aiCalculated";
+  static const String excellent = "excellent";
+  static const String needsAttention = "needsAttention";
+  static const String good = "good";
+  static const String dailyTip = "dailyTip";
+  static const String tipToMaintainHealth = "tipToMaintainHealth";
+  static const String todaysTasks = "todaysTasks";
+  static const String completed = "completed";
+  static const String morningFeeding = "morningFeeding";
+  static const String eveningWalk = "eveningWalk";
+  static const String fleaMedication = "fleaMedication";
+  static const String addReminder = "addReminder";
+  static const String communities = "communities";
+  static const String profile = "profile";
+  static const String health = "health";
 }

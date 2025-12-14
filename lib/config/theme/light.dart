@@ -42,6 +42,41 @@ class LightTheme implements BaseTheme {
   final Color toggleActive = const Color(0xFFFFFFFF);
 
   @override
+  final Color purpleLight = const Color(0xFFE9D5FF); // purple-100/200ish
+  @override
+  final Color purpleDark = const Color(0xFFA855F7); // purple-500
+  @override
+  final Color purple600 = const Color(0xFF9333EA); // purple-600
+  @override
+  final Color purple700 = const Color(0xFF7E22CE); // purple-700
+  @override
+  final Color ratingRed = const Color(0xFFEF4444); // red-500
+  @override
+  final Color ratingYellow = const Color(0xFFCA8A04); // yellow-600
+  @override
+  final Color ratingGreen = const Color(0xFF22C55E); // green-500
+  @override
+  final Color healthCardBg = const Color(0xFFFEF2F2); // red-50
+  @override
+  final Color dailyTipGradientStart = const Color(0xFF6366F1); // indigo-500
+  @override
+  final Color dailyTipGradientEnd = const Color(0xFF9333EA); // purple-600
+  @override
+  final Color taskIconOrange = const Color(0xFFFF9800); // orange-500
+  @override
+  final Color taskIconBlue = const Color(0xFF2196F3); // blue-500
+  @override
+  final Color taskIconRed = const Color(0xFFF44336); // red-500
+  @override
+  final Color taskIconOrangeBg = const Color(0xFFFF9800).withAlpha(15);
+  @override
+  final Color taskIconBlueBg = const Color(0xFF2196F3).withAlpha(15);
+  @override
+  final Color taskIconRedBg = const Color(0xFFF44336).withAlpha(15);
+  @override
+  final Color white = const Color(0xFFFFFFFF);
+
+  @override
   late final ThemeData themeData = ThemeData(
       fontFamily: Config.fontFamily,
       scaffoldBackgroundColor: background,

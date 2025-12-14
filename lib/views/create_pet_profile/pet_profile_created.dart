@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:pet_assistant/config/theme/fonts.dart';
+import 'package:pet_assistant/config/router/app_routes.dart';
+import '../../config/router/app_router.dart';
 import 'package:pet_assistant/widgets/create_pet_profile_widgets/bottom_button.dart';
 import '../../core/extensions/context.dart';
 import '../../core/extensions/double.dart';
@@ -55,7 +57,11 @@ class PetProfileCreated extends StatelessWidget {
                     theme: theme,
                     text: ViewConstants.continueToDashboard,
                     onPressed: () {
-                      // TODO: Navigate to dashboard
+                      AppRouter.pushNamedAndRemoveUntil(
+                        context,
+                        AppRoutes.home.path,
+                        predicate: (route) => false,
+                      );
                     },
                   ),
                   CreatePetProfileButton(

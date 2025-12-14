@@ -12,7 +12,8 @@ enum AppRoutes {
   createPetProfileStep5('/create-pet-profile/step-5'),
   createPetProfileStep6('/create-pet-profile/step-6'),
   createPetProfileStep7('/create-pet-profile/step-7'),
-  welcome('/welcome');
+  welcome('/welcome'),
+  health('/health');
 
   const AppRoutes(this.path);
   final String path;

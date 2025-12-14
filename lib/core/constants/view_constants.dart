@@ -91,4 +91,17 @@ class ViewConstants {
   static const String communities = "communities";
   static const String profile = "profile";
   static const String health = "health";
+
+  // Health Dashboard
+  static const String healthDashboard = "healthDashboard";
+  static const String weightProgress = "weightProgress";
+  static const String currentWeight = "currentWeight";
+  static const String change1W = "change1W";
+  static const String weightHistory = "weightHistory";
+  static const String today = "today";
+  static const String yesterday = "yesterday";
+  static const String oneWeek = "oneWeek";
+  static const String oneMonth = "oneMonth";
+  static const String sixMonths = "sixMonths";
+  static const String all = "all";
 }

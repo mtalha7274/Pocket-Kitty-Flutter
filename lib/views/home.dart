@@ -3,6 +3,7 @@ import 'package:pet_assistant/widgets/custom_bottom_bar.dart';
 import '../config/config.dart';
 import '../core/services/force_update.dart';
 import 'homepage.dart';
+import 'health.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -16,7 +17,7 @@ class _HomeState extends State<Home> {
 
   final List<Widget> _pages = const [
     Homepage(),
-    Placeholder(),
+    HealthScreen(),
     Placeholder(),
     Placeholder(),
   ];

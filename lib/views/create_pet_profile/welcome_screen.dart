@@ -10,7 +10,7 @@ import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/extensions/context.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
-import 'package:pet_assistant/widgets/create_pet_profile_widgets/bottom_button.dart';
+import 'package:pet_assistant/widgets/custom_button.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
 
 class WelcomeScreen extends StatelessWidget {
@@ -36,8 +36,7 @@ class WelcomeScreen extends StatelessWidget {
                         width: double.infinity,
                         decoration: BoxDecoration(
                           image: const DecorationImage(
-                            image:
-                                AssetImage(AppAssets.welcomeImage),
+                            image: AssetImage(AppAssets.welcomeImage),
                             fit: BoxFit.contain,
                           ),
                           borderRadius:
@@ -80,8 +79,7 @@ class WelcomeScreen extends StatelessWidget {
                 ),
               ),
             ),
-            CreatePetProfileButton(
-              theme: theme,
+            CustomButton(
               text: ViewConstants.getStarted,
               onPressed: () {
                 AppRouter.pushNamed(context, AppRoutes.createPetProfile.path);

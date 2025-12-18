@@ -110,4 +110,6 @@ class ViewConstants {
   static const String createMemory = "createMemory";
   static const String logWeight = "logWeight";
   static const String addTask = "addTask";
+  static const String saveWeight = "saveWeight";
+  static const String lastWeight = "lastWeight";
 }

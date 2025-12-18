@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pet_assistant/core/extensions/context.dart';
 import '../../config/router/app_router.dart';
+import '../../config/router/app_routes.dart';
 import '../../config/theme/fonts.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/view_constants.dart';
@@ -40,7 +41,7 @@ class QuickActionsSheet extends StatelessWidget {
                   width: 40.w,
                   height: 6.h,
                   decoration: BoxDecoration(
-                    color: theme.subText.withOpacity(0.3),
+                    color: theme.subText.withAlpha(77),
                     borderRadius: BorderRadius.circular(100),
                   ),
                 ),
@@ -75,6 +76,8 @@ class QuickActionsSheet extends StatelessWidget {
                       theme: theme,
                       onTap: () {
                         AppRouter.pop(context);
+                        AppRouter.pushNamed(
+                            context, AppRoutes.logPetWeight.path);
                       },
                     ),
                   ),

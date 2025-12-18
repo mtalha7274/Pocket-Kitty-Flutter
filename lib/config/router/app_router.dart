@@ -17,6 +17,7 @@ import '../../views/create_pet_profile/pet_weight.dart';
 import '../../views/create_pet_profile/pet_profile_created.dart';
 import '../../views/create_pet_profile/welcome_screen.dart';
 import '../../views/health.dart';
+import '../../views/log_pet_weight_screen.dart';
 
 class AppRouter {
   static Route<dynamic> generateRoute(RouteSettings settings) {
@@ -97,6 +98,11 @@ class AppRouter {
     } else if (routeName == AppRoutes.health.path) {
       return CupertinoPageRoute(
         builder: (_) => const HealthScreen(),
+        settings: settings,
+      );
+    } else if (routeName == AppRoutes.logPetWeight.path) {
+      return CupertinoPageRoute(
+        builder: (_) => const LogPetWeightScreen(),
         settings: settings,
       );
     } else {

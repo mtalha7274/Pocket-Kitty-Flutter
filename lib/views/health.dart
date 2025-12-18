@@ -30,8 +30,8 @@ class HealthScreen extends StatelessWidget {
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.only(
-                left: AppConstants.gap20Px.w,
-                right: AppConstants.gap20Px.w,
+                left: AppConstants.gap16Px.w,
+                right: AppConstants.gap16Px.w,
                 bottom: AppConstants.gap20Px.h,
               ),
               child: Column(

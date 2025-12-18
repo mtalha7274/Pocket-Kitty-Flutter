@@ -3,11 +3,11 @@ import 'package:gap/gap.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/config/router/app_routes.dart';
 import 'package:pet_assistant/config/theme/fonts.dart';
-import 'package:pet_assistant/widgets/create_pet_profile_widgets/bottom_button.dart';
+import 'package:pet_assistant/widgets/custom_button.dart';
 import 'package:pet_assistant/widgets/create_pet_profile_widgets/custom_text_field.dart';
 import 'package:pet_assistant/widgets/create_pet_profile_widgets/header.dart';
 import 'package:pet_assistant/widgets/create_pet_profile_widgets/progress_bar.dart';
-import 'package:pet_assistant/widgets/create_pet_profile_widgets/weight_unit_toggle.dart';
+import 'package:pet_assistant/widgets/sliding_toggle.dart';
 import '../../core/extensions/context.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
@@ -103,14 +103,13 @@ class _CreatePetProfileWeightState extends State<CreatePetProfileWeight> {
                         ),
                         Positioned(
                           right: 8.w,
-                          child: WeightUnitToggle(
-                            theme: theme,
-                            isLbs: _isLbs,
-                            onToggle: (val) {
-                              setState(() {
-                                _isLbs = val;
-                              });
-                            },
+                          child: SlidingToggle(
+                            isLeftSelected: _isLbs,
+                            leftLabel:
+                                'lbs', // You might want ViewConstants here if available
+                            rightLabel: 'kg',
+                            onLeftTap: () => setState(() => _isLbs = true),
+                            onRightTap: () => setState(() => _isLbs = false),
                           ),
                         ),
                       ],
@@ -119,8 +118,7 @@ class _CreatePetProfileWeightState extends State<CreatePetProfileWeight> {
                 ),
               ),
             ),
-            CreatePetProfileButton(
-              theme: theme,
+            CustomButton(
               text: ViewConstants.next,
               onPressed: _isNextEnabled
                   ? () {

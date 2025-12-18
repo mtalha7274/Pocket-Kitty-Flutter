@@ -98,3 +98,5 @@ quickActions,Quick Actions
 createMemory,Create memory
 logWeight,Log weight
 addTask,Add task
+saveWeight,Save Weight
+lastWeight,Last: {} {} on {}

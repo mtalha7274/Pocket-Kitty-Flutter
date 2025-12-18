@@ -26,6 +26,7 @@ class AppConstants {
   static const double font22Px = 22.0;
   static const double font24Px = 24.0;
   static const double font32Px = 32.0;
+  static const double font72Px = 72.0;
 
   // Gap
   static const double gap0Px = 0.0;

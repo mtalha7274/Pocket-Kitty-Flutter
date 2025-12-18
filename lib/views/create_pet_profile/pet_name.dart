@@ -4,7 +4,7 @@ import 'package:gap/gap.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/config/router/app_routes.dart';
 import 'package:pet_assistant/config/theme/fonts.dart';
-import 'package:pet_assistant/widgets/create_pet_profile_widgets/bottom_button.dart';
+import 'package:pet_assistant/widgets/custom_button.dart';
 import 'package:pet_assistant/widgets/create_pet_profile_widgets/custom_text_field.dart';
 import 'package:pet_assistant/widgets/create_pet_profile_widgets/header.dart';
 import 'package:pet_assistant/widgets/create_pet_profile_widgets/progress_bar.dart';
@@ -85,8 +85,7 @@ class _CreatePetProfileState extends State<CreatePetProfile> {
                 ),
               ),
             ),
-            CreatePetProfileButton(
-              theme: theme,
+            CustomButton(
               text: ViewConstants.next,
               onPressed: () {
                 AppRouter.pushNamed(

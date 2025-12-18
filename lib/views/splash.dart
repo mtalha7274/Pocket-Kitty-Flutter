@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../config/router/app_router.dart';
 import '../config/router/app_routes.dart';
 import '../core/constants/app_constants.dart';
+import '../core/constants/app_assets.dart';
 import '../core/constants/view_constants.dart';
 import '../core/extensions/context.dart';
 import '../core/extensions/double.dart';
@@ -43,7 +44,7 @@ class _SplashState extends State<Splash> {
                 borderRadius:
                     BorderRadius.circular(40), // Using new .r extension
                 child: Image.asset(
-                  'assets/images/splash_icon.png',
+                  AppAssets.splashIcon,
                   height: 128.d, // 128.h
                   width: 128.d, // 128.w
                   fit: BoxFit.cover,

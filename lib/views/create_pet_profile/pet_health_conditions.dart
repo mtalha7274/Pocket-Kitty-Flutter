@@ -9,6 +9,7 @@ import '../../core/extensions/context.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/constants/app_assets.dart';
 import '../../core/constants/view_constants.dart';
 import '../../widgets/translated_text.dart';
 import '../../config/router/app_routes.dart';
@@ -56,7 +57,7 @@ class _CreatePetProfileHealthConditionsState
                       width: 320.w,
                       height: 320.h,
                       child: Image.asset(
-                        'assets/images/cat_medical_illustration.png',
+                        AppAssets.catMedicalIllustration,
                         fit: BoxFit.contain,
                       ),
                     ),

@@ -5,6 +5,7 @@ import 'package:gap/gap.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/config/router/app_routes.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
+import 'package:pet_assistant/core/constants/app_assets.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/extensions/context.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
@@ -36,7 +37,7 @@ class WelcomeScreen extends StatelessWidget {
                         decoration: BoxDecoration(
                           image: const DecorationImage(
                             image:
-                                AssetImage('assets/images/welcome_image.png'),
+                                AssetImage(AppAssets.welcomeImage),
                             fit: BoxFit.contain,
                           ),
                           borderRadius:

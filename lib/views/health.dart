@@ -6,6 +6,7 @@ import 'package:pet_assistant/core/extensions/context.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
+import 'package:pet_assistant/core/constants/app_assets.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
 import 'package:pet_assistant/widgets/pet_app_bar.dart';
@@ -24,7 +25,7 @@ class HealthScreen extends StatelessWidget {
           PetAppBar(
             title: "Buddy",
             subtitle: "Golden Retriever, 2 Years",
-            avatarAssetPath: 'assets/images/pet_avatar.png',
+            avatarAssetPath: AppAssets.petAvatar,
           ),
           SliverToBoxAdapter(
             child: Padding(

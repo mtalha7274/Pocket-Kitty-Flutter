@@ -36,8 +36,20 @@ class _HomepageState extends State<Homepage> with ImageEditorMixin {
         children: [
           if (image != null) Image.file(image!),
           Align(
-              child: ElevatedButton(
-                  onPressed: onCameraTapped, child: Text('Pick Image')))
+              child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ElevatedButton(
+                  onPressed: onCameraTapped, child: Text('Pick Image')),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                  onPressed: () {
+                    AppRouter.pushNamed(
+                        context, AppRoutes.createPetProfile.path);
+                  },
+                  child: Text('Create Profile')),
+            ],
+          ))
         ],
       ),
     );

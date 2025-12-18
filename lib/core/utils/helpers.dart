@@ -14,7 +14,6 @@ KeyboardActionsConfig keyboardActionbuildConfig(
     BuildContext context, List<FocusNode> nodes) {
   return KeyboardActionsConfig(
       keyboardActionsPlatform: KeyboardActionsPlatform.ALL,
-      keyboardBarColor: Colors.grey[200],
       nextFocus: true,
       actions: nodes
           .map((node) => KeyboardActionsItem(

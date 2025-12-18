@@ -29,7 +29,7 @@ class Homepage extends StatelessWidget {
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: AppConstants.gap20Px.w),
+              padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
               child: Column(
                 children: [
                   Gap(AppConstants.gap20Px.h),

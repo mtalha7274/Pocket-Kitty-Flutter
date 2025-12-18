@@ -30,9 +30,9 @@ class HealthScreen extends StatelessWidget {
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.only(
-                left: AppConstants.gap16Px.w,
-                right: AppConstants.gap16Px.w,
-                bottom: 100.h,
+                left: AppConstants.gap20Px.w,
+                right: AppConstants.gap20Px.w,
+                bottom: AppConstants.gap20Px.h,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,12 +52,6 @@ class HealthScreen extends StatelessWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {},
-        backgroundColor: theme.primary,
-        child: Icon(Icons.add, color: theme.white, size: 32.f),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 }

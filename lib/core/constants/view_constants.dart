@@ -104,4 +104,10 @@ class ViewConstants {
   static const String oneMonth = "oneMonth";
   static const String sixMonths = "sixMonths";
   static const String all = "all";
+
+  // Quick Actions
+  static const String quickActions = "quickActions";
+  static const String createMemory = "createMemory";
+  static const String logWeight = "logWeight";
+  static const String addTask = "addTask";
 }

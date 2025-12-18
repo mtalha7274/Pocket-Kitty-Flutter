@@ -4,6 +4,8 @@ import '../config/config.dart';
 import '../core/services/force_update.dart';
 import 'homepage.dart';
 import 'health.dart';
+import '../core/utils/ui.dart';
+import '../widgets/sheets/quick_actions_sheet.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -48,7 +50,12 @@ class _HomeState extends State<Home> {
       bottomNavigationBar: CustomBottomBar(
         currentIndex: _currentIndex,
         onTap: _onTabTapped,
-        onFabTap: () {},
+        onFabTap: () {
+          showModalSheet(
+            context: context,
+            content: const QuickActionsSheet(),
+          );
+        },
       ),
     );
   }

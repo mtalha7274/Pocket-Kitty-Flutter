@@ -21,8 +21,9 @@ class CustomButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.theme;
 
-    return SizedBox(
+    return Container(
       width: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: AppConstants.gap4Px.w),
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(

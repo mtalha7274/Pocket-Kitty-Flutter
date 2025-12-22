@@ -79,11 +79,14 @@ class WelcomeScreen extends StatelessWidget {
                 ),
               ),
             ),
-            CustomButton(
-              text: ViewConstants.getStarted,
-              onPressed: () {
-                AppRouter.pushNamed(context, AppRoutes.createPetProfile.path);
-              },
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
+              child: CustomButton(
+                text: ViewConstants.getStarted,
+                onPressed: () {
+                  AppRouter.pushNamed(context, AppRoutes.createPetProfile.path);
+                },
+              ),
             ),
             Gap(AppConstants.gap8Px.h),
             Padding(
@@ -92,11 +95,7 @@ class WelcomeScreen extends StatelessWidget {
                 TextSpan(
                   children: [
                     TextSpan(
-                      text:
-                          "Already have an account? ", // Hardcoded for now as TranslatedText doesn't support rich text easily or need to use separate widgets
-                      // Actually better to use TranslatedText if I can, but string concatenation is tricky with keys.
-                      // Let's use TranslatedText logic manually or just TextSpan for now as per design.
-                      // Ideally I'd fetch the string.
+                      text: "${ViewConstants.alreadyHaveAccount.tr()} ",
                       style: TextStyle(
                         fontSize: 14.f,
                         fontWeight: FontWeight.w500,
@@ -104,11 +103,11 @@ class WelcomeScreen extends StatelessWidget {
                       ),
                     ),
                     TextSpan(
-                      text: "Log In",
+                      text: ViewConstants.logIn,
                       style: TextStyle(
                         fontSize: 14.f,
                         fontWeight: FontWeight.bold,
-                        color: theme.primary, // Use theme.primary
+                        color: theme.primary,
                       ),
                       recognizer: TapGestureRecognizer()
                         ..onTap = () {

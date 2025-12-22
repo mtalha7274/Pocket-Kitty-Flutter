@@ -75,7 +75,7 @@ void main() async {
 
   await initializeDependencies();
   await switchToPortraitMode();
-  await Future.delayed(const Duration(milliseconds: 150));
+  await Future.delayed(const Duration(milliseconds: 200));
   try {
     cameras = await availableCameras();
   } catch (e) {

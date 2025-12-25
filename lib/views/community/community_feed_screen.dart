@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pet_assistant/core/utils/responsive.dart';
 import 'package:pet_assistant/widgets/pet_app_bar.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_assets.dart';
@@ -27,76 +28,82 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.theme.background,
-      body: CustomScrollView(
-        slivers: [
-          PetAppBar(
-            title: "Buddy",
-            subtitle: "Golden Retriever, 2 Years",
-            avatarAssetPath: AppAssets.petAvatar,
-          ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.symmetric(vertical: AppConstants.gap12Px.h),
-              child: _buildFilters(),
+      body: SafeArea(
+        child: CustomScrollView(
+          slivers: [
+            PetAppBar(
+              title: "Buddy",
+              subtitle: "Golden Retriever, 2 Years",
+              avatarAssetPath: AppAssets.petAvatar,
             ),
-          ),
-          _buildFeed(),
-        ],
+            SliverToBoxAdapter(child: _buildFilters()),
+            _buildFeed(),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildFilters() {
-    return SizedBox(
-      height: AppConstants.gap32Px.h,
-      child: ListView.builder(
+    return Container(
+      height: 56.h,
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.theme.dividerColor)),
+      ),
+      child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
+        separatorBuilder: (context, index) {
+          return SizedBox(width: AppConstants.gap8Px.w);
+        },
         itemCount: _filters.length,
         itemBuilder: (context, index) {
           final isSelected = _selectedFilterIndex == index;
-          return Padding(
-            padding: EdgeInsets.only(right: AppConstants.gap8Px.w),
-            child: GestureDetector(
-              onTap: () => setState(() => _selectedFilterIndex = index),
-              child: Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: AppConstants.gap16Px.w,
-                  vertical: AppConstants.gap6Px.h,
-                ),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? context.theme.primary
-                      : context.theme.surface,
-                  borderRadius: BorderRadius.circular(AppConstants.radius24Px),
-                  border: Border.all(
-                    color: isSelected
-                        ? Colors.transparent
-                        : context.theme.dividerColor,
+          return Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              GestureDetector(
+                onTap: () => setState(() => _selectedFilterIndex = index),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: AppConstants.gap16Px.w,
+                    vertical: AppConstants.gap6Px.h,
                   ),
-                  boxShadow: isSelected
-                      ? [
-                          BoxShadow(
-                            color: context.theme.primary.withAlpha(77),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Center(
-                  child: TranslatedText(
-                    _filters[index],
-                    style:
-                        context.theme.themeData.textTheme.bodySmall?.copyWith(
-                      color: isSelected ? Colors.white : context.theme.subText,
-                      fontWeight: FontWeight.bold,
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? context.theme.primary
+                        : context.theme.surface,
+                    borderRadius:
+                        BorderRadius.circular(AppConstants.radius24Px),
+                    border: Border.all(
+                      color: isSelected
+                          ? Colors.transparent
+                          : context.theme.dividerColor,
+                    ),
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color: context.theme.primary.withAlpha(77),
+                              blurRadius: 4,
+                              offset: const Offset(0, 2),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Center(
+                    child: TranslatedText(
+                      _filters[index],
+                      style:
+                          context.theme.themeData.textTheme.bodySmall?.copyWith(
+                        color:
+                            isSelected ? Colors.white : context.theme.subText,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
+            ],
           );
         },
       ),
@@ -158,7 +165,10 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         children: [
           // Post Header
           Padding(
-            padding: EdgeInsets.all(AppConstants.gap16Px.r),
+            padding: EdgeInsets.symmetric(
+              horizontal: AppConstants.gap16Px.w,
+              vertical: AppConstants.gap16Px.h,
+            ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -243,15 +253,14 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           // Image
           if (images[index] != null)
             Container(
-              height: 288.h,
-              width: double.infinity,
+              constraints: BoxConstraints(
+                  maxHeight: Responsive.designScreenHeight.h,
+                  maxWidth: Responsive.designScreenWidth.w),
               color: context.theme.surface,
               child: Stack(
                 children: [
                   Image.network(
                     images[index]!,
-                    width: double.infinity,
-                    height: double.infinity,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) => Center(
                         child: Icon(Icons.broken_image,

@@ -13,6 +13,7 @@ class PetAppBar extends StatelessWidget {
   final String? avatarAssetPath;
   final double? toolbarHeight;
   final bool pinned;
+  final bool floating;
   final List<Widget>? actions;
 
   const PetAppBar({
@@ -22,7 +23,8 @@ class PetAppBar extends StatelessWidget {
     this.avatarImage,
     this.avatarAssetPath,
     this.toolbarHeight,
-    this.pinned = true,
+    this.pinned = false,
+    this.floating = true,
     this.actions,
   }) : assert(
           avatarImage == null || avatarAssetPath == null,
@@ -34,6 +36,7 @@ class PetAppBar extends StatelessWidget {
     final theme = context.theme;
     return SliverAppBar(
       pinned: pinned,
+      floating: floating,
       backgroundColor: theme.background,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
@@ -184,17 +187,9 @@ class PetAppBar extends StatelessWidget {
       ),
       bottom: PreferredSize(
         preferredSize: Size.fromHeight(1.h),
-        child: Container(
+        child: Divider(
           height: 1.h,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                Colors.transparent,
-                theme.dividerColor.withAlpha(50),
-                Colors.transparent,
-              ],
-            ),
-          ),
+          color: theme.dividerColor,
         ),
       ),
     );

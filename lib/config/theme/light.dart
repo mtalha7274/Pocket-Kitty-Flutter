@@ -79,6 +79,6 @@ class LightTheme implements BaseTheme {
   @override
   late final ThemeData themeData = ThemeData(
       fontFamily: Config.fontFamily,
-      scaffoldBackgroundColor: background,
+      scaffoldBackgroundColor: surface,
       colorScheme: ColorScheme.fromSeed(seedColor: primary));
 }

@@ -19,29 +19,34 @@ class TasksScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.theme;
     return Scaffold(
-      backgroundColor: theme.background,
-      body: CustomScrollView(
-        slivers: [
-          PetAppBar(
-            title: "Buddy",
-            subtitle: "Golden Retriever, 2 Years",
-            avatarAssetPath: AppAssets.petAvatar,
-          ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
-              child: Column(
-                children: [
-                  Gap(AppConstants.gap20Px.h),
-                  const _HealthStatusCard(),
-                  Gap(AppConstants.gap20Px.h),
-                  const _TasksList(),
-                  Gap(100.h),
-                ],
+      body: SafeArea(
+        child: CustomScrollView(
+          slivers: [
+            PetAppBar(
+              title: "Buddy",
+              subtitle: "Golden Retriever, 2 Years",
+              avatarAssetPath: AppAssets.petAvatar,
+            ),
+            SliverToBoxAdapter(
+              child: Container(
+                color: theme.background,
+                child: Padding(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
+                  child: Column(
+                    children: [
+                      Gap(AppConstants.gap20Px.h),
+                      const _HealthStatusCard(),
+                      Gap(AppConstants.gap20Px.h),
+                      const _TasksList(),
+                      Gap(100.h),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       floatingActionButton: const _FloatingAiButton(),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,

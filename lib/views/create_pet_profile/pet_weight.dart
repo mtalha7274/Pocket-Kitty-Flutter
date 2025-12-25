@@ -1,18 +1,22 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
+import 'package:keyboard_actions/keyboard_actions.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/config/router/app_routes.dart';
 import 'package:pet_assistant/config/theme/fonts.dart';
-import 'package:pet_assistant/widgets/create_pet_profile_widgets/bottom_button.dart';
-import 'package:pet_assistant/widgets/create_pet_profile_widgets/custom_text_field.dart';
+import 'package:pet_assistant/widgets/custom_button.dart';
 import 'package:pet_assistant/widgets/create_pet_profile_widgets/header.dart';
 import 'package:pet_assistant/widgets/create_pet_profile_widgets/progress_bar.dart';
-import 'package:pet_assistant/widgets/create_pet_profile_widgets/weight_unit_toggle.dart';
+import 'package:pet_assistant/widgets/sliding_toggle.dart';
 import '../../core/extensions/context.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/constants/app_assets.dart';
 import '../../core/constants/view_constants.dart';
+import '../../core/utils/helpers.dart';
+import '../../widgets/custom_field.dart';
 import '../../widgets/translated_text.dart';
 
 class CreatePetProfileWeight extends StatefulWidget {
@@ -43,90 +47,108 @@ class _CreatePetProfileWeightState extends State<CreatePetProfileWeight> {
   @override
   Widget build(BuildContext context) {
     final theme = context.theme;
+    final keyboardHeight = MediaQuery.viewInsetsOf(context).bottom;
+    final barSize = 44.0;
 
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
         child: Column(
           children: [
             CreatePetProfileHeader(theme: theme),
             Divider(height: 1.h, color: theme.dividerColor),
             Expanded(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(
-                  horizontal: AppConstants.gap20Px.w,
-                  vertical: AppConstants.gap16Px.h,
-                ),
-                child: Column(
-                  children: [
-                    CreatePetProfileProgressBar(theme: theme, currentStep: 5),
-                    Gap(AppConstants.gap24Px.h),
-                    SizedBox(
-                      width: 320.w,
-                      height: 320.h,
-                      child: Image.asset(
-                        'assets/images/pet_weight_illustration.png',
-                        fit: BoxFit.contain,
+              child: KeyboardActions(
+                config: keyboardActionbuildConfig(context, [_weightFocusNode]),
+                tapOutsideBehavior: TapOutsideBehavior.translucentDismiss,
+                barSize: barSize,
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: AppConstants.gap20Px.w,
+                    vertical: AppConstants.gap16Px.h,
+                  ),
+                  child: Column(
+                    children: [
+                      CreatePetProfileProgressBar(theme: theme, currentStep: 5),
+                      Gap(AppConstants.gap24Px.h),
+                      SizedBox(
+                        width: 320.w,
+                        height: 320.h,
+                        child: Image.asset(
+                          AppAssets.petWeightIllustration,
+                          fit: BoxFit.contain,
+                        ),
                       ),
-                    ),
-                    Gap(AppConstants.gap24Px.h),
-                    TranslatedText(
-                      ViewConstants.whatsYourPetsWeight,
-                      textAlign: TextAlign.center,
-                      style: AppFonts.title(theme),
-                    ),
-                    Gap(AppConstants.gap8Px.h),
-                    TranslatedText(
-                      ViewConstants.petWeightSubtitle,
-                      textAlign: TextAlign.center,
-                      style: AppFonts.subtitle(theme),
-                    ),
-                    Gap(AppConstants.gap24Px.h),
-                    Gap(AppConstants.gap24Px.h),
-                    Stack(
-                      alignment: Alignment.centerRight,
-                      children: [
-                        CreatePetProfileTextField(
-                          controller: _weightController,
-                          hintText: ViewConstants.weightHint,
-                          theme: theme,
-                          focusNode: _weightFocusNode,
-                          textInputType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          onChanged: (value) => _onInputChanged(),
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: 15.w,
-                            vertical: 18.h,
-                          ),
-                          maxWidth: 384.w,
+                      Gap(AppConstants.gap24Px.h),
+                      TranslatedText(
+                        ViewConstants.whatsYourPetsWeight,
+                        textAlign: TextAlign.center,
+                        style: AppFonts.title(theme),
+                      ),
+                      Gap(AppConstants.gap8Px.h),
+                      TranslatedText(
+                        ViewConstants.petWeightSubtitle,
+                        textAlign: TextAlign.center,
+                        style: AppFonts.subtitle(theme),
+                      ),
+                      Gap(AppConstants.gap24Px.h),
+                      Gap(AppConstants.gap24Px.h),
+                      CustomField(
+                        controller: _weightController,
+                        hintText: ViewConstants.weightHint,
+                        theme: theme,
+                        focusNode: _weightFocusNode,
+                        textInputType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                          signed: true,
                         ),
-                        Positioned(
-                          right: 8.w,
-                          child: WeightUnitToggle(
-                            theme: theme,
-                            isLbs: _isLbs,
-                            onToggle: (val) {
-                              setState(() {
-                                _isLbs = val;
-                              });
-                            },
-                          ),
+                        onChanged: (value) => _onInputChanged(),
+                        suffixIcon: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Padding(
+                              padding: EdgeInsets.only(
+                                  right: AppConstants.gap16Px.h),
+                              child: SlidingToggle(
+                                height: 38.h,
+                                buttonWidth: 48.w,
+                                padding: 2.w,
+                                fontSize: AppConstants.font14Px.f,
+                                isLeftSelected: _isLbs,
+                                leftLabel: tr(ViewConstants.lbs),
+                                rightLabel: tr(ViewConstants.kg),
+                                onLeftTap: () => setState(() => _isLbs = true),
+                                onRightTap: () =>
+                                    setState(() => _isLbs = false),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ],
+                      ),
+                      Gap(AppConstants.gap24Px.h),
+                    ],
+                  ),
                 ),
               ),
             ),
-            CreatePetProfileButton(
-              theme: theme,
-              text: ViewConstants.next,
-              onPressed: _isNextEnabled
-                  ? () {
-                      AppRouter.pushNamed(
-                          context, AppRoutes.createPetProfileStep6.path);
-                    }
-                  : null,
+            Padding(
+              padding: EdgeInsets.only(
+                left: AppConstants.gap16Px.w,
+                right: AppConstants.gap16Px.w,
+                top: AppConstants.gap16Px.h,
+                bottom: AppConstants.gap16Px.h +
+                    keyboardHeight +
+                    (_weightFocusNode.hasFocus ? barSize : 0),
+              ),
+              child: CustomButton(
+                text: ViewConstants.next,
+                onPressed: _isNextEnabled
+                    ? () {
+                        AppRouter.pushNamed(
+                            context, AppRoutes.createPetProfileStep6.path);
+                      }
+                    : null,
+              ),
             ),
           ],
         ),

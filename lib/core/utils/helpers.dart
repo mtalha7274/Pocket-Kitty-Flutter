@@ -13,12 +13,15 @@ import 'ui.dart';
 KeyboardActionsConfig keyboardActionbuildConfig(
     BuildContext context, List<FocusNode> nodes) {
   return KeyboardActionsConfig(
-      keyboardActionsPlatform: KeyboardActionsPlatform.ALL,
-      nextFocus: true,
-      actions: nodes
-          .map((node) => KeyboardActionsItem(
-              focusNode: node, displayDoneButton: true, displayArrows: false))
-          .toList());
+    keyboardActionsPlatform: KeyboardActionsPlatform.ALL,
+    nextFocus: true,
+    actions: nodes
+        .map((node) => KeyboardActionsItem(
+            focusNode: node,
+            displayDoneButton: true,
+            displayArrows: nodes.length > 1))
+        .toList(),
+  );
 }
 
 String? encodeQueryParameters(Map<String, String> params) {

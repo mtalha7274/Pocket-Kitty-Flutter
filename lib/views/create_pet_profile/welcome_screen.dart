@@ -5,11 +5,12 @@ import 'package:gap/gap.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/config/router/app_routes.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
+import 'package:pet_assistant/core/constants/app_assets.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/extensions/context.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
-import 'package:pet_assistant/widgets/create_pet_profile_widgets/bottom_button.dart';
+import 'package:pet_assistant/widgets/custom_button.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
 
 class WelcomeScreen extends StatelessWidget {
@@ -35,8 +36,7 @@ class WelcomeScreen extends StatelessWidget {
                         width: double.infinity,
                         decoration: BoxDecoration(
                           image: const DecorationImage(
-                            image:
-                                AssetImage('assets/images/welcome_image.png'),
+                            image: AssetImage(AppAssets.welcomeImage),
                             fit: BoxFit.contain,
                           ),
                           borderRadius:
@@ -79,12 +79,14 @@ class WelcomeScreen extends StatelessWidget {
                 ),
               ),
             ),
-            CreatePetProfileButton(
-              theme: theme,
-              text: ViewConstants.getStarted,
-              onPressed: () {
-                AppRouter.pushNamed(context, AppRoutes.createPetProfile.path);
-              },
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
+              child: CustomButton(
+                text: ViewConstants.getStarted,
+                onPressed: () {
+                  AppRouter.pushNamed(context, AppRoutes.createPetProfile.path);
+                },
+              ),
             ),
             Gap(AppConstants.gap8Px.h),
             Padding(
@@ -93,11 +95,7 @@ class WelcomeScreen extends StatelessWidget {
                 TextSpan(
                   children: [
                     TextSpan(
-                      text:
-                          "Already have an account? ", // Hardcoded for now as TranslatedText doesn't support rich text easily or need to use separate widgets
-                      // Actually better to use TranslatedText if I can, but string concatenation is tricky with keys.
-                      // Let's use TranslatedText logic manually or just TextSpan for now as per design.
-                      // Ideally I'd fetch the string.
+                      text: "${ViewConstants.alreadyHaveAccount.tr()} ",
                       style: TextStyle(
                         fontSize: 14.f,
                         fontWeight: FontWeight.w500,
@@ -105,11 +103,11 @@ class WelcomeScreen extends StatelessWidget {
                       ),
                     ),
                     TextSpan(
-                      text: "Log In",
+                      text: ViewConstants.logIn,
                       style: TextStyle(
                         fontSize: 14.f,
                         fontWeight: FontWeight.bold,
-                        color: theme.primary, // Use theme.primary
+                        color: theme.primary,
                       ),
                       recognizer: TapGestureRecognizer()
                         ..onTap = () {

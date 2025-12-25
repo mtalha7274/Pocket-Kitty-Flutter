@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:pet_assistant/widgets/custom_bottom_bar.dart';
 import '../config/config.dart';
 import '../core/services/force_update.dart';
-import '../viewmodels/providers/info_provider.dart';
-import '../viewmodels/theme_provider.dart';
 import 'homepage.dart';
-import 'search.dart';
-import 'settings.dart';
+import 'health.dart';
+import '../core/utils/ui.dart';
+import '../widgets/sheets/quick_actions_sheet.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -16,13 +15,20 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> {
-  final int _currentIndex = 0;
+  int _currentIndex = 0;
 
   final List<Widget> _pages = const [
     Homepage(),
-    Search(),
-    Settings(),
+    HealthScreen(),
+    Placeholder(),
+    Placeholder(),
   ];
+
+  void _onTabTapped(int index) {
+    setState(() {
+      _currentIndex = index;
+    });
+  }
 
   @override
   void initState() {
@@ -36,24 +42,19 @@ class _HomeState extends State<Home> {
 
   @override
   Widget build(BuildContext context) {
-    final themeProvider = context.watch<ThemeProvider>();
-    final infoProvider = context.watch<InfoProvider>();
     return Scaffold(
-      appBar: appBar(themeProvider, infoProvider),
       body: IndexedStack(
         index: _currentIndex,
-        children: _pages.map((widget) => widget).toList(),
+        children: _pages,
       ),
-    );
-  }
-
-  AppBar appBar(ThemeProvider themeProvider, InfoProvider infoProvider) {
-    return AppBar(
-      backgroundColor: themeProvider.baseTheme.surface,
-      title: Consumer<InfoProvider>(
-        builder: (context, infoProvider, child) {
-          return Text(infoProvider.deviceInfo?.country ?? 'No Data',
-              style: TextStyle(color: themeProvider.baseTheme.primaryText));
+      bottomNavigationBar: CustomBottomBar(
+        currentIndex: _currentIndex,
+        onTap: _onTabTapped,
+        onFabTap: () {
+          showModalSheet(
+            context: context,
+            content: const QuickActionsSheet(),
+          );
         },
       ),
     );

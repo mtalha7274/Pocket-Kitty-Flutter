@@ -43,6 +43,42 @@ class DarkTheme implements BaseTheme {
   final Color toggleActive = const Color(0xFF424242);
 
   @override
+  final Color purpleLight = const Color(0xFFE9D5FF);
+  @override
+  final Color purpleDark = const Color(0xFFA855F7);
+  @override
+  final Color purple600 = const Color(0xFF9333EA);
+  @override
+  final Color purple700 = const Color(0xFF7E22CE);
+  @override
+  final Color ratingRed = const Color(0xFFEF4444);
+  @override
+  final Color ratingYellow = const Color(0xFFCA8A04);
+  @override
+  final Color ratingGreen = const Color(0xFF22C55E);
+  @override
+  final Color healthCardBg =
+      const Color(0xFF292E3A); // Darker surface for card bg in dark mode
+  @override
+  final Color dailyTipGradientStart = const Color(0xFF6366F1);
+  @override
+  final Color dailyTipGradientEnd = const Color(0xFF9333EA);
+  @override
+  final Color taskIconOrange = const Color(0xFFFF9800);
+  @override
+  final Color taskIconBlue = const Color(0xFF2196F3);
+  @override
+  final Color taskIconRed = const Color(0xFFF44336);
+  @override
+  final Color taskIconOrangeBg = const Color(0xFFFF9800).withAlpha(15);
+  @override
+  final Color taskIconBlueBg = const Color(0xFF2196F3).withAlpha(15);
+  @override
+  final Color taskIconRedBg = const Color(0xFFF44336).withAlpha(15);
+  @override
+  final Color white = const Color(0xFFFFFFFF);
+
+  @override
   late final ThemeData themeData = ThemeData(
       fontFamily: Config.fontFamily,
       scaffoldBackgroundColor: background,

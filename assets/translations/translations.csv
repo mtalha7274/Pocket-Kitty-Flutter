@@ -66,4 +66,37 @@ welcomeSubtitle2,track your pet's weight and never miss a feeding or medication 
 getStarted,Get started
 alreadyHaveAccount,Already have an account?
 logIn,Log In
-appTitle,AI Pet Assistant
+appTitle,Pocket Kitty
+healthStatus,Health Status
+aiCalculated,AI Calculated
+excellent,Excellent
+needsAttention,Needs Attention
+good,Good
+dailyTip,Daily Tip
+tipToMaintainHealth,Tip to Maintain Health
+todaysTasks,Today's Tasks
+completed,Completed
+morningFeeding,Morning Feeding
+eveningWalk,Evening Walk
+fleaMedication,Flea Medication
+addReminder,Add Reminder
+communities,Communities
+profile,Profile
+health,Health
+healthDashboard,Health Dashboard
+weightProgress,Weight Progress
+currentWeight,Current Weight
+change1W,Change (1W)
+weightHistory,Weight History
+today,Today
+yesterday,Yesterday
+oneWeek,1W
+oneMonth,1M
+sixMonths,6M
+all,All
+quickActions,Quick Actions
+createMemory,Create memory
+logWeight,Log weight
+addTask,Add task
+saveWeight,Save Weight
+lastWeight,Last: {} {} on {}

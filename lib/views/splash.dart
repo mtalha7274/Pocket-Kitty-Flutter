@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../config/router/app_router.dart';
 import '../config/router/app_routes.dart';
 import '../core/constants/app_constants.dart';
+import '../core/constants/app_assets.dart';
 import '../core/constants/view_constants.dart';
 import '../core/extensions/context.dart';
 import '../core/extensions/double.dart';
@@ -20,7 +21,7 @@ class _SplashState extends State<Splash> {
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 2000), () {
+    Future.delayed(const Duration(milliseconds: 1000), () {
       if (mounted) {
         AppRouter.pushReplacementNamed(context, AppRoutes.welcome.path);
       }
@@ -35,21 +36,20 @@ class _SplashState extends State<Splash> {
         height: double.infinity,
         width: double.infinity,
         child: Padding(
-          padding: EdgeInsets.all(AppConstants.gap24Px.w), // 24.w
+          padding: EdgeInsets.all(AppConstants.gap24Px.w),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               ClipRRect(
-                borderRadius:
-                    BorderRadius.circular(40), // Using new .r extension
+                borderRadius: BorderRadius.circular(40),
                 child: Image.asset(
-                  'assets/images/splash_icon.png',
-                  height: 128.h, // 128.h
-                  width: 128.w, // 128.w
+                  AppAssets.splashIcon,
+                  height: 128.d,
+                  width: 128.d,
                   fit: BoxFit.cover,
                 ),
               ),
-              SizedBox(height: AppConstants.gap24Px.h), // 24.h
+              SizedBox(height: AppConstants.gap24Px.h),
               TranslatedText(
                 ViewConstants.appTitle,
                 style:

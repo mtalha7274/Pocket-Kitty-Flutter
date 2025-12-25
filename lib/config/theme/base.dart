@@ -20,5 +20,24 @@ abstract class BaseTheme {
   Color get toggleBackground;
   Color get toggleActive;
 
+  // Dashboard
+  Color get purpleLight;
+  Color get purpleDark;
+  Color get purple600;
+  Color get purple700;
+  Color get ratingRed;
+  Color get ratingYellow;
+  Color get ratingGreen;
+  Color get healthCardBg;
+  Color get dailyTipGradientStart;
+  Color get dailyTipGradientEnd;
+  Color get taskIconOrange;
+  Color get taskIconBlue;
+  Color get taskIconRed;
+  Color get taskIconOrangeBg;
+  Color get taskIconBlueBg;
+  Color get taskIconRedBg;
+  Color get white;
+
   ThemeData get themeData;
 }

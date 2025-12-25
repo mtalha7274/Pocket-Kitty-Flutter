@@ -4,7 +4,7 @@ import '../../config/theme/base.dart';
 import '../../config/theme/fonts.dart';
 import '../../core/extensions/int.dart';
 
-class CreatePetProfileTextField extends StatelessWidget {
+class CustomField extends StatelessWidget {
   final TextEditingController controller;
   final String hintText;
   final BaseTheme theme;
@@ -13,8 +13,10 @@ class CreatePetProfileTextField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final TextInputType? textInputType;
   final TextAlign textAlign;
+  final Widget? suffixIcon;
+  final BoxConstraints? suffixIconConstraints;
 
-  const CreatePetProfileTextField({
+  const CustomField({
     super.key,
     required this.controller,
     required this.hintText,
@@ -26,6 +28,8 @@ class CreatePetProfileTextField extends StatelessWidget {
     this.textAlign = TextAlign.start,
     this.contentPadding,
     this.maxWidth,
+    this.suffixIcon,
+    this.suffixIconConstraints,
   });
 
   final EdgeInsetsGeometry? contentPadding;
@@ -68,6 +72,8 @@ class CreatePetProfileTextField extends StatelessWidget {
               width: 2.w,
             ),
           ),
+          suffixIcon: suffixIcon,
+          suffixIconConstraints: suffixIconConstraints,
         ),
       ),
     );

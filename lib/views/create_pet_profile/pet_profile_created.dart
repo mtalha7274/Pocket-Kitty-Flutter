@@ -21,39 +21,48 @@ class PetProfileCreated extends StatelessWidget {
 
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: AppConstants.gap20Px.w),
-          child: Column(
-            children: [
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    SizedBox(
-                      width: 320.w,
-                      height: 320.h,
-                      child: Image.asset(
-                        AppAssets.petProfileSuccessIllustration,
-                        fit: BoxFit.contain,
-                      ),
-                    ),
-                    Gap(AppConstants.gap24Px.h),
-                    TranslatedText(
-                      ViewConstants.profileCreatedSuccessTitle,
-                      textAlign: TextAlign.center,
-                      style: AppFonts.title(theme),
-                    ),
-                    Gap(AppConstants.gap8Px.h),
-                    TranslatedText(
-                      ViewConstants.profileCreatedSuccessSubtitle,
-                      textAlign: TextAlign.center,
-                      style: AppFonts.subtitle(theme),
-                    ),
-                  ],
-                ),
-              ),
-              Column(
+        child: Column(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
+                  SizedBox(
+                    width: 320.w,
+                    height: 320.h,
+                    child: Image.asset(
+                      AppAssets.petProfileSuccessIllustration,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  Gap(AppConstants.gap24Px.h),
+                  TranslatedText(
+                    ViewConstants.profileCreatedSuccessTitle,
+                    textAlign: TextAlign.center,
+                    style: AppFonts.title(theme),
+                  ),
+                  Gap(AppConstants.gap8Px.h),
+                  TranslatedText(
+                    ViewConstants.profileCreatedSuccessSubtitle,
+                    textAlign: TextAlign.center,
+                    style: AppFonts.subtitle(theme),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: AppConstants.gap16Px.w,
+                vertical: AppConstants.gap16Px.h,
+              ),
+              child: Column(
+                children: [
+                  CustomButton(
+                    text: ViewConstants.createAnotherProfile,
+                    isSecondary: true,
+                    onPressed: () {},
+                  ),
+                  Gap(AppConstants.gap16Px.h),
                   CustomButton(
                     text: ViewConstants.continueToDashboard,
                     onPressed: () {
@@ -64,18 +73,10 @@ class PetProfileCreated extends StatelessWidget {
                       );
                     },
                   ),
-                  CustomButton(
-                    text: ViewConstants.createAnotherProfile,
-                    isSecondary: true,
-                    onPressed: () {
-                      // TODO: Navigate to create profile start, or pop to start
-                    },
-                  ),
-                  Gap(AppConstants.gap20Px.h),
                 ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

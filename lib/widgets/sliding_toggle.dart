@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:pet_assistant/core/extensions/context.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import '../core/constants/app_constants.dart';
-import '../core/extensions/int.dart';
 import 'translated_text.dart';
 
 class SlidingToggle extends StatelessWidget {
@@ -11,6 +10,10 @@ class SlidingToggle extends StatelessWidget {
   final String rightLabel;
   final VoidCallback onLeftTap;
   final VoidCallback onRightTap;
+  final double? buttonWidth;
+  final double? padding;
+  final double? height;
+  final double? fontSize;
 
   const SlidingToggle({
     super.key,
@@ -19,35 +22,39 @@ class SlidingToggle extends StatelessWidget {
     required this.rightLabel,
     required this.onLeftTap,
     required this.onRightTap,
+    this.buttonWidth,
+    this.padding,
+    this.height,
+    this.fontSize,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = context.theme;
 
-    // Width calculations
-    const double buttonWidth = 80.0;
-    const double padding = 6.0;
-    const double totalWidth = (buttonWidth * 2) + (padding * 2);
+    final double effectiveButtonWidth = buttonWidth ?? 70.0.w;
+    final double effectivePadding = padding ?? 4.0.w;
+    final double effectiveHeight = height ?? 40.0.h;
+    final double totalWidth =
+        (effectiveButtonWidth * 2) + (effectivePadding * 2);
 
     return Container(
       width: totalWidth.w,
-      padding: EdgeInsets.all(padding.w),
+      padding: EdgeInsets.all(effectivePadding.w),
       decoration: BoxDecoration(
         color: theme.dividerColor.withAlpha(50),
         borderRadius: BorderRadius.circular(AppConstants.radius24Px),
       ),
       child: Stack(
         children: [
-          // Animated Background Pill
           AnimatedAlign(
             duration: const Duration(milliseconds: 250),
             curve: Curves.easeInOut,
             alignment:
                 isLeftSelected ? Alignment.centerLeft : Alignment.centerRight,
             child: Container(
-              width: buttonWidth.w,
-              height: 38.h, // Adjusted height
+              width: effectiveButtonWidth.w,
+              height: effectiveHeight.h,
               decoration: BoxDecoration(
                 color: theme.surface,
                 borderRadius: BorderRadius.circular(AppConstants.radius24Px),
@@ -61,15 +68,13 @@ class SlidingToggle extends StatelessWidget {
               ),
             ),
           ),
-
-          // Labels Row
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildLabel(
-                  context, leftLabel, isLeftSelected, onLeftTap, buttonWidth),
+              _buildLabel(context, leftLabel, isLeftSelected, onLeftTap,
+                  effectiveButtonWidth, effectiveHeight, fontSize),
               _buildLabel(context, rightLabel, !isLeftSelected, onRightTap,
-                  buttonWidth),
+                  effectiveButtonWidth, effectiveHeight, fontSize),
             ],
           ),
         ],
@@ -83,13 +88,15 @@ class SlidingToggle extends StatelessWidget {
     bool isSelected,
     VoidCallback onTap,
     double width,
+    double height,
+    double? fontSize,
   ) {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.translucent,
       child: SizedBox(
         width: width.w,
-        height: 38.h,
+        height: height.h,
         child: Center(
           child: AnimatedDefaultTextStyle(
             duration: const Duration(milliseconds: 250),
@@ -98,6 +105,7 @@ class SlidingToggle extends StatelessWidget {
                   color: isSelected
                       ? context.theme.primaryText
                       : context.theme.subText,
+                  fontSize: fontSize,
                 ),
             child: TranslatedText(text),
           ),

@@ -6,7 +6,6 @@ import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/config/router/app_routes.dart';
 import 'package:pet_assistant/config/theme/fonts.dart';
 import 'package:pet_assistant/widgets/custom_button.dart';
-import 'package:pet_assistant/widgets/create_pet_profile_widgets/custom_text_field.dart';
 import 'package:pet_assistant/widgets/create_pet_profile_widgets/header.dart';
 import 'package:pet_assistant/widgets/create_pet_profile_widgets/progress_bar.dart';
 import '../../core/extensions/context.dart';
@@ -16,6 +15,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/utils/helpers.dart';
+import '../../widgets/custom_field.dart';
 import '../../widgets/translated_text.dart';
 
 class CreatePetProfile extends StatefulWidget {
@@ -84,7 +84,7 @@ class _CreatePetProfileState extends State<CreatePetProfile> {
                         style: AppFonts.subtitle(theme),
                       ),
                       Gap(AppConstants.gap24Px.h),
-                      CreatePetProfileTextField(
+                      CustomField(
                         controller: _nameController,
                         hintText: ViewConstants.petNameHint,
                         theme: theme,

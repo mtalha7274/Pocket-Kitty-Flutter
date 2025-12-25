@@ -10,7 +10,7 @@ import '../core/constants/app_assets.dart';
 import '../core/constants/app_constants.dart';
 import '../core/extensions/double.dart';
 import '../core/extensions/int.dart';
-import '../viewmodels/theme_provider.dart';
+import '../viewmodels/providers/theme_provider.dart';
 import 'mixins/image_picker.dart';
 
 class CameraView extends StatefulWidget {

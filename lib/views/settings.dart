@@ -16,7 +16,7 @@ import '../core/extensions/double.dart';
 import '../core/extensions/int.dart';
 import '../core/utils/helpers.dart';
 import '../main.dart';
-import '../viewmodels/theme_provider.dart';
+import '../viewmodels/providers/theme_provider.dart';
 import '../widgets/custom_cupertino_switch.dart';
 import '../widgets/custom_modal_progress_hud.dart';
 import '../widgets/translated_text.dart';

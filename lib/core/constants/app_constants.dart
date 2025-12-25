@@ -1,3 +1,5 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
 class AppConstants {
   // Firebase
   static const String requiredMinimumVersion = 'requiredMinimumVersion';
@@ -52,6 +54,11 @@ class AppConstants {
   // App Links
   static const String countryUrl = "http://ip-api.com";
   static const String emailScheme = 'mailto';
+
+  // .env
+  static final bool debug = dotenv.env['DEBUG'] == 'true';
+  static final String? supabaseUrl = dotenv.env['SUPABASE_URL'];
+  static final String? supabaseAnonKey = dotenv.env['SUPABASE_ANON_KEY'];
 
   // Border Radius
   static const double radius12Px = 12.0;

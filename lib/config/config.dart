@@ -1,7 +1,7 @@
-import 'package:flutter_dotenv/flutter_dotenv.dart';
+import '../core/constants/app_constants.dart';
 
 class Config {
-  static final bool debug = dotenv.env['DEBUG'] == 'true';
+  static final bool debug = AppConstants.debug;
 
 // Themes
   static const String light = 'light';

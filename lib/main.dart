@@ -7,62 +7,69 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
 import 'package:easy_localization_loader/easy_localization_loader.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:flutter_flavor/flutter_flavor.dart';
 import 'package:pet_assistant/firebase_options.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config/config.dart';
 import 'config/router/app_router.dart';
 import 'config/router/app_routes.dart';
 import 'config/languages/language_config.dart';
 import 'core/constants/app_assets.dart';
+import 'core/constants/app_constants.dart';
 import 'core/utils/device_orientation.dart';
 import 'injection_container.dart';
-import 'viewmodels/language_provider.dart';
-import 'viewmodels/providers/custom_modal_progress_hud.dart';
+import 'viewmodels/providers/language_provider.dart';
 import 'viewmodels/providers/info_provider.dart';
-import 'viewmodels/theme_provider.dart';
+import 'viewmodels/providers/theme_provider.dart';
 import 'views/splash.dart';
 import 'views/home.dart';
 import 'views/homepage.dart';
 import 'views/search.dart';
 import 'views/settings.dart';
-import 'widgets/custom_modal_progress_hud.dart';
 import 'core/utils/helpers.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 late List<CameraDescription> cameras;
 
-Future<bool> _loadEnv() async {
+Future<void> _loadEnv() async {
   try {
     await dotenv.load(fileName: ".env");
-    return true;
   } catch (e) {
-    printLog(e.toString());
-    return false;
+    printLog(".env initialization failed: $e");
+    rethrow;
   }
 }
 
 void initializeCrashlytics() {
-  if (!Config.debug) {
-    FlutterError.onError = (errorDetails) {
-      FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
-    };
-    PlatformDispatcher.instance.onError = (error, stack) {
-      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-      return true;
-    };
+  if (!Config.debug) return;
+
+  FlutterError.onError = (errorDetails) {
+    FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+    return true;
+  };
+}
+
+Future<void> initializeSupabase() async {
+  try {
+    final supabaseUrl = AppConstants.supabaseUrl;
+    final supabaseAnonKey = AppConstants.supabaseAnonKey;
+    if (supabaseUrl == null || supabaseAnonKey == null) return;
+
+    await Supabase.initialize(
+      url: supabaseUrl,
+      anonKey: supabaseAnonKey,
+      debug: Config.debug,
+    );
+  } catch (e) {
+    printLog('Supabase initialization failed: $e');
   }
 }
 
-void main() async {
-  if (!await _loadEnv()) {
-    throw Exception(
-        "Failed to load environment variables, please create .env file at project level and add DEBUG=true");
-  }
-
-  WidgetsFlutterBinding.ensureInitialized();
-
+Future<void> initializeFirebase() async {
   try {
     if (Config.firebaseEnabled) {
       await Firebase.initializeApp(
@@ -72,6 +79,14 @@ void main() async {
   } catch (e) {
     printLog('Firebase initialization failed: $e');
   }
+}
+
+void main() async {
+  await _loadEnv();
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await initializeSupabase();
+  await initializeFirebase();
 
   await initializeDependencies();
   await switchToPortraitMode();
@@ -83,9 +98,6 @@ void main() async {
     cameras = [];
   }
   try {
-    if (Config.debug) {
-      FlavorConfig(name: "DEBUG", location: BannerLocation.topEnd);
-    }
     await EasyLocalization.ensureInitialized();
     runApp(EasyLocalization(
         assetLoader: CsvAssetLoader(),
@@ -106,8 +118,6 @@ class MainApp extends StatelessWidget {
     return MultiProvider(providers: [
       ChangeNotifierProvider<ThemeProvider>(create: (_) => sl()),
       ChangeNotifierProvider<LanguageProvider>(create: (_) => sl()),
-      ChangeNotifierProvider<CustomModalProgressHudProvider>(
-          create: (_) => sl()),
       ChangeNotifierProvider<InfoProvider>(create: (_) => sl(), lazy: false),
     ], child: const BaseApp());
   }
@@ -126,27 +136,23 @@ class _BaseAppState extends State<BaseApp> {
   @override
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
-    return FlavorBanner(
-      child: MaterialApp(
-        navigatorKey: navigatorKey,
-        debugShowCheckedModeBanner: false,
-        localizationsDelegates: context.localizationDelegates,
-        supportedLocales: context.supportedLocales,
-        locale: context.locale,
-        color: themeProvider.baseTheme.primary,
-        theme: themeProvider.baseTheme.themeData,
-        initialRoute: AppRoutes.splash.path,
-        onGenerateRoute: AppRouter.generateRoute,
-        routes: {
-          AppRoutes.splash.path: (context) => const Splash(),
-          AppRoutes.home.path: (context) => const Home(),
-          AppRoutes.homepage.path: (context) => const Homepage(),
-          AppRoutes.search.path: (context) => const Search(),
-          AppRoutes.settings.path: (context) => const Settings(),
-        },
-        builder: (context, child) =>
-            CustomModalProgressHUD(child: child ?? const SizedBox.shrink()),
-      ),
+    return MaterialApp(
+      navigatorKey: navigatorKey,
+      debugShowCheckedModeBanner: Config.debug,
+      localizationsDelegates: context.localizationDelegates,
+      supportedLocales: context.supportedLocales,
+      locale: context.locale,
+      color: themeProvider.baseTheme.primary,
+      theme: themeProvider.baseTheme.themeData,
+      initialRoute: AppRoutes.splash.path,
+      onGenerateRoute: AppRouter.generateRoute,
+      routes: {
+        AppRoutes.splash.path: (context) => const Splash(),
+        AppRoutes.home.path: (context) => const Home(),
+        AppRoutes.homepage.path: (context) => const Homepage(),
+        AppRoutes.search.path: (context) => const Search(),
+        AppRoutes.settings.path: (context) => const Settings(),
+      },
     );
   }
 }

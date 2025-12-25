@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_constants.dart';
-import '../../viewmodels/theme_provider.dart';
+import '../../viewmodels/providers/theme_provider.dart';
 import '../translated_text.dart';
 
 Future<void> showNativePopup(

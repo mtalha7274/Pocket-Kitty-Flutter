@@ -18,7 +18,7 @@ class _HomeState extends State<Home> {
   int _currentIndex = 0;
 
   final List<Widget> _pages = const [
-    Homepage(),
+    TasksScreen(),
     HealthScreen(),
     Placeholder(),
     Placeholder(),

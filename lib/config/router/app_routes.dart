@@ -1,7 +1,7 @@
 enum AppRoutes {
   splash('/'),
   home('/home'),
-  homepage('/homepage'),
+  tasksScreen('/tasks_screen'),
   search('/search'),
   settings('/settings'),
   camera('/camera'),

@@ -149,7 +149,7 @@ class _BaseAppState extends State<BaseApp> {
       routes: {
         AppRoutes.splash.path: (context) => const Splash(),
         AppRoutes.home.path: (context) => const Home(),
-        AppRoutes.homepage.path: (context) => const Homepage(),
+        AppRoutes.tasksScreen.path: (context) => const TasksScreen(),
         AppRoutes.search.path: (context) => const Search(),
         AppRoutes.settings.path: (context) => const Settings(),
       },

@@ -12,8 +12,8 @@ import 'package:pet_assistant/widgets/pet_app_bar.dart';
 
 import '../core/extensions/double.dart';
 
-class Homepage extends StatelessWidget {
-  const Homepage({super.key});
+class TasksScreen extends StatelessWidget {
+  const TasksScreen({super.key});
 
   @override
   Widget build(BuildContext context) {

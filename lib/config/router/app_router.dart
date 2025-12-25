@@ -33,9 +33,9 @@ class AppRouter {
         builder: (_) => const Home(),
         settings: settings,
       );
-    } else if (routeName == AppRoutes.homepage.path) {
+    } else if (routeName == AppRoutes.tasksScreen.path) {
       return CupertinoPageRoute(
-        builder: (_) => const Homepage(),
+        builder: (_) => const TasksScreen(),
         settings: settings,
       );
     } else if (routeName == AppRoutes.search.path) {

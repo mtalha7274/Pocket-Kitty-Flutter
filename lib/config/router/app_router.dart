@@ -1,9 +1,9 @@
 import 'package:flutter/cupertino.dart';
 import 'package:camera/camera.dart';
+import '../../views/tasks_screen.dart';
 import 'app_routes.dart';
 import '../../views/splash.dart';
 import '../../views/home.dart';
-import '../../views/homepage.dart';
 import '../../views/search.dart';
 import '../../views/settings.dart';
 import '../../views/camera.dart';
@@ -18,6 +18,7 @@ import '../../views/create_pet_profile/pet_profile_created.dart';
 import '../../views/create_pet_profile/welcome_screen.dart';
 import '../../views/health.dart';
 import '../../views/log_pet_weight_screen.dart';
+import '../../views/community/community_feed_screen.dart';
 
 class AppRouter {
   static Route<dynamic> generateRoute(RouteSettings settings) {
@@ -103,6 +104,11 @@ class AppRouter {
     } else if (routeName == AppRoutes.logPetWeight.path) {
       return CupertinoPageRoute(
         builder: (_) => const LogPetWeightScreen(),
+        settings: settings,
+      );
+    } else if (routeName == AppRoutes.communityFeed.path) {
+      return CupertinoPageRoute(
+        builder: (_) => const CommunityFeedScreen(),
         settings: settings,
       );
     } else {

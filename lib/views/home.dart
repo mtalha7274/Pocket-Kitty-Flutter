@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:pet_assistant/widgets/custom_bottom_bar.dart';
 import '../config/config.dart';
 import '../core/services/force_update.dart';
-import 'homepage.dart';
+import 'community/community_feed_screen.dart';
 import 'health.dart';
 import '../core/utils/ui.dart';
 import '../widgets/sheets/quick_actions_sheet.dart';
+import 'tasks_screen.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -18,9 +19,9 @@ class _HomeState extends State<Home> {
   int _currentIndex = 0;
 
   final List<Widget> _pages = const [
-    TasksScreen(),
+    CommunityFeedScreen(),
     HealthScreen(),
-    Placeholder(),
+    TasksScreen(),
     Placeholder(),
   ];
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pet_assistant/views/tasks_screen.dart';
 import 'package:pet_assistant/widgets/custom_bottom_bar.dart';
 import '../config/config.dart';
 import '../core/services/force_update.dart';
@@ -6,7 +7,6 @@ import 'community/community_feed_screen.dart';
 import 'health.dart';
 import '../core/utils/ui.dart';
 import '../widgets/sheets/quick_actions_sheet.dart';
-import 'tasks_screen.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key});

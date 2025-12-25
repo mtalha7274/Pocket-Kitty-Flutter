@@ -24,10 +24,10 @@ import 'viewmodels/providers/info_provider.dart';
 import 'viewmodels/providers/theme_provider.dart';
 import 'views/splash.dart';
 import 'views/home.dart';
+import 'views/tasks_screen.dart';
 import 'views/search.dart';
 import 'views/settings.dart';
 import 'core/utils/helpers.dart';
-import 'views/tasks_screen.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 late List<CameraDescription> cameras;

@@ -41,6 +41,17 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           ],
         ),
       ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {},
+        shape: CircleBorder(),
+        backgroundColor: context.theme.primary,
+        child: Icon(
+          Icons.add,
+          color: context.theme.white,
+          size: 32.d,
+        ),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 

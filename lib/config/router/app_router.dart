@@ -1,9 +1,9 @@
 import 'package:flutter/cupertino.dart';
 import 'package:camera/camera.dart';
-import '../../views/tasks_screen.dart';
 import 'app_routes.dart';
 import '../../views/splash.dart';
 import '../../views/home.dart';
+import '../../views/tasks_screen.dart';
 import '../../views/search.dart';
 import '../../views/settings.dart';
 import '../../views/camera.dart';

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pet_assistant/config/router/app_routes.dart';
 import 'package:pet_assistant/core/utils/responsive.dart';
 import 'package:pet_assistant/widgets/pet_app_bar.dart';
 import '../../core/constants/app_constants.dart';
@@ -7,6 +8,7 @@ import '../../core/constants/community_view_constants.dart';
 import '../../core/extensions/context.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
+import '../../widgets/community_view_widgets.dart';
 import '../../widgets/translated_text.dart';
 
 class CommunityFeedScreen extends StatefulWidget {
@@ -36,13 +38,23 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               subtitle: "Golden Retriever, 2 Years",
               avatarAssetPath: AppAssets.petAvatar,
             ),
-            SliverToBoxAdapter(child: _buildFilters()),
+            SliverToBoxAdapter(
+              child: CommunityFilterChips(
+                items: _filters,
+                selectedIndex: _selectedFilterIndex,
+                onSelected: (index) =>
+                    setState(() => _selectedFilterIndex = index),
+                height: 56.h,
+              ),
+            ),
             _buildFeed(),
           ],
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {},
+        onPressed: () {
+          Navigator.pushNamed(context, AppRoutes.createPost.path);
+        },
         shape: CircleBorder(),
         backgroundColor: context.theme.primary,
         child: Icon(
@@ -52,72 +64,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-    );
-  }
-
-  Widget _buildFilters() {
-    return Container(
-      height: 56.h,
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: context.theme.dividerColor)),
-      ),
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
-        separatorBuilder: (context, index) {
-          return SizedBox(width: AppConstants.gap8Px.w);
-        },
-        itemCount: _filters.length,
-        itemBuilder: (context, index) {
-          final isSelected = _selectedFilterIndex == index;
-          return Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              GestureDetector(
-                onTap: () => setState(() => _selectedFilterIndex = index),
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: AppConstants.gap16Px.w,
-                    vertical: AppConstants.gap6Px.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? context.theme.primary
-                        : context.theme.surface,
-                    borderRadius:
-                        BorderRadius.circular(AppConstants.radius24Px),
-                    border: Border.all(
-                      color: isSelected
-                          ? Colors.transparent
-                          : context.theme.dividerColor,
-                    ),
-                    boxShadow: isSelected
-                        ? [
-                            BoxShadow(
-                              color: context.theme.primary.withAlpha(77),
-                              blurRadius: 4,
-                              offset: const Offset(0, 2),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Center(
-                    child: TranslatedText(
-                      _filters[index],
-                      style:
-                          context.theme.themeData.textTheme.bodySmall?.copyWith(
-                        color:
-                            isSelected ? Colors.white : context.theme.subText,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
     );
   }
 
@@ -186,8 +132,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 Row(
                   children: [
                     Container(
-                      width: 40.r,
-                      height: 40.r,
+                      width: 40.w,
+                      height: 40.h,
                       decoration: BoxDecoration(
                         color: avatarColors[index],
                         shape: BoxShape.circle,
@@ -294,7 +240,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                           children: [
                             Icon(Icons.location_on,
                                 color: Colors.white,
-                                size: AppConstants.gap14Px.r),
+                                size: AppConstants.gap14Px.d),
                             SizedBox(width: AppConstants.gap4Px.w),
                             Text(
                               "Maple Street Area",
@@ -313,7 +259,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
 
           // Actions
           Padding(
-            padding: EdgeInsets.all(AppConstants.gap16Px.r),
+            padding: EdgeInsets.symmetric(
+                horizontal: AppConstants.gap16Px.w,
+                vertical: AppConstants.gap16Px.h),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -327,7 +275,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 ),
                 Icon(Icons.share,
                     color: context.theme.subText,
-                    size: AppConstants.font22Px.r),
+                    size: AppConstants.font22Px.d),
               ],
             ),
           ),
@@ -339,7 +287,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   Widget _buildActionButton(IconData icon, String label, Color color) {
     return Row(
       children: [
-        Icon(icon, color: context.theme.subText, size: AppConstants.gap24Px.r),
+        Icon(icon, color: context.theme.subText, size: AppConstants.gap24Px.d),
         SizedBox(width: AppConstants.gap8Px.w),
         Text(
           label,

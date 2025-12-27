@@ -41,6 +41,18 @@ Future<void> _loadEnv() async {
   }
 }
 
+Future<void> initializeFirebase() async {
+  try {
+    if (Config.firebaseEnabled) {
+      await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform);
+      initializeCrashlytics();
+    }
+  } catch (e) {
+    printLog('Firebase initialization failed: $e');
+  }
+}
+
 void initializeCrashlytics() {
   if (!Config.debug) return;
 
@@ -69,24 +81,13 @@ Future<void> initializeSupabase() async {
   }
 }
 
-Future<void> initializeFirebase() async {
-  try {
-    if (Config.firebaseEnabled) {
-      await Firebase.initializeApp(
-          options: DefaultFirebaseOptions.currentPlatform);
-      initializeCrashlytics();
-    }
-  } catch (e) {
-    printLog('Firebase initialization failed: $e');
-  }
-}
-
 void main() async {
   await _loadEnv();
   WidgetsFlutterBinding.ensureInitialized();
 
   await initializeSupabase();
   await initializeFirebase();
+  initializeCrashlytics();
 
   await initializeDependencies();
   await switchToPortraitMode();

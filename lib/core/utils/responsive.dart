@@ -11,7 +11,6 @@ class Responsive {
   static double h(double pixels) => _scaleHeight(pixels);
   static double d(double pixels) =>
       min(_scaleWidth(pixels), _scaleHeight(pixels));
-  static double r(double pixels) => d(pixels) / 2;
 
   static double f(double pixels) {
     final (double w, double h) = _size();

@@ -43,12 +43,7 @@ class PetAppBar extends StatelessWidget {
       titleSpacing: AppConstants.gap20Px.w,
       toolbarHeight: toolbarHeight ?? 80.h,
       flexibleSpace: Container(
-        decoration: BoxDecoration(
-          color: theme.surface,
-          border: Border(
-            bottom: BorderSide(color: theme.dividerColor.withAlpha(100)),
-          ),
-        ),
+        decoration: BoxDecoration(color: theme.surface),
         child: SafeArea(
           child: Padding(
             padding: EdgeInsets.symmetric(
@@ -183,13 +178,6 @@ class PetAppBar extends StatelessWidget {
               ],
             ),
           ),
-        ),
-      ),
-      bottom: PreferredSize(
-        preferredSize: Size.fromHeight(1.h),
-        child: Divider(
-          height: 1.h,
-          color: theme.dividerColor,
         ),
       ),
     );

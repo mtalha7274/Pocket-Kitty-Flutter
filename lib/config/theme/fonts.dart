@@ -41,20 +41,19 @@ class AppFonts {
         fontSize: AppConstants.font12Px.f,
         fontWeight: FontWeight.bold,
         color: theme.subText,
-        letterSpacing: 0.5,
       );
 
-  static TextStyle badgeSmall(BaseTheme theme) => TextStyle(
-        fontSize: AppConstants.font10Px.f,
-        fontWeight: FontWeight.bold,
-        color: theme.purpleDark,
-      );
+  // static TextStyle badgeSmall(BaseTheme theme) => TextStyle(
+  //       fontSize: AppConstants.font10Px.f,
+  //       fontWeight: FontWeight.bold,
+  //       color: theme.purpleDark,
+  //     );
 
-  static TextStyle statusLarge(BaseTheme theme) => TextStyle(
-        fontSize: AppConstants.font24Px.f,
-        fontWeight: FontWeight.bold,
-        color: theme.primaryText,
-      );
+  // static TextStyle statusLarge(BaseTheme theme) => TextStyle(
+  //       fontSize: AppConstants.font24Px.f,
+  //       fontWeight: FontWeight.bold,
+  //       color: theme.primaryText,
+  //     );
 
   static TextStyle sectionTitle(BaseTheme theme) => TextStyle(
         fontSize: AppConstants.font18Px.f,
@@ -62,34 +61,34 @@ class AppFonts {
         color: theme.primaryText,
       );
 
-  static TextStyle taskItem(BaseTheme theme) => TextStyle(
-        fontSize: AppConstants.font16Px.f,
-        fontWeight: FontWeight.w600,
-        color: theme.primaryText,
-      );
+  // static TextStyle taskItem(BaseTheme theme) => TextStyle(
+  //       fontSize: AppConstants.font16Px.f,
+  //       fontWeight: FontWeight.w600,
+  //       color: theme.primaryText,
+  //     );
 
-  static TextStyle timeText(BaseTheme theme) => TextStyle(
-        fontSize: AppConstants.font14Px.f,
-        fontWeight: FontWeight.normal,
-        color: theme.subText,
-      );
+  // static TextStyle timeText(BaseTheme theme) => TextStyle(
+  //       fontSize: AppConstants.font14Px.f,
+  //       fontWeight: FontWeight.normal,
+  //       color: theme.subText,
+  //     );
 
-  static TextStyle tipTitle(BaseTheme theme) => TextStyle(
-        fontSize: AppConstants.font14Px.f,
-        fontWeight: FontWeight.bold,
-        color: theme.purple700,
-      );
+  // static TextStyle tipTitle(BaseTheme theme) => TextStyle(
+  //       fontSize: AppConstants.font14Px.f,
+  //       fontWeight: FontWeight.bold,
+  //       color: theme.purple700,
+  //     );
 
-  static TextStyle tipText(BaseTheme theme) => TextStyle(
-        fontSize: AppConstants.font14Px.f,
-        fontWeight: FontWeight.normal,
-        color: theme.subText,
-        height: 1.5,
-      );
+  // static TextStyle tipText(BaseTheme theme) => TextStyle(
+  //       fontSize: AppConstants.font14Px.f,
+  //       fontWeight: FontWeight.normal,
+  //       color: theme.subText,
+  //       height: 1.5,
+  //     );
 
-  static TextStyle ratingLabel(BaseTheme theme) => TextStyle(
-        fontSize: AppConstants.font11Px.f,
-        fontWeight: FontWeight.w500,
-        color: theme.ratingRed,
-      );
+  // static TextStyle ratingLabel(BaseTheme theme) => TextStyle(
+  //       fontSize: AppConstants.font11Px.f,
+  //       fontWeight: FontWeight.w500,
+  //       color: theme.ratingRed,
+  //     );
 }

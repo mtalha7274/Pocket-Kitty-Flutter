@@ -1,21 +1,26 @@
 import 'package:flutter/material.dart';
-import 'package:pet_assistant/core/extensions/context.dart';
+import 'package:provider/provider.dart';
 import '../../config/router/app_router.dart';
 import '../../config/router/app_routes.dart';
 import '../../config/theme/fonts.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/view_constants.dart';
+import '../../viewmodels/providers/theme_provider.dart';
 import '../translated_text.dart';
 import '../../core/extensions/int.dart';
 import '../../core/extensions/double.dart';
 
-class QuickActionsSheet extends StatelessWidget {
+class QuickActionsSheet extends StatefulWidget {
   const QuickActionsSheet({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final theme = context.theme;
+  State<QuickActionsSheet> createState() => _QuickActionsSheetState();
+}
 
+class _QuickActionsSheetState extends State<QuickActionsSheet> {
+  late final theme = context.read<ThemeProvider>().baseTheme;
+  @override
+  Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
         color: theme.surface,

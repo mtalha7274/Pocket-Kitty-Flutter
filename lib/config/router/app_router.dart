@@ -20,6 +20,7 @@ import '../../views/health.dart';
 import '../../views/log_pet_weight_screen.dart';
 import '../../views/community/community_feed_screen.dart';
 import '../../views/community/create_post_screen.dart';
+import '../../views/community/comments_screen.dart';
 
 class AppRouter {
   static Route<dynamic> generateRoute(RouteSettings settings) {
@@ -115,6 +116,11 @@ class AppRouter {
     } else if (routeName == AppRoutes.createPost.path) {
       return CupertinoPageRoute(
         builder: (_) => const CreatePostScreen(),
+        settings: settings,
+      );
+    } else if (routeName == AppRoutes.comments.path) {
+      return CupertinoPageRoute(
+        builder: (_) => const CommentsScreen(),
         settings: settings,
       );
     } else {

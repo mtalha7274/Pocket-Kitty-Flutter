@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:pet_assistant/core/extensions/context.dart';
+import 'package:pet_assistant/config/theme/base.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
+import 'package:pet_assistant/viewmodels/providers/theme_provider.dart';
+import 'package:provider/provider.dart';
 import '../core/constants/app_constants.dart';
 import 'translated_text.dart';
 
@@ -30,7 +32,7 @@ class SlidingToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.theme;
+    final theme = context.read<ThemeProvider>().baseTheme;
 
     final double effectiveButtonWidth = buttonWidth ?? 70.0.w;
     final double effectivePadding = padding ?? 4.0.w;
@@ -71,10 +73,10 @@ class SlidingToggle extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildLabel(context, leftLabel, isLeftSelected, onLeftTap,
+              _buildLabel(context, theme, leftLabel, isLeftSelected, onLeftTap,
                   effectiveButtonWidth, effectiveHeight, fontSize),
-              _buildLabel(context, rightLabel, !isLeftSelected, onRightTap,
-                  effectiveButtonWidth, effectiveHeight, fontSize),
+              _buildLabel(context, theme, rightLabel, !isLeftSelected,
+                  onRightTap, effectiveButtonWidth, effectiveHeight, fontSize),
             ],
           ),
         ],
@@ -84,6 +86,7 @@ class SlidingToggle extends StatelessWidget {
 
   Widget _buildLabel(
     BuildContext context,
+    BaseTheme theme,
     String text,
     bool isSelected,
     VoidCallback onTap,
@@ -102,9 +105,7 @@ class SlidingToggle extends StatelessWidget {
             duration: const Duration(milliseconds: 250),
             style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  color: isSelected
-                      ? context.theme.primaryText
-                      : context.theme.subText,
+                  color: isSelected ? theme.primaryText : theme.subText,
                   fontSize: fontSize,
                 ),
             child: TranslatedText(text),

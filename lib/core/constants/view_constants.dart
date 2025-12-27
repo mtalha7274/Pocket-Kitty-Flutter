@@ -130,4 +130,10 @@ class ViewConstants {
   static const String cuteMoment = "cuteMoment";
   static const String question = "question";
   static const String funny = "funny";
+
+  // Comments
+  static const String comments = "comments";
+  static const String reply = "reply";
+  static const String loadingMore = "loadingMore";
+  static const String addCommentPlaceholder = "addCommentPlaceholder";
 }

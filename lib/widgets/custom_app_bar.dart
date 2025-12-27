@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
-import 'package:pet_assistant/core/extensions/context.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
+import 'package:provider/provider.dart';
+
+import '../viewmodels/providers/theme_provider.dart';
+import 'translated_text.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? leftIcon;
-  final Widget? title;
+  final String? title;
   final Widget? rightAction;
   final VoidCallback? onLeftTap;
   final VoidCallback? onRightTap;
@@ -22,13 +26,14 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.read<ThemeProvider>().baseTheme;
     return Container(
       height: preferredSize.height,
       decoration: BoxDecoration(
-        color: context.theme.surface,
+        color: theme.surface,
         border: Border(
           bottom: BorderSide(
-            color: context.theme.dividerColor,
+            color: theme.dividerColor,
             width: 1.0,
           ),
         ),
@@ -39,7 +44,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
           Expanded(
             flex: 25,
             child: GestureDetector(
-              onTap: onLeftTap,
+              onTap: onLeftTap ?? () => AppRouter.pop(context),
               behavior: HitTestBehavior.opaque,
               child: Container(
                 alignment: Alignment.centerLeft,
@@ -47,8 +52,8 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                 child: leftIcon ??
                     Icon(
                       Icons.arrow_back_ios,
-                      size: 26.d,
-                      color: context.theme.subText,
+                      size: 20.d,
+                      color: theme.subText,
                     ),
               ),
             ),
@@ -58,7 +63,16 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
             flex: 50,
             child: Container(
               alignment: Alignment.center,
-              child: title,
+              child: title != null
+                  ? TranslatedText(
+                      title!,
+                      style: TextStyle(
+                        fontSize: AppConstants.font16Px.f,
+                        fontWeight: FontWeight.bold,
+                        color: theme.primaryText,
+                      ),
+                    )
+                  : null,
             ),
           ),
           // Right Section (25%)

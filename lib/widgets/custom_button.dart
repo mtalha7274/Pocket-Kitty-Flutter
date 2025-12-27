@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:pet_assistant/core/extensions/context.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
+import 'package:provider/provider.dart';
 import '../config/theme/fonts.dart';
 import '../core/constants/app_constants.dart';
 import '../core/extensions/int.dart';
+import '../viewmodels/providers/theme_provider.dart';
 import 'translated_text.dart';
 
 class CustomButton extends StatelessWidget {
@@ -30,7 +31,7 @@ class CustomButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.theme;
+    final theme = context.read<ThemeProvider>().baseTheme;
 
     return Container(
       height: height ?? 44.h,

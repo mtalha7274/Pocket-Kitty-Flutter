@@ -2,22 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:pet_assistant/config/theme/fonts.dart';
-import 'package:pet_assistant/core/extensions/context.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:pet_assistant/core/constants/app_assets.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
 import 'package:pet_assistant/widgets/pet_app_bar.dart';
+import 'package:provider/provider.dart';
 
 import '../core/extensions/double.dart';
+import '../viewmodels/providers/theme_provider.dart';
 
-class TasksScreen extends StatelessWidget {
+class TasksScreen extends StatefulWidget {
   const TasksScreen({super.key});
 
   @override
+  State<TasksScreen> createState() => _TasksScreenState();
+}
+
+class _TasksScreenState extends State<TasksScreen> {
+  late final theme = context.read<ThemeProvider>().baseTheme;
+  @override
   Widget build(BuildContext context) {
-    final theme = context.theme;
     return Scaffold(
       body: SafeArea(
         child: CustomScrollView(
@@ -59,7 +65,7 @@ class _HealthStatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.theme;
+    late final theme = context.read<ThemeProvider>().baseTheme;
     return Container(
       padding: EdgeInsets.all(AppConstants.gap20Px.w),
       decoration: BoxDecoration(
@@ -234,7 +240,7 @@ class _TasksList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.theme;
+    late final theme = context.read<ThemeProvider>().baseTheme;
     return Column(
       children: [
         Row(
@@ -327,7 +333,7 @@ class _TaskItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.theme;
+    late final theme = context.read<ThemeProvider>().baseTheme;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -397,7 +403,7 @@ class _AddReminderButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.theme;
+    late final theme = context.read<ThemeProvider>().baseTheme;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -442,7 +448,7 @@ class _FloatingAiButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.theme;
+    late final theme = context.read<ThemeProvider>().baseTheme;
     return Material(
       color: Colors.transparent,
       child: InkWell(

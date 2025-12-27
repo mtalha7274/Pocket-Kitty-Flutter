@@ -5,13 +5,14 @@ import 'package:pet_assistant/config/theme/fonts.dart';
 import 'package:pet_assistant/widgets/custom_button.dart';
 import 'package:pet_assistant/widgets/create_pet_profile_widgets/header.dart';
 import 'package:pet_assistant/widgets/create_pet_profile_widgets/progress_bar.dart';
-import '../../core/extensions/context.dart';
+import 'package:provider/provider.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/utils/helpers.dart';
+import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/custom_field.dart';
 import '../../widgets/translated_text.dart';
 import '../../config/router/app_routes.dart';
@@ -36,9 +37,10 @@ class _CreatePetProfileHealthConditionsState
     super.dispose();
   }
 
+  late final theme = context.read<ThemeProvider>().baseTheme;
+
   @override
   Widget build(BuildContext context) {
-    final theme = context.theme;
     final keyboardHeight = MediaQuery.viewInsetsOf(context).bottom;
     final barSize = 44.0;
 

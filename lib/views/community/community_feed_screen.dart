@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/config/router/app_routes.dart';
 import 'package:pet_assistant/core/utils/responsive.dart';
 import 'package:pet_assistant/widgets/pet_app_bar.dart';
+import 'package:provider/provider.dart';
+import '../../config/theme/base.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/community_view_constants.dart';
-import '../../core/extensions/context.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
+import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/community_view_widgets.dart';
 import '../../widgets/translated_text.dart';
 
@@ -29,6 +32,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.watch<ThemeProvider>().baseTheme;
     return Scaffold(
       body: SafeArea(
         child: CustomScrollView(
@@ -47,7 +51,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 height: 56.h,
               ),
             ),
-            _buildFeed(),
+            _buildFeed(theme),
           ],
         ),
       ),
@@ -56,10 +60,10 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           Navigator.pushNamed(context, AppRoutes.createPost.path);
         },
         shape: CircleBorder(),
-        backgroundColor: context.theme.primary,
+        backgroundColor: theme.primary,
         child: Icon(
           Icons.add,
-          color: context.theme.white,
+          color: theme.white,
           size: 32.d,
         ),
       ),
@@ -67,24 +71,24 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     );
   }
 
-  Widget _buildFeed() {
+  Widget _buildFeed(BaseTheme theme) {
     final itemCount = 3;
     return SliverList.separated(
       itemCount: itemCount,
       itemBuilder: (context, index) {
-        return _buildPostCard(index);
+        return _buildPostCard(theme, index);
       },
       separatorBuilder: (context, index) {
         return Divider(
           height: 1,
           thickness: 1,
-          color: context.theme.dividerColor,
+          color: theme.dividerColor,
         );
       },
     );
   }
 
-  Widget _buildPostCard(int index) {
+  Widget _buildPostCard(BaseTheme theme, int index) {
     final names = ["Sarah Jenkins", "Mike Davis", "Emily Liu"];
     final times = ["2h ago", "5h ago", "Yesterday"];
     final tags = [
@@ -116,7 +120,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     ];
 
     return Container(
-      color: context.theme.surface,
+      color: theme.surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -155,26 +159,25 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                       children: [
                         Text(
                           names[index],
-                          style: context.theme.themeData.textTheme.titleSmall
-                              ?.copyWith(
+                          style: theme.themeData.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: context.theme.primaryText,
+                            color: theme.primaryText,
                           ),
                         ),
                         Row(
                           children: [
                             Text(
                               "${times[index]} • ",
-                              style: context.theme.themeData.textTheme.bodySmall
-                                  ?.copyWith(
-                                color: context.theme.subText,
+                              style:
+                                  theme.themeData.textTheme.bodySmall?.copyWith(
+                                color: theme.subText,
                                 fontSize: AppConstants.font12Px.f,
                               ),
                             ),
                             TranslatedText(
                               tags[index],
-                              style: context.theme.themeData.textTheme.bodySmall
-                                  ?.copyWith(
+                              style:
+                                  theme.themeData.textTheme.bodySmall?.copyWith(
                                 color: tagColors[index],
                                 fontWeight: FontWeight.bold,
                                 fontSize: AppConstants.font12Px.f,
@@ -187,7 +190,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                   ],
                 ),
                 IconButton(
-                  icon: Icon(Icons.more_horiz, color: context.theme.subText),
+                  icon: Icon(Icons.more_horiz, color: theme.subText),
                   onPressed: () {},
                 ),
               ],
@@ -199,8 +202,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
             child: Text(
               contents[index],
-              style: context.theme.themeData.textTheme.bodyMedium?.copyWith(
-                color: context.theme.primaryText,
+              style: theme.themeData.textTheme.bodyMedium?.copyWith(
+                color: theme.primaryText,
                 height: 1.5,
               ),
             ),
@@ -213,15 +216,14 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               constraints: BoxConstraints(
                   maxHeight: Responsive.designScreenHeight.h,
                   maxWidth: Responsive.designScreenWidth.w),
-              color: context.theme.surface,
+              color: theme.surface,
               child: Stack(
                 children: [
                   Image.network(
                     images[index]!,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) => Center(
-                        child: Icon(Icons.broken_image,
-                            color: context.theme.subText)),
+                        child: Icon(Icons.broken_image, color: theme.subText)),
                   ),
                   if (index == 1)
                     Positioned(
@@ -267,15 +269,21 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               children: [
                 Row(
                   children: [
-                    _buildActionButton(Icons.pets, "124", Colors.red),
+                    _buildActionButton(theme, Icons.pets, "124", Colors.red),
                     SizedBox(width: AppConstants.gap24Px.w),
                     _buildActionButton(
-                        Icons.chat_bubble_outline, "42", Colors.blue),
+                      theme,
+                      Icons.chat_bubble_outline,
+                      "42",
+                      Colors.blue,
+                      onTap: () {
+                        AppRouter.pushNamed(context, AppRoutes.comments.path);
+                      },
+                    ),
                   ],
                 ),
                 Icon(Icons.share,
-                    color: context.theme.subText,
-                    size: AppConstants.font22Px.d),
+                    color: theme.subText, size: AppConstants.font22Px.d),
               ],
             ),
           ),
@@ -284,20 +292,26 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     );
   }
 
-  Widget _buildActionButton(IconData icon, String label, Color color) {
-    return Row(
-      children: [
-        Icon(icon, color: context.theme.subText, size: AppConstants.gap24Px.d),
-        SizedBox(width: AppConstants.gap8Px.w),
-        Text(
-          label,
-          style: context.theme.themeData.textTheme.titleSmall?.copyWith(
-            color: context.theme.subText,
-            fontWeight: FontWeight.bold,
-            fontSize: AppConstants.font12Px.f,
+  Widget _buildActionButton(
+      BaseTheme theme, IconData icon, String label, Color color,
+      {VoidCallback? onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Row(
+        children: [
+          Icon(icon, color: theme.subText, size: AppConstants.gap24Px.d),
+          SizedBox(width: AppConstants.gap8Px.w),
+          Text(
+            label,
+            style: theme.themeData.textTheme.titleSmall?.copyWith(
+              color: theme.subText,
+              fontWeight: FontWeight.bold,
+              fontSize: AppConstants.font12Px.f,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

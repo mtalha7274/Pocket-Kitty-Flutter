@@ -7,18 +7,25 @@ import 'package:pet_assistant/config/router/app_routes.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:pet_assistant/core/constants/app_assets.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
-import 'package:pet_assistant/core/extensions/context.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/widgets/custom_button.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
+import 'package:provider/provider.dart';
 
-class WelcomeScreen extends StatelessWidget {
+import '../../viewmodels/providers/theme_provider.dart';
+
+class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
 
   @override
+  State<WelcomeScreen> createState() => _WelcomeScreenState();
+}
+
+class _WelcomeScreenState extends State<WelcomeScreen> {
+  late final theme = context.read<ThemeProvider>().baseTheme;
+  @override
   Widget build(BuildContext context) {
-    final theme = context.theme;
     return Scaffold(
       body: SafeArea(
         child: Column(

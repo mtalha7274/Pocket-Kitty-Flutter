@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:pet_assistant/config/theme/fonts.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
-import 'package:pet_assistant/core/extensions/context.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
+import 'package:pet_assistant/viewmodels/providers/theme_provider.dart';
+import 'package:provider/provider.dart';
 
 class PetAppBar extends StatelessWidget {
   final String title;
@@ -33,7 +34,7 @@ class PetAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.theme;
+    final theme = context.read<ThemeProvider>().baseTheme;
     return SliverAppBar(
       pinned: pinned,
       floating: floating,

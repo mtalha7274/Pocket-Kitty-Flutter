@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:pet_assistant/core/extensions/context.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
+import 'package:provider/provider.dart';
+
+import '../viewmodels/providers/theme_provider.dart';
 
 class CustomBottomBar extends StatelessWidget {
   final int currentIndex;
@@ -16,14 +18,14 @@ class CustomBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.theme;
+    final theme = context.read<ThemeProvider>().baseTheme;
     return Container(
       decoration: BoxDecoration(
         color: theme.surface,
         border: Border(top: BorderSide(color: theme.dividerColor)),
       ),
       child: SafeArea(
-        child: Container(
+        child: SizedBox(
           height: 44.h,
           child: Row(
             children: [
@@ -83,7 +85,7 @@ class _NavBarItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.theme;
+    final theme = context.read<ThemeProvider>().baseTheme;
     final color = isSelected ? theme.primary : theme.subText;
     return InkWell(
       onTap: onTap,

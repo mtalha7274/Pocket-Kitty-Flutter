@@ -5,12 +5,14 @@ import 'package:gap/gap.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
-import 'package:pet_assistant/core/extensions/context.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/widgets/custom_button.dart';
 import 'package:pet_assistant/widgets/sliding_toggle.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
+import 'package:provider/provider.dart';
+
+import '../viewmodels/providers/theme_provider.dart';
 
 class LogPetWeightScreen extends StatefulWidget {
   const LogPetWeightScreen({super.key});
@@ -46,6 +48,8 @@ class _LogPetWeightScreenState extends State<LogPetWeightScreen> {
       _currentWeight;
     });
   }
+
+  late final theme = context.read<ThemeProvider>().baseTheme;
 
   @override
   Widget build(BuildContext context) {
@@ -94,12 +98,12 @@ class _LogPetWeightScreenState extends State<LogPetWeightScreen> {
                 height: 40.w,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: context.theme.onSurface.withAlpha(25),
+                  color: theme.onSurface.withAlpha(25),
                 ),
                 child: Icon(
                   Icons.arrow_back_ios_new,
                   size: 20.w,
-                  color: context.theme.onSurface,
+                  color: theme.onSurface,
                 ),
               ),
             ),
@@ -124,7 +128,7 @@ class _LogPetWeightScreenState extends State<LogPetWeightScreen> {
           TranslatedText(
             ViewConstants.currentWeight,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: context.theme.subText,
+                  color: theme.subText,
                   fontWeight: FontWeight.w500,
                 ),
           ),
@@ -137,7 +141,7 @@ class _LogPetWeightScreenState extends State<LogPetWeightScreen> {
               Text(
                 _currentWeight.toStringAsFixed(1),
                 style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                      color: context.theme.primary,
+                      color: theme.primary,
                       fontWeight: FontWeight.bold,
                       fontSize: AppConstants.font72Px.f,
                     ),
@@ -146,7 +150,7 @@ class _LogPetWeightScreenState extends State<LogPetWeightScreen> {
               TranslatedText(
                 _isKg ? ViewConstants.kg : ViewConstants.lbs,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: context.theme.subText,
+                      color: theme.subText,
                       fontWeight: FontWeight.w600,
                       fontSize: AppConstants.font24Px.f,
                     ),
@@ -163,9 +167,9 @@ class _LogPetWeightScreenState extends State<LogPetWeightScreen> {
       padding: EdgeInsets.symmetric(
           horizontal: AppConstants.gap12Px.w, vertical: AppConstants.gap4Px.h),
       decoration: BoxDecoration(
-        color: context.theme.surface,
+        color: theme.surface,
         borderRadius: BorderRadius.circular(AppConstants.radius24Px),
-        border: Border.all(color: context.theme.dividerColor.withAlpha(50)),
+        border: Border.all(color: theme.dividerColor.withAlpha(50)),
       ),
       child: Text(
         tr(
@@ -177,7 +181,7 @@ class _LogPetWeightScreenState extends State<LogPetWeightScreen> {
           ],
         ),
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: context.theme.subText,
+              color: theme.subText,
               fontWeight: FontWeight.w500,
             ),
       ),
@@ -210,8 +214,8 @@ class _LogPetWeightScreenState extends State<LogPetWeightScreen> {
         showLabels: true,
         customLabels: List.generate(201, (index) => index.toString()),
         tickStyle: TicksStyle(
-          majorColor: context.theme.subText,
-          minorColor: context.theme.subText.withAlpha(128),
+          majorColor: theme.subText,
+          minorColor: theme.subText.withAlpha(128),
           majorHeight: 48,
           minorHeight: 20,
           majorThickness: 2,

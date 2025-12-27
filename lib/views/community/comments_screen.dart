@@ -7,6 +7,7 @@ import 'package:pet_assistant/widgets/custom_app_bar.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
 import 'package:provider/provider.dart';
 
+import '../../config/theme/fonts.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 
 class CommentsScreen extends StatefulWidget {
@@ -200,11 +201,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
                 SizedBox(height: AppConstants.gap4Px.h),
                 Text(
                   comment,
-                  style: TextStyle(
-                    fontSize: AppConstants.font14Px.f,
-                    color: theme.subText.withAlpha(200),
-                    height: 1.4,
-                  ),
+                  style: AppFonts.text,
                 ),
                 SizedBox(height: AppConstants.gap8Px.h),
                 Row(

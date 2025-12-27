@@ -3,7 +3,6 @@ import 'package:gap/gap.dart';
 import 'package:keyboard_actions/keyboard_actions.dart';
 import 'package:pet_assistant/config/theme/fonts.dart';
 import 'package:pet_assistant/widgets/custom_button.dart';
-import 'package:pet_assistant/widgets/create_pet_profile_widgets/header.dart';
 import 'package:pet_assistant/widgets/create_pet_profile_widgets/progress_bar.dart';
 import 'package:provider/provider.dart';
 import '../../core/extensions/double.dart';
@@ -13,6 +12,7 @@ import '../../core/constants/app_assets.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/utils/helpers.dart';
 import '../../viewmodels/providers/theme_provider.dart';
+import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_field.dart';
 import '../../widgets/translated_text.dart';
 import '../../config/router/app_routes.dart';
@@ -49,8 +49,7 @@ class _CreatePetProfileHealthConditionsState
       body: SafeArea(
         child: Column(
           children: [
-            CreatePetProfileHeader(theme: theme),
-            Divider(height: 1.h, color: theme.dividerColor),
+            CustomAppBar(title: ViewConstants.createPetProfile),
             Expanded(
               child: KeyboardActions(
                 config:
@@ -77,13 +76,13 @@ class _CreatePetProfileHealthConditionsState
                       TranslatedText(
                         ViewConstants.healthConditionsTitle,
                         textAlign: TextAlign.center,
-                        style: AppFonts.title(theme),
+                        style: AppFonts.title,
                       ),
                       Gap(AppConstants.gap8Px.h),
                       TranslatedText(
                         ViewConstants.healthConditionsSubtitle,
                         textAlign: TextAlign.center,
-                        style: AppFonts.subtitle(theme),
+                        style: AppFonts.subtitle,
                       ),
                       Gap(AppConstants.gap24Px.h),
                       CustomField(

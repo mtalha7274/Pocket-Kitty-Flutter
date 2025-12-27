@@ -81,12 +81,7 @@ class PetAppBar extends StatelessWidget {
                           Flexible(
                             child: Text(
                               title,
-                              style: AppFonts.title(theme).copyWith(
-                                fontSize: AppConstants.font18Px.f,
-                                fontWeight: FontWeight.w700,
-                                height: 1.1,
-                                letterSpacing: -0.5,
-                              ),
+                              style: AppFonts.sectionTitle,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -107,11 +102,7 @@ class PetAppBar extends StatelessWidget {
                               Flexible(
                                 child: Text(
                                   subtitle!,
-                                  style: AppFonts.subtitle(theme).copyWith(
-                                    color: theme.subText,
-                                    fontSize: AppConstants.font14Px.f,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                                  style: AppFonts.subtitle,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),

@@ -24,7 +24,7 @@ class _SplashState extends State<Splash> {
     super.initState();
     Future.delayed(const Duration(milliseconds: 1000), () {
       if (mounted) {
-        AppRouter.pushReplacementNamed(context, AppRoutes.home.path);
+        AppRouter.pushReplacementNamed(context, AppRoutes.welcome.path);
       }
     });
   }

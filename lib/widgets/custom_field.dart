@@ -46,10 +46,10 @@ class CustomField extends StatelessWidget {
         maxLines: maxLines,
         keyboardType: textInputType,
         textAlign: textAlign,
-        style: AppFonts.inputText(theme),
+        style: AppFonts.text,
         decoration: InputDecoration(
           hintText: hintText.tr(),
-          hintStyle: AppFonts.inputHint(theme),
+          hintStyle: AppFonts.inputHint,
           filled: true,
           fillColor: theme.inputBackground,
           contentPadding: contentPadding ?? EdgeInsets.all(15.w),

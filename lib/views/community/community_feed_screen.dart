@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/config/router/app_routes.dart';
+import 'package:pet_assistant/config/theme/fonts.dart';
 import 'package:pet_assistant/core/utils/responsive.dart';
 import 'package:pet_assistant/widgets/pet_app_bar.dart';
 import 'package:provider/provider.dart';
@@ -202,10 +203,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
             child: Text(
               contents[index],
-              style: theme.themeData.textTheme.bodyMedium?.copyWith(
-                color: theme.primaryText,
-                height: 1.5,
-              ),
+              style: AppFonts.text,
             ),
           ),
           SizedBox(height: AppConstants.gap12Px.h),

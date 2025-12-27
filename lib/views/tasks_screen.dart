@@ -21,9 +21,10 @@ class TasksScreen extends StatefulWidget {
 }
 
 class _TasksScreenState extends State<TasksScreen> {
-  late final theme = context.read<ThemeProvider>().baseTheme;
   @override
   Widget build(BuildContext context) {
+    late final theme = context.read<ThemeProvider>().baseTheme;
+
     return Scaffold(
       body: SafeArea(
         child: CustomScrollView(
@@ -87,7 +88,7 @@ class _HealthStatusCard extends StatelessWidget {
                     children: [
                       Text(
                         ViewConstants.healthStatus.tr().toUpperCase(),
-                        style: AppFonts.labelSmall(theme),
+                        style: AppFonts.subtitle,
                       ),
                       Gap(8.w),
                       Container(
@@ -110,7 +111,7 @@ class _HealthStatusCard extends StatelessWidget {
                             Gap(4.w),
                             TranslatedText(
                               ViewConstants.aiCalculated,
-                              style: AppFonts.badgeSmall(theme),
+                              style: AppFonts.textSmall,
                             ),
                           ],
                         ),
@@ -120,7 +121,7 @@ class _HealthStatusCard extends StatelessWidget {
                   Gap(AppConstants.gap4Px.h),
                   TranslatedText(
                     ViewConstants.excellent,
-                    style: AppFonts.statusLarge(theme),
+                    style: AppFonts.title,
                   ),
                 ],
               ),
@@ -175,20 +176,19 @@ class _HealthStatusCard extends StatelessWidget {
                 children: [
                   TranslatedText(
                     ViewConstants.needsAttention,
-                    style: AppFonts.ratingLabel(theme).copyWith(
+                    style: AppFonts.textSmall.copyWith(
                       color: theme.ratingRed,
                     ),
                   ),
                   TranslatedText(
                     ViewConstants.good,
-                    style: AppFonts.ratingLabel(theme).copyWith(
+                    style: AppFonts.textSmall.copyWith(
                       color: theme.ratingYellow,
                     ),
                   ),
                   TranslatedText(
                     ViewConstants.excellent,
-                    style: AppFonts.ratingLabel(theme).copyWith(
-                      fontWeight: FontWeight.bold,
+                    style: AppFonts.textSmall.copyWith(
                       color: theme.ratingGreen,
                     ),
                   ),
@@ -212,7 +212,7 @@ class _HealthStatusCard extends StatelessWidget {
                   children: [
                     TranslatedText(
                       ViewConstants.tipToMaintainHealth,
-                      style: AppFonts.subtitle(theme).copyWith(
+                      style: AppFonts.subtitle.copyWith(
                         fontSize: AppConstants.font14Px.f,
                         fontWeight: FontWeight.w600,
                       ),
@@ -220,7 +220,7 @@ class _HealthStatusCard extends StatelessWidget {
                     Gap(AppConstants.gap2Px.h),
                     Text(
                       'Buddy has been very active this week! Consider adding a joint supplement to his dinner to support his recovery.',
-                      style: AppFonts.subtitle(theme).copyWith(
+                      style: AppFonts.subtitle.copyWith(
                         fontSize: AppConstants.font14Px.f,
                       ),
                     ),
@@ -248,7 +248,7 @@ class _TasksList extends StatelessWidget {
           children: [
             TranslatedText(
               ViewConstants.todaysTasks,
-              style: AppFonts.sectionTitle(theme),
+              style: AppFonts.sectionTitle,
             ),
             Container(
               padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
@@ -366,7 +366,7 @@ class _TaskItem extends StatelessWidget {
                   children: [
                     TranslatedText(
                       titleKey,
-                      style: AppFonts.taskItem(theme).copyWith(
+                      style: AppFonts.sectionTitle.copyWith(
                         color: isChecked ? theme.subText : theme.primaryText,
                         decoration: isChecked
                             ? TextDecoration.lineThrough
@@ -376,7 +376,7 @@ class _TaskItem extends StatelessWidget {
                     Gap(AppConstants.gap4Px.w),
                     Text(
                       "- $time",
-                      style: AppFonts.timeText(theme),
+                      style: AppFonts.subtitle,
                     ),
                   ],
                 ),

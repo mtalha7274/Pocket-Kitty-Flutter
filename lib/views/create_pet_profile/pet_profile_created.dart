@@ -44,13 +44,13 @@ class _PetProfileCreatedState extends State<PetProfileCreated> {
                   TranslatedText(
                     ViewConstants.profileCreatedSuccessTitle,
                     textAlign: TextAlign.center,
-                    style: AppFonts.title(theme),
+                    style: AppFonts.title,
                   ),
                   Gap(AppConstants.gap8Px.h),
                   TranslatedText(
                     ViewConstants.profileCreatedSuccessSubtitle,
                     textAlign: TextAlign.center,
-                    style: AppFonts.subtitle(theme),
+                    style: AppFonts.subtitle,
                   ),
                 ],
               ),

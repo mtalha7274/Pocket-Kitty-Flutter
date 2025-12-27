@@ -48,7 +48,7 @@ class _HealthScreenState extends State<HealthScreen> {
                   Gap(AppConstants.gap24Px.h),
                   TranslatedText(
                     ViewConstants.weightHistory,
-                    style: AppFonts.sectionTitle(theme),
+                    style: AppFonts.sectionTitle,
                   ),
                   Gap(AppConstants.gap16Px.h),
                   const _WeightHistoryList(),

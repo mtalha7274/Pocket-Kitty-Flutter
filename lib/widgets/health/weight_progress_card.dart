@@ -48,7 +48,7 @@ class _WeightProgressCardState extends State<WeightProgressCard> {
                 width: 100.w,
                 child: TranslatedText(
                   ViewConstants.weightProgress,
-                  style: AppFonts.sectionTitle(theme).copyWith(height: 1.2),
+                  style: AppFonts.sectionTitle.copyWith(height: 1.2),
                 ),
               ),
               Container(
@@ -146,11 +146,11 @@ class _WeightProgressCardState extends State<WeightProgressCard> {
                 children: [
                   TranslatedText(
                     ViewConstants.currentWeight,
-                    style: AppFonts.subtitle(theme).copyWith(fontSize: 14.f),
+                    style: AppFonts.subtitle.copyWith(fontSize: 14.f),
                   ),
                   Text(
                     "15.2 kg",
-                    style: AppFonts.title(theme),
+                    style: AppFonts.title,
                   ),
                 ],
               ),
@@ -159,7 +159,7 @@ class _WeightProgressCardState extends State<WeightProgressCard> {
                 children: [
                   TranslatedText(
                     ViewConstants.change1W,
-                    style: AppFonts.subtitle(theme).copyWith(fontSize: 14.f),
+                    style: AppFonts.subtitle.copyWith(fontSize: 14.f),
                   ),
                   Row(
                     children: [

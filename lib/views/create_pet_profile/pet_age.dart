@@ -4,8 +4,8 @@ import 'package:keyboard_actions/keyboard_actions.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/config/router/app_routes.dart';
 import 'package:pet_assistant/config/theme/fonts.dart';
+import 'package:pet_assistant/widgets/custom_app_bar.dart';
 import 'package:pet_assistant/widgets/custom_button.dart';
-import 'package:pet_assistant/widgets/create_pet_profile_widgets/header.dart';
 import 'package:pet_assistant/widgets/create_pet_profile_widgets/progress_bar.dart';
 import 'package:provider/provider.dart';
 import '../../core/extensions/double.dart';
@@ -58,8 +58,7 @@ class _CreatePetProfileAgeState extends State<CreatePetProfileAge> {
       body: SafeArea(
         child: Column(
           children: [
-            CreatePetProfileHeader(theme: theme),
-            Divider(height: 1.h, color: theme.dividerColor),
+            CustomAppBar(title: ViewConstants.createPetProfile),
             Expanded(
               child: KeyboardActions(
                 config: keyboardActionbuildConfig(
@@ -87,13 +86,13 @@ class _CreatePetProfileAgeState extends State<CreatePetProfileAge> {
                       TranslatedText(
                         ViewConstants.whatsYourPetsAge,
                         textAlign: TextAlign.center,
-                        style: AppFonts.title(theme),
+                        style: AppFonts.title,
                       ),
                       Gap(AppConstants.gap8Px.h),
                       TranslatedText(
                         ViewConstants.petAgeSubtitle,
                         textAlign: TextAlign.center,
-                        style: AppFonts.subtitle(theme),
+                        style: AppFonts.subtitle,
                       ),
                       Gap(AppConstants.gap24Px.h),
                       Row(

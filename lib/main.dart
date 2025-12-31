@@ -54,7 +54,7 @@ Future<void> initializeFirebase() async {
 }
 
 void initializeCrashlytics() {
-  if (!Config.debug) return;
+  if (!Config.debug || !Config.firebaseEnabled) return;
 
   FlutterError.onError = (errorDetails) {
     FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
@@ -87,7 +87,6 @@ void main() async {
 
   await initializeSupabase();
   await initializeFirebase();
-  initializeCrashlytics();
 
   await initializeDependencies();
   await switchToPortraitMode();

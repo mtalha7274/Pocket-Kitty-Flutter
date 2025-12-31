@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:pet_assistant/config/router/app_router.dart';
+
 import 'package:pet_assistant/config/router/app_routes.dart';
 import 'package:pet_assistant/config/theme/fonts.dart';
 import 'package:pet_assistant/core/utils/responsive.dart';
@@ -11,9 +11,11 @@ import '../../core/constants/app_assets.dart';
 import '../../core/constants/community_view_constants.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
+import '../../core/utils/ui.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/community_view_widgets.dart';
 import '../../widgets/translated_text.dart';
+import 'comments_screen.dart';
 
 class CommunityFeedScreen extends StatefulWidget {
   const CommunityFeedScreen({super.key});
@@ -275,7 +277,11 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                       "42",
                       Colors.blue,
                       onTap: () {
-                        AppRouter.pushNamed(context, AppRoutes.comments.path);
+                        showModalSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          content: CommentsScreen(),
+                        );
                       },
                     ),
                   ],

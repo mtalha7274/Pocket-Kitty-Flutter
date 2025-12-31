@@ -118,7 +118,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       controller: _controller,
       autofocus: true,
       maxLines: null,
-      onTapOutside: (event) => FocusScope.of(context).unfocus(),
       style: TextStyle(
         fontSize: AppConstants.font18Px.f,
         color: theme.primaryText,

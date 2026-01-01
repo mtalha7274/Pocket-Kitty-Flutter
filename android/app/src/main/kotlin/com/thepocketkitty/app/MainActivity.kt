@@ -1,4 +1,4 @@
-package com.example.flutter_base_project_mvvm
+package com.thepocketkitty.app
 
 import io.flutter.embedding.android.FlutterActivity
 

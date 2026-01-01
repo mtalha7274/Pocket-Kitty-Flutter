@@ -43,26 +43,21 @@ Future<void> _loadEnv() async {
 
 Future<void> initializeFirebase() async {
   try {
-    if (Config.firebaseEnabled) {
-      await Firebase.initializeApp(
-          options: DefaultFirebaseOptions.currentPlatform);
-      initializeCrashlytics();
-    }
+    await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform);
+
+    if (Config.debug) return;
+
+    FlutterError.onError = (errorDetails) {
+      FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
+    };
+    PlatformDispatcher.instance.onError = (error, stack) {
+      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      return true;
+    };
   } catch (e) {
     printLog('Firebase initialization failed: $e');
   }
-}
-
-void initializeCrashlytics() {
-  if (!Config.debug || !Config.firebaseEnabled) return;
-
-  FlutterError.onError = (errorDetails) {
-    FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
-  };
-  PlatformDispatcher.instance.onError = (error, stack) {
-    FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-    return true;
-  };
 }
 
 Future<void> initializeSupabase() async {

@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../config/router/app_router.dart';
 import '../config/router/app_routes.dart';
 import '../core/constants/app_constants.dart';
 import '../core/constants/app_assets.dart';
 import '../core/constants/view_constants.dart';
-import '../core/extensions/context.dart';
 import '../core/extensions/double.dart';
 import '../core/extensions/int.dart';
+import '../viewmodels/providers/theme_provider.dart';
 import '../widgets/translated_text.dart';
 
 class Splash extends StatefulWidget {
@@ -28,10 +29,12 @@ class _SplashState extends State<Splash> {
     });
   }
 
+  late final theme = context.read<ThemeProvider>().baseTheme;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.theme.primary,
+      backgroundColor: theme.primary,
       body: SizedBox(
         height: double.infinity,
         width: double.infinity,
@@ -52,8 +55,7 @@ class _SplashState extends State<Splash> {
               SizedBox(height: AppConstants.gap24Px.h),
               TranslatedText(
                 ViewConstants.appTitle,
-                style:
-                    context.theme.themeData.textTheme.headlineLarge?.copyWith(
+                style: theme.themeData.textTheme.headlineLarge?.copyWith(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
                   fontSize: 30.f,

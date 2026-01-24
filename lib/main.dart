@@ -7,6 +7,7 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
 import 'package:easy_localization_loader/easy_localization_loader.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:pet_assistant/firebase_options.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -19,12 +20,13 @@ import 'core/constants/app_assets.dart';
 import 'core/constants/app_constants.dart';
 import 'core/utils/device_orientation.dart';
 import 'injection_container.dart';
+import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/providers/language_provider.dart';
 import 'viewmodels/providers/info_provider.dart';
 import 'viewmodels/providers/theme_provider.dart';
 import 'views/splash.dart';
 import 'views/home.dart';
-import 'views/homepage.dart';
+import 'views/tasks_screen.dart';
 import 'views/search.dart';
 import 'views/settings.dart';
 import 'core/utils/helpers.dart';
@@ -41,16 +43,23 @@ Future<void> _loadEnv() async {
   }
 }
 
-void initializeCrashlytics() {
-  if (!Config.debug) return;
+Future<void> initializeFirebase() async {
+  try {
+    await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform);
 
-  FlutterError.onError = (errorDetails) {
-    FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
-  };
-  PlatformDispatcher.instance.onError = (error, stack) {
-    FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-    return true;
-  };
+    if (Config.debug) return;
+
+    FlutterError.onError = (errorDetails) {
+      FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
+    };
+    PlatformDispatcher.instance.onError = (error, stack) {
+      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      return true;
+    };
+  } catch (e) {
+    printLog('Firebase initialization failed: $e');
+  }
 }
 
 Future<void> initializeSupabase() async {
@@ -69,15 +78,11 @@ Future<void> initializeSupabase() async {
   }
 }
 
-Future<void> initializeFirebase() async {
+Future<void> initializeGoogleSignIn() async {
   try {
-    if (Config.firebaseEnabled) {
-      await Firebase.initializeApp(
-          options: DefaultFirebaseOptions.currentPlatform);
-      initializeCrashlytics();
-    }
+    await GoogleSignIn.instance.initialize();
   } catch (e) {
-    printLog('Firebase initialization failed: $e');
+    printLog('Google Sign In initialization failed: $e');
   }
 }
 
@@ -87,6 +92,7 @@ void main() async {
 
   await initializeSupabase();
   await initializeFirebase();
+  await initializeGoogleSignIn();
 
   await initializeDependencies();
   await switchToPortraitMode();
@@ -119,6 +125,7 @@ class MainApp extends StatelessWidget {
       ChangeNotifierProvider<ThemeProvider>(create: (_) => sl()),
       ChangeNotifierProvider<LanguageProvider>(create: (_) => sl()),
       ChangeNotifierProvider<InfoProvider>(create: (_) => sl(), lazy: false),
+      ChangeNotifierProvider<AuthViewModel>(create: (_) => sl()),
     ], child: const BaseApp());
   }
 }
@@ -149,7 +156,7 @@ class _BaseAppState extends State<BaseApp> {
       routes: {
         AppRoutes.splash.path: (context) => const Splash(),
         AppRoutes.home.path: (context) => const Home(),
-        AppRoutes.homepage.path: (context) => const Homepage(),
+        AppRoutes.tasksScreen.path: (context) => const TasksScreen(),
         AppRoutes.search.path: (context) => const Search(),
         AppRoutes.settings.path: (context) => const Settings(),
       },

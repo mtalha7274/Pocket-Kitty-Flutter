@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:pet_assistant/config/theme/fonts.dart';
-import 'package:pet_assistant/core/extensions/context.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
+import 'package:provider/provider.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
+
+import '../../viewmodels/providers/theme_provider.dart';
 
 class WeightProgressCard extends StatefulWidget {
   const WeightProgressCard({super.key});
@@ -26,9 +28,9 @@ class _WeightProgressCardState extends State<WeightProgressCard> {
     ViewConstants.all,
   ];
 
+  late final theme = context.read<ThemeProvider>().baseTheme;
   @override
   Widget build(BuildContext context) {
-    final theme = context.theme;
     return Container(
       padding: EdgeInsets.all(AppConstants.gap16Px.w),
       decoration: BoxDecoration(
@@ -46,7 +48,7 @@ class _WeightProgressCardState extends State<WeightProgressCard> {
                 width: 100.w,
                 child: TranslatedText(
                   ViewConstants.weightProgress,
-                  style: AppFonts.sectionTitle(theme).copyWith(height: 1.2),
+                  style: AppFonts.sectionTitle.copyWith(height: 1.2),
                 ),
               ),
               Container(
@@ -144,11 +146,11 @@ class _WeightProgressCardState extends State<WeightProgressCard> {
                 children: [
                   TranslatedText(
                     ViewConstants.currentWeight,
-                    style: AppFonts.subtitle(theme).copyWith(fontSize: 14.f),
+                    style: AppFonts.subtitle.copyWith(fontSize: 14.f),
                   ),
                   Text(
                     "15.2 kg",
-                    style: AppFonts.title(theme),
+                    style: AppFonts.title,
                   ),
                 ],
               ),
@@ -157,7 +159,7 @@ class _WeightProgressCardState extends State<WeightProgressCard> {
                 children: [
                   TranslatedText(
                     ViewConstants.change1W,
-                    style: AppFonts.subtitle(theme).copyWith(fontSize: 14.f),
+                    style: AppFonts.subtitle.copyWith(fontSize: 14.f),
                   ),
                   Row(
                     children: [
@@ -195,7 +197,7 @@ class _PeriodButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.theme;
+    late final theme = context.read<ThemeProvider>().baseTheme;
     return GestureDetector(
       onTap: onTap,
       child: Container(

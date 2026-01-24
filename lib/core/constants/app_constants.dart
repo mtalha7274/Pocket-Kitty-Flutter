@@ -64,6 +64,7 @@ class AppConstants {
   static const double radius12Px = 12.0;
   static const double radius16Px = 16.0;
   static const double radius24Px = 24.0;
+  static const double radiusMax = 999.0;
 
   // Other Constants
 }

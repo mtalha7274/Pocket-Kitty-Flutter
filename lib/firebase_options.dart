@@ -50,24 +50,20 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'test_android_api_key',
-    appId: 'test_android_app_id',
-    messagingSenderId: 'test_messaging_sender_id',
-    projectId: 'test_project_id',
-    storageBucket: 'test_storage_bucket',
-    databaseURL: 'https://test-project.firebaseio.com',
+    apiKey: 'AIzaSyCi8uc9hyhZHhyELI7eLAQAEyGcSMpL85s',
+    appId: '1:867369831732:android:54aa7f5c85eb78c5ff6961',
+    messagingSenderId: '867369831732',
+    projectId: 'pocket-kitty',
+    storageBucket: 'pocket-kitty.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'test_ios_api_key',
-    appId: 'test_ios_app_id',
-    messagingSenderId: 'test_messaging_sender_id',
-    projectId: 'test_project_id',
-    storageBucket: 'test_storage_bucket',
-    databaseURL: 'https://test-project.firebaseio.com',
-    androidClientId: 'test_android_client_id',
-    iosClientId: 'test_ios_client_id',
-    iosBundleId: 'com.example.testapp',
-    measurementId: 'test_measurement_id',
+    apiKey: 'AIzaSyAl5Eu_V9QXHiAgMn_2kqe8E0lUnNVPh2A',
+    appId: '1:867369831732:ios:f6aea5a43b87c291ff6961',
+    messagingSenderId: '867369831732',
+    projectId: 'pocket-kitty',
+    storageBucket: 'pocket-kitty.firebasestorage.app',
+    iosBundleId: 'com.thepocketkitty.app',
   );
+
 }

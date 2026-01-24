@@ -2,23 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:pet_assistant/config/theme/fonts.dart';
 import 'package:pet_assistant/config/router/app_routes.dart';
+import 'package:provider/provider.dart';
 import '../../config/router/app_router.dart';
 import 'package:pet_assistant/widgets/custom_button.dart';
-import '../../core/extensions/context.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/view_constants.dart';
+import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/translated_text.dart';
 
-class PetProfileCreated extends StatelessWidget {
+class PetProfileCreated extends StatefulWidget {
   const PetProfileCreated({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final theme = context.theme;
+  State<PetProfileCreated> createState() => _PetProfileCreatedState();
+}
 
+class _PetProfileCreatedState extends State<PetProfileCreated> {
+  late final theme = context.read<ThemeProvider>().baseTheme;
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -39,13 +44,13 @@ class PetProfileCreated extends StatelessWidget {
                   TranslatedText(
                     ViewConstants.profileCreatedSuccessTitle,
                     textAlign: TextAlign.center,
-                    style: AppFonts.title(theme),
+                    style: AppFonts.title,
                   ),
                   Gap(AppConstants.gap8Px.h),
                   TranslatedText(
                     ViewConstants.profileCreatedSuccessSubtitle,
                     textAlign: TextAlign.center,
-                    style: AppFonts.subtitle(theme),
+                    style: AppFonts.subtitle,
                   ),
                 ],
               ),

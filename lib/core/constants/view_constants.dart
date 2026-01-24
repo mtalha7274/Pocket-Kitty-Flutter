@@ -91,6 +91,7 @@ class ViewConstants {
   static const String communities = "communities";
   static const String profile = "profile";
   static const String health = "health";
+  static const String notifications = "notifications";
 
   // Health Dashboard
   static const String healthDashboard = "healthDashboard";
@@ -112,4 +113,33 @@ class ViewConstants {
   static const String addTask = "addTask";
   static const String saveWeight = "saveWeight";
   static const String lastWeight = "lastWeight";
+
+  // Community
+  static const String allPosts = "allPosts";
+  static const String funnyMoments = "funnyMoments";
+  static const String lostAndFound = "lostAndFound";
+  static const String memorial = "memorial";
+  static const String support = "support";
+  static const String location = "location";
+  static const String lostPet = "lostPet";
+  static const String funnyMoment = "funnyMoment";
+  static const String createPost = "createPost";
+  static const String postAction = "postAction";
+  static const String shareYourStoryHint = "shareYourStoryHint";
+  static const String postReviewWarning = "postReviewWarning";
+  static const String cuteMoment = "cuteMoment";
+  static const String question = "question";
+  static const String funny = "funny";
+
+  // Comments
+  static const String comments = "comments";
+  static const String reply = "reply";
+  static const String loadingMore = "loadingMore";
+  static const String addCommentPlaceholder = "addCommentPlaceholder";
+  static const String signInToApp = "signInToApp";
+  static const String signInDescription = "signInDescription";
+  static const String continueWithGoogle = "continueWithGoogle";
+  static const String continueWithApple = "continueWithApple";
+  static const String termsAgreement = "termsAgreement";
+  static const String youAgreeToOur = "youAgreeToOur";
 }

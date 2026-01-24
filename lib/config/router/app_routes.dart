@@ -1,7 +1,7 @@
 enum AppRoutes {
   splash('/'),
   home('/home'),
-  homepage('/homepage'),
+  tasksScreen('/tasks_screen'),
   search('/search'),
   settings('/settings'),
   camera('/camera'),
@@ -14,7 +14,11 @@ enum AppRoutes {
   createPetProfileStep7('/create-pet-profile/step-7'),
   welcome('/welcome'),
   health('/health'),
-  logPetWeight('/log-pet-weight');
+  logPetWeight('/log-pet-weight'),
+  communityFeed('/community-feed'),
+  createPost('/create-post'),
+  comments('/comments'),
+  login('/login');
 
   const AppRoutes(this.path);
   final String path;

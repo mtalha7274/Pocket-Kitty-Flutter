@@ -13,8 +13,6 @@ class FirebaseRemoteConfigService {
       FirebaseRemoteConfig.instance;
 
   Future<FirebaseRemoteConfigService?> init() async {
-    if (!Config.firebaseEnabled) return null;
-
     try {
       await _remoteConfig.setConfigSettings(
         RemoteConfigSettings(

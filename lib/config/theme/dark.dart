@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/constants/app_constants.dart';
 import '../config.dart';
 import 'base.dart';
 
@@ -82,12 +81,5 @@ class DarkTheme implements BaseTheme {
   late final ThemeData themeData = ThemeData(
       fontFamily: Config.fontFamily,
       scaffoldBackgroundColor: background,
-      textTheme: TextTheme(
-        bodyLarge: TextStyle(
-          fontSize: AppConstants.font16Px,
-          fontWeight: FontWeight.normal,
-          color: primaryText,
-        ),
-      ),
       colorScheme: ColorScheme.fromSeed(seedColor: primary));
 }

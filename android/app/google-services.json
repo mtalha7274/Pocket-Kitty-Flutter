@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "867369831732",
+    "project_id": "pocket-kitty",
+    "storage_bucket": "pocket-kitty.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:867369831732:android:54aa7f5c85eb78c5ff6961",
+        "android_client_info": {
+          "package_name": "com.thepocketkitty.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCi8uc9hyhZHhyELI7eLAQAEyGcSMpL85s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -83,6 +83,7 @@ addReminder,Add Reminder
 communities,Communities
 profile,Profile
 health,Health
+notifications,Notifications
 healthDashboard,Health Dashboard
 weightProgress,Weight Progress
 currentWeight,Current Weight
@@ -100,3 +101,28 @@ logWeight,Log weight
 addTask,Add task
 saveWeight,Save Weight
 lastWeight,Last: {} {} on {}
+allPosts,All Posts
+funnyMoments,Funny Moments
+lostAndFound,Lost & Found
+memorial,Memorial
+support,Support
+location,Location
+lostPet,Lost Pet
+funnyMoment,Funny Moment
+createPost,Create Post
+postAction,Post
+shareYourStoryHint,Share your story... How is your pet doing today?
+postReviewWarning,Your post will be reviewed before being visible to the community.
+cuteMoment,Cute Moment
+question,Question
+funny,Funny
+comments,Comments
+reply,Reply
+loadingMore,Loading more...
+addCommentPlaceholder,Add a comment...
+signInToApp,Sign In to {}
+signInDescription,Get personalized AI advice, track your pet's weight, and never miss a feeding or medication with smart daily reminders.
+continueWithGoogle,Continue with Google
+continueWithApple,Continue with Apple
+termsAgreement,By continuing
+youAgreeToOur,you agree to our {} and {}

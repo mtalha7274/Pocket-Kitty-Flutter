@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:pet_assistant/config/theme/fonts.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
-import 'package:pet_assistant/core/extensions/context.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
+import 'package:pet_assistant/viewmodels/providers/theme_provider.dart';
+import 'package:provider/provider.dart';
 
 class PetAppBar extends StatelessWidget {
   final String title;
@@ -13,6 +14,7 @@ class PetAppBar extends StatelessWidget {
   final String? avatarAssetPath;
   final double? toolbarHeight;
   final bool pinned;
+  final bool floating;
   final List<Widget>? actions;
 
   const PetAppBar({
@@ -22,7 +24,8 @@ class PetAppBar extends StatelessWidget {
     this.avatarImage,
     this.avatarAssetPath,
     this.toolbarHeight,
-    this.pinned = true,
+    this.pinned = false,
+    this.floating = true,
     this.actions,
   }) : assert(
           avatarImage == null || avatarAssetPath == null,
@@ -31,21 +34,17 @@ class PetAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.theme;
+    final theme = context.read<ThemeProvider>().baseTheme;
     return SliverAppBar(
       pinned: pinned,
+      floating: floating,
       backgroundColor: theme.background,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       titleSpacing: AppConstants.gap20Px.w,
       toolbarHeight: toolbarHeight ?? 80.h,
       flexibleSpace: Container(
-        decoration: BoxDecoration(
-          color: theme.surface,
-          border: Border(
-            bottom: BorderSide(color: theme.dividerColor.withAlpha(100)),
-          ),
-        ),
+        decoration: BoxDecoration(color: theme.surface),
         child: SafeArea(
           child: Padding(
             padding: EdgeInsets.symmetric(
@@ -82,12 +81,7 @@ class PetAppBar extends StatelessWidget {
                           Flexible(
                             child: Text(
                               title,
-                              style: AppFonts.title(theme).copyWith(
-                                fontSize: AppConstants.font18Px.f,
-                                fontWeight: FontWeight.w700,
-                                height: 1.1,
-                                letterSpacing: -0.5,
-                              ),
+                              style: AppFonts.sectionTitle,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -108,11 +102,7 @@ class PetAppBar extends StatelessWidget {
                               Flexible(
                                 child: Text(
                                   subtitle!,
-                                  style: AppFonts.subtitle(theme).copyWith(
-                                    color: theme.subText,
-                                    fontSize: AppConstants.font14Px.f,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                                  style: AppFonts.subtitle,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
@@ -177,21 +167,6 @@ class PetAppBar extends StatelessWidget {
                   Gap(AppConstants.gap8Px.w),
                   ...actions!,
                 ],
-              ],
-            ),
-          ),
-        ),
-      ),
-      bottom: PreferredSize(
-        preferredSize: Size.fromHeight(1.h),
-        child: Container(
-          height: 1.h,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                Colors.transparent,
-                theme.dividerColor.withAlpha(50),
-                Colors.transparent,
               ],
             ),
           ),

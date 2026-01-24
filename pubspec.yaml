@@ -46,6 +46,7 @@ dependencies:
   flutter_ruler_slider: ^0.0.7
   supabase_flutter: ^2.12.0
   rename_app: ^1.6.5
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:
@@ -80,5 +81,8 @@ flutter:
     - family: Inter
       fonts:
       - asset: assets/fonts/Inter_18pt-Regular.ttf
+      - asset: assets/fonts/Inter_18pt-Bold.ttf
+      - asset: assets/fonts/Inter_18pt-Medium.ttf
+      - asset: assets/fonts/Inter_18pt-SemiBold.ttf
 
 

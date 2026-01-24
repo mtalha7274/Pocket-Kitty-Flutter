@@ -17,7 +17,8 @@ enum AppRoutes {
   logPetWeight('/log-pet-weight'),
   communityFeed('/community-feed'),
   createPost('/create-post'),
-  comments('/comments');
+  comments('/comments'),
+  login('/login');
 
   const AppRoutes(this.path);
   final String path;

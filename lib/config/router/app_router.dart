@@ -15,7 +15,7 @@ import '../../views/create_pet_profile/pet_breed.dart';
 import '../../views/create_pet_profile/pet_age.dart';
 import '../../views/create_pet_profile/pet_weight.dart';
 import '../../views/create_pet_profile/pet_profile_created.dart';
-import '../../views/create_pet_profile/welcome_screen.dart';
+import '../../views/auth/auth_screen.dart';
 import '../../views/health.dart';
 import '../../views/log_pet_weight_screen.dart';
 import '../../views/community/community_feed_screen.dart';
@@ -95,7 +95,7 @@ class AppRouter {
       );
     } else if (routeName == AppRoutes.welcome.path) {
       return CupertinoPageRoute(
-        builder: (_) => const WelcomeScreen(),
+        builder: (_) => const AuthScreen(),
         settings: settings,
       );
     } else if (routeName == AppRoutes.health.path) {

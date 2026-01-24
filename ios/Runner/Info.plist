@@ -47,11 +47,24 @@
     <true/>
     <key>GADApplicationIdentifier</key>
     <string>ca-app-pub-3940256099942544~1458002511</string>
+    <key>GIDClientID</key>
+    <string>867369831732-ihtmrgo9knu54u4gn8iv24r3mmm1j4s7.apps.googleusercontent.com</string>
     <key>NSCameraUsageDescription</key>
     <string>This app needs camera access to take photos and capture images.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>This app needs microphone access to record audio.</string>
     <key>NSPhotoLibraryUsageDescription</key>
     <string>This app needs photo library access to select images from your gallery.</string>
+    <key>CFBundleURLTypes</key>
+    <array>
+    <dict>
+        <key>CFBundleTypeRole</key>
+        <string>Editor</string>
+        <key>CFBundleURLSchemes</key>
+        <array>
+          <string>com.googleusercontent.apps.867369831732-ihtmrgo9knu54u4gn8iv24r3mmm1j4s7</string>
+        </array>
+    </dict>
+    </array>
   </dict>
 </plist>

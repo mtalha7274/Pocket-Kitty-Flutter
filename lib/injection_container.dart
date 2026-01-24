@@ -17,6 +17,10 @@ import 'data/repositories/local/theme.dart';
 import 'data/repositories/remote/settings/country.dart';
 import 'models/settings.dart';
 import 'viewmodels/providers/language_provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'core/services/supabase_auth_service.dart';
+import 'data/repositories/remote/auth/auth_repository.dart';
+import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/providers/info_provider.dart';
 import 'viewmodels/providers/theme_provider.dart';
 
@@ -62,10 +66,18 @@ Future<void> initializeDependencies() async {
   sl.registerSingleton<CountryRepo>(
       CountryRepo(sl<ApiManager>(instanceName: AppConstants.countryUrl)));
 
+  // Supabase & Auth
+  sl.registerLazySingleton(() => Supabase.instance.client);
+
+  sl.registerLazySingleton<SupabaseAuthService>(
+      () => SupabaseAuthService(sl()));
+  sl.registerLazySingleton<AuthRepository>(() => AuthRepository(sl()));
+
   // Providers
   sl.registerFactory<ThemeProvider>(() => ThemeProvider(sl<ThemeRepo>()));
   sl.registerFactory<LanguageProvider>(
       () => LanguageProvider(sl<LanguageRepo>()));
   sl.registerFactory<InfoProvider>(
       () => InfoProvider(sl<CountryRepo>(), sl<LocalStorageManager>()));
+  sl.registerFactory<AuthViewModel>(() => AuthViewModel(sl<AuthRepository>()));
 }

@@ -17,7 +17,7 @@ class LightTheme implements BaseTheme {
   @override
   final Color onSurface = const Color(0xFF505B7D);
   @override
-  final Color overlay = const Color(0xFF000000).withOpacity(0.1);
+  final Color overlay = const Color(0xFF000000).withAlpha(26);
   @override
   final Color subText = const Color(0xFF757575);
   @override
@@ -35,7 +35,7 @@ class LightTheme implements BaseTheme {
   @override
   final Color dividerColor = const Color(0xFFDBDBDB);
   @override
-  final Color buttonShadow = const Color(0xFF000000).withOpacity(0.1);
+  final Color buttonShadow = const Color(0xFF000000).withAlpha(26);
   @override
   final Color toggleBackground = const Color(0xFFF1F1F1);
   @override

@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/resources/data_state.dart';
 import '../data/repositories/remote/auth/auth_repository.dart';
 
 class AuthViewModel extends ChangeNotifier {
   final AuthRepository _authRepository;
   User? _user;
-  bool _isLoading = false;
   String? _errorMessage;
 
   AuthViewModel(this._authRepository) {
@@ -13,7 +13,6 @@ class AuthViewModel extends ChangeNotifier {
   }
 
   User? get user => _user;
-  bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
   void _init() {
@@ -23,8 +22,6 @@ class AuthViewModel extends ChangeNotifier {
       final Session? session = data.session;
       _user = session?.user;
 
-      // Handle events as requested
-      // We'll be signin or singup based on the events emitted by supabase
       switch (event) {
         case AuthChangeEvent.initialSession:
         case AuthChangeEvent.signedIn:
@@ -45,17 +42,11 @@ class AuthViewModel extends ChangeNotifier {
   }
 
   Future<void> signInWithGoogle() async {
-    _isLoading = true;
     _errorMessage = null;
-    notifyListeners();
 
-    try {
-      await _authRepository.signInWithGoogle();
-    } catch (e) {
-      _errorMessage = e.toString();
-    } finally {
-      _isLoading = false;
-      notifyListeners();
+    final result = await _authRepository.signInWithGoogle();
+    if (result is DataFailed) {
+      _errorMessage = result.error;
     }
   }
 

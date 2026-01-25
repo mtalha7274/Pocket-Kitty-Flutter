@@ -62,7 +62,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                       ),
                       Gap(AppConstants.gap8Px.h),
-                      TranslatedText(
+                      Text(
                         "${ViewConstants.welcomeSubtitle1.tr()}, ${ViewConstants.welcomeSubtitle2.tr()}",
                         textAlign: TextAlign.center,
                         style: TextStyle(

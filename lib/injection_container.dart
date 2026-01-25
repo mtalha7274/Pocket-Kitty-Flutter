@@ -71,7 +71,7 @@ Future<void> initializeDependencies() async {
 
   sl.registerLazySingleton<SupabaseAuthService>(
       () => SupabaseAuthService(sl()));
-  sl.registerLazySingleton<AuthRepository>(() => AuthRepository(sl()));
+  sl.registerLazySingleton<AuthRepository>(() => AuthRepository(sl(), sl()));
 
   // Providers
   sl.registerFactory<ThemeProvider>(() => ThemeProvider(sl<ThemeRepo>()));

@@ -2,25 +2,86 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/resources/data_state.dart';
 import '../../../../core/resources/error_handler.dart';
 import '../../../../core/services/supabase_auth_service.dart';
+import '../../../../models/auth_models.dart';
 
 class AuthRepository {
   final SupabaseAuthService _authService;
+  final SupabaseClient _supabase;
 
-  AuthRepository(this._authService);
+  AuthRepository(this._authService, this._supabase);
 
   User? get currentUser => _authService.currentUser;
 
   Stream<AuthState> get authStateChanges => _authService.authStateChanges;
 
+  Future<DataState<AppUser>> getUserByAuthId(String authId) async {
+    return await ErrorHandler.onNetworkRequest<AppUser>(
+      fetch: () async {
+        final response = await _supabase
+            .from('users')
+            .select()
+            .eq('auth_id', authId)
+            .maybeSingle();
+        if (response == null) {
+          throw 'User not found';
+        }
+        return AppUser.fromJson(response);
+      },
+    );
+  }
+
   Future<DataState<AuthResponse>> signInWithGoogle() async {
-    return await ErrorHandler.onNetworkRequest<AuthResponse>(
+    final result = await ErrorHandler.onNetworkRequest<AuthResponse>(
       fetch: () async => await _authService.signInWithGoogle(),
     );
+
+    if (result is DataSuccess) {
+      final authUser = _authService.currentUser;
+      if (authUser != null) {
+        await _createOrUpdateUser(authUser);
+      }
+    }
+
+    return result;
   }
 
   Future<DataState<void>> signOut() async {
     return await ErrorHandler.onNetworkRequest<void>(
       fetch: () async => await _authService.signOut(),
     );
+  }
+
+  Future<void> _createOrUpdateUser(User authUser) async {
+    final existingUserResult = await getUserByAuthId(authUser.id);
+    final userExists = existingUserResult is DataSuccess;
+
+    final userData = {
+      'auth_id': authUser.id,
+      'name': authUser.userMetadata?['full_name'] ??
+          authUser.userMetadata?['name'] ??
+          authUser.email?.split('@').first ??
+          'User',
+      'email': authUser.email ?? '',
+      'photo_url': authUser.userMetadata?['avatar_url'] ??
+          authUser.userMetadata?['picture'],
+      'last_active_at': DateTime.now().toUtc().toIso8601String(),
+    };
+
+    if (userExists) {
+      await ErrorHandler.onNetworkRequest<void>(
+        fetch: () async {
+          await _supabase
+              .from('users')
+              .update(userData)
+              .eq('auth_id', authUser.id);
+        },
+      );
+    } else {
+      await ErrorHandler.onNetworkRequest<void>(
+        fetch: () async {
+          await _supabase.from('users').insert(userData);
+        },
+      );
+    }
   }
 }

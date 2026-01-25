@@ -2,6 +2,7 @@ enum CustomExceptionType {
   restfulRequest,
   invalidServerResponse,
   errorMessageFromServer,
+  googleSignInError,
 }
 
 class CustomException implements Exception {

@@ -78,14 +78,12 @@ class AppUser {
 
   Map<String, dynamic> toJson() {
     return {
-      if (id != null) 'id': id,
       'auth_id': authId,
       'name': name,
       'email': email,
       if (photoUrl != null) 'photo_url': photoUrl,
       'tier': tier.value,
       'account_status': accountStatus.value,
-      'created_at': createdAt.toUtc().toIso8601String(),
       if (lastActiveAt != null)
         'last_active_at': lastActiveAt!.toUtc().toIso8601String(),
     };

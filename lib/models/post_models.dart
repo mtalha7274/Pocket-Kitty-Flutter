@@ -1,0 +1,296 @@
+enum PostTopic {
+  funnyMoment,
+  memorial,
+  lostAndFound;
+
+  String get value {
+    switch (this) {
+      case PostTopic.funnyMoment:
+        return 'FUNNY_MOMENT';
+      case PostTopic.memorial:
+        return 'MEMORIAL';
+      case PostTopic.lostAndFound:
+        return 'LOST_AND_FOUND';
+    }
+  }
+
+  static PostTopic fromString(String value) {
+    switch (value.toUpperCase()) {
+      case 'FUNNY_MOMENT':
+        return PostTopic.funnyMoment;
+      case 'MEMORIAL':
+        return PostTopic.memorial;
+      case 'LOST_AND_FOUND':
+        return PostTopic.lostAndFound;
+      default:
+        return PostTopic.funnyMoment;
+    }
+  }
+}
+
+enum PostStatus {
+  pendingAi,
+  approved,
+  flaggedAdmin,
+  rejected;
+
+  String get value {
+    switch (this) {
+      case PostStatus.pendingAi:
+        return 'PENDING_AI';
+      case PostStatus.approved:
+        return 'APPROVED';
+      case PostStatus.flaggedAdmin:
+        return 'FLAGGED_ADMIN';
+      case PostStatus.rejected:
+        return 'REJECTED';
+    }
+  }
+
+  static PostStatus fromString(String value) {
+    switch (value.toUpperCase()) {
+      case 'PENDING_AI':
+        return PostStatus.pendingAi;
+      case 'APPROVED':
+        return PostStatus.approved;
+      case 'FLAGGED_ADMIN':
+        return PostStatus.flaggedAdmin;
+      case 'REJECTED':
+        return PostStatus.rejected;
+      default:
+        return PostStatus.pendingAi;
+    }
+  }
+}
+
+class Post {
+  final int? id;
+  final int authorId;
+  final String content;
+  final List<String>? mediaUrls;
+  final PostTopic topic;
+  final PostStatus status;
+  final String? moderationNote;
+  final DateTime? createdAt;
+  final DateTime updatedAt;
+
+  Post({
+    this.id,
+    required this.authorId,
+    required this.content,
+    this.mediaUrls,
+    required this.topic,
+    this.status = PostStatus.pendingAi,
+    this.moderationNote,
+    this.createdAt,
+    required this.updatedAt,
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'author_id': authorId,
+      'content': content,
+      if (mediaUrls != null) 'media_urls': mediaUrls,
+      'topic': topic.value,
+      'status': status.value,
+      if (moderationNote != null) 'moderation_note': moderationNote,
+      'updated_at': updatedAt.toUtc().toIso8601String(),
+    };
+  }
+
+  factory Post.fromJson(Map<String, dynamic> json) {
+    return Post(
+      id: json['id'] as int?,
+      authorId: json['author_id'] as int,
+      content: json['content'] as String,
+      mediaUrls: json['media_urls'] != null
+          ? List<String>.from(json['media_urls'] as List)
+          : null,
+      topic: PostTopic.fromString(json['topic'] as String? ?? 'FUNNY_MOMENT'),
+      status: PostStatus.fromString(json['status'] as String? ?? 'PENDING_AI'),
+      moderationNote: json['moderation_note'] as String?,
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'] as String).toLocal()
+          : null,
+      updatedAt: DateTime.parse(json['updated_at'] as String).toLocal(),
+    );
+  }
+
+  Post copyWith({
+    int? id,
+    int? authorId,
+    String? content,
+    List<String>? mediaUrls,
+    PostTopic? topic,
+    PostStatus? status,
+    String? moderationNote,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return Post(
+      id: id ?? this.id,
+      authorId: authorId ?? this.authorId,
+      content: content ?? this.content,
+      mediaUrls: mediaUrls ?? this.mediaUrls,
+      topic: topic ?? this.topic,
+      status: status ?? this.status,
+      moderationNote: moderationNote ?? this.moderationNote,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+}
+
+class PostLike {
+  final int postId;
+  final int userId;
+  final DateTime? createdAt;
+
+  PostLike({
+    required this.postId,
+    required this.userId,
+    this.createdAt,
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'post_id': postId,
+      'user_id': userId,
+    };
+  }
+
+  factory PostLike.fromJson(Map<String, dynamic> json) {
+    return PostLike(
+      postId: json['post_id'] as int,
+      userId: json['user_id'] as int,
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'] as String).toLocal()
+          : null,
+    );
+  }
+
+  PostLike copyWith({
+    int? postId,
+    int? userId,
+    DateTime? createdAt,
+  }) {
+    return PostLike(
+      postId: postId ?? this.postId,
+      userId: userId ?? this.userId,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+}
+
+class PostComment {
+  final int? id;
+  final int postId;
+  final int authorId;
+  final int? parentId;
+  final String content;
+  final List<String>? mediaUrls;
+  final DateTime? createdAt;
+  final DateTime updatedAt;
+
+  PostComment({
+    this.id,
+    required this.postId,
+    required this.authorId,
+    this.parentId,
+    required this.content,
+    this.mediaUrls,
+    this.createdAt,
+    required this.updatedAt,
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'post_id': postId,
+      'author_id': authorId,
+      if (parentId != null) 'parent_id': parentId,
+      'content': content,
+      if (mediaUrls != null) 'media_urls': mediaUrls,
+      'updated_at': updatedAt.toUtc().toIso8601String(),
+    };
+  }
+
+  factory PostComment.fromJson(Map<String, dynamic> json) {
+    return PostComment(
+      id: json['id'] as int?,
+      postId: json['post_id'] as int,
+      authorId: json['author_id'] as int,
+      parentId: json['parent_id'] as int?,
+      content: json['content'] as String,
+      mediaUrls: json['media_urls'] != null
+          ? List<String>.from(json['media_urls'] as List)
+          : null,
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'] as String).toLocal()
+          : null,
+      updatedAt: DateTime.parse(json['updated_at'] as String).toLocal(),
+    );
+  }
+
+  PostComment copyWith({
+    int? id,
+    int? postId,
+    int? authorId,
+    int? parentId,
+    String? content,
+    List<String>? mediaUrls,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return PostComment(
+      id: id ?? this.id,
+      postId: postId ?? this.postId,
+      authorId: authorId ?? this.authorId,
+      parentId: parentId ?? this.parentId,
+      content: content ?? this.content,
+      mediaUrls: mediaUrls ?? this.mediaUrls,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+}
+
+class CommentLike {
+  final int commentId;
+  final int userId;
+  final DateTime? createdAt;
+
+  CommentLike({
+    required this.commentId,
+    required this.userId,
+    this.createdAt,
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'comment_id': commentId,
+      'user_id': userId,
+    };
+  }
+
+  factory CommentLike.fromJson(Map<String, dynamic> json) {
+    return CommentLike(
+      commentId: json['comment_id'] as int,
+      userId: json['user_id'] as int,
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'] as String).toLocal()
+          : null,
+    );
+  }
+
+  CommentLike copyWith({
+    int? commentId,
+    int? userId,
+    DateTime? createdAt,
+  }) {
+    return CommentLike(
+      commentId: commentId ?? this.commentId,
+      userId: userId ?? this.userId,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+}

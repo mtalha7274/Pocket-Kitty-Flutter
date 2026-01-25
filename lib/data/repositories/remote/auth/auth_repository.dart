@@ -55,17 +55,37 @@ class AuthRepository {
     final existingUserResult = await getUserByAuthId(authUser.id);
     final userExists = existingUserResult is DataSuccess;
 
-    final userData = {
-      'auth_id': authUser.id,
-      'name': authUser.userMetadata?['full_name'] ??
-          authUser.userMetadata?['name'] ??
-          authUser.email?.split('@').first ??
-          'User',
-      'email': authUser.email ?? '',
-      'photo_url': authUser.userMetadata?['avatar_url'] ??
-          authUser.userMetadata?['picture'],
-      'last_active_at': DateTime.now().toUtc().toIso8601String(),
-    };
+    final name = authUser.userMetadata?['full_name'] ??
+        authUser.userMetadata?['name'] ??
+        authUser.email?.split('@').first ??
+        'User';
+    final email = authUser.email ?? '';
+    final photoUrl = authUser.userMetadata?['avatar_url'] ??
+        authUser.userMetadata?['picture'];
+    final now = DateTime.now();
+
+    AppUser appUser;
+    if (userExists &&
+        existingUserResult is DataSuccess &&
+        existingUserResult.data != null) {
+      appUser = existingUserResult.data!.copyWith(
+        name: name,
+        email: email,
+        photoUrl: photoUrl,
+        lastActiveAt: now,
+      );
+    } else {
+      appUser = AppUser(
+        authId: authUser.id,
+        name: name,
+        email: email,
+        photoUrl: photoUrl,
+        createdAt: now,
+        lastActiveAt: now,
+      );
+    }
+
+    final userData = appUser.toJson();
 
     if (userExists) {
       await ErrorHandler.onNetworkRequest<void>(

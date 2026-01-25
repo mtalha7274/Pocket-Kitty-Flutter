@@ -36,10 +36,6 @@ class LightTheme implements BaseTheme {
   final Color dividerColor = const Color(0xFFDBDBDB);
   @override
   final Color buttonShadow = const Color(0xFF000000).withAlpha(26);
-  @override
-  final Color toggleBackground = const Color(0xFFF1F1F1);
-  @override
-  final Color toggleActive = const Color(0xFFFFFFFF);
 
   @override
   final Color purpleLight = const Color(0xFFE9D5FF); // purple-100/200ish

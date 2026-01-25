@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/config.dart';
+import '../../core/utils/ui.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 
@@ -95,14 +96,7 @@ class _AuthScreenState extends State<AuthScreen> {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () async {
-          await authViewModel.signInWithGoogle();
-          if (authViewModel.errorMessage != null && mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(authViewModel.errorMessage!)),
-            );
-          }
-        },
+        onTap: () => _onGoogleButtonTap(authViewModel),
         borderRadius: BorderRadius.circular(12.0),
         child: Container(
           width: double.infinity,
@@ -193,17 +187,15 @@ class _AuthScreenState extends State<AuthScreen> {
     return SizedBox(
       width: 20.w,
       height: 20.h,
-      child: CustomPaint(
-        painter: _GoogleIconPainter(),
-      ),
+      child: Image.asset(AppAssets.google),
     );
   }
 
   Widget _buildAppleIcon() {
-    return Icon(
-      Icons.apple,
-      size: 20.w,
-      color: Colors.white,
+    return SizedBox(
+      width: 20.w,
+      height: 20.h,
+      child: Image.asset(AppAssets.apple, color: Colors.white),
     );
   }
 
@@ -219,26 +211,23 @@ class _AuthScreenState extends State<AuthScreen> {
             TextSpan(
               text: "${ViewConstants.termsAgreement.tr()} ",
               style: TextStyle(
-                fontSize: 12.f,
+                fontSize: AppConstants.font12Px.f,
                 color: theme.subText,
-                height: 1.5,
               ),
             ),
             if (parts.isNotEmpty)
               TextSpan(
                 text: parts[0],
                 style: TextStyle(
-                  fontSize: 12.f,
+                  fontSize: AppConstants.font12Px.f,
                   color: theme.subText,
-                  height: 1.5,
                 ),
               ),
             TextSpan(
               text: ViewConstants.termsAndConditions.tr(),
               style: TextStyle(
-                fontSize: 12.f,
-                color: theme.subText,
-                height: 1.5,
+                fontSize: AppConstants.font12Px.f,
+                color: theme.primaryText,
                 decoration: TextDecoration.underline,
                 fontWeight: FontWeight.w500,
               ),
@@ -253,17 +242,15 @@ class _AuthScreenState extends State<AuthScreen> {
               TextSpan(
                 text: " ${parts[1]}",
                 style: TextStyle(
-                  fontSize: 12.f,
+                  fontSize: AppConstants.font12Px.f,
                   color: theme.subText,
-                  height: 1.5,
                 ),
               ),
             TextSpan(
               text: " ${ViewConstants.privacyPolicy.tr()}",
               style: TextStyle(
-                fontSize: 12.f,
-                color: theme.subText,
-                height: 1.5,
+                fontSize: AppConstants.font12Px.f,
+                color: theme.primaryText,
                 decoration: TextDecoration.underline,
                 fontWeight: FontWeight.w500,
               ),
@@ -280,50 +267,11 @@ class _AuthScreenState extends State<AuthScreen> {
       ),
     );
   }
-}
 
-class _GoogleIconPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..style = PaintingStyle.fill;
-
-    paint.color = const Color(0xFF4285F4);
-    canvas.drawArc(
-      Rect.fromLTWH(0, 0, size.width, size.height),
-      -1.57,
-      1.57,
-      false,
-      paint,
-    );
-
-    paint.color = const Color(0xFF34A853);
-    canvas.drawArc(
-      Rect.fromLTWH(0, 0, size.width, size.height),
-      0,
-      1.57,
-      false,
-      paint,
-    );
-
-    paint.color = const Color(0xFFFBBC05);
-    canvas.drawArc(
-      Rect.fromLTWH(0, 0, size.width, size.height),
-      1.57,
-      1.57,
-      false,
-      paint,
-    );
-
-    paint.color = const Color(0xFFEA4335);
-    canvas.drawArc(
-      Rect.fromLTWH(0, 0, size.width, size.height),
-      3.14,
-      1.57,
-      false,
-      paint,
-    );
+  void _onGoogleButtonTap(AuthViewModel authViewModel) async {
+    await authViewModel.signInWithGoogle();
+    if (authViewModel.errorMessage != null && mounted) {
+      showToast(authViewModel.errorMessage!);
+    }
   }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

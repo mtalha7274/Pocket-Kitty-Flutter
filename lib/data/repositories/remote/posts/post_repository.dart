@@ -1,0 +1,58 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/constants/app_constants.dart';
+import '../../../../core/resources/data_state.dart';
+import '../../../../core/resources/error_handler.dart';
+import '../../../../models/post_models.dart';
+
+class PostRepository {
+  final SupabaseClient _supabase;
+
+  PostRepository(this._supabase);
+
+  Future<DataState<List<Post>>> getPosts({
+    required int limit,
+    required int offset,
+    PostTopic? topic,
+  }) async {
+    return await ErrorHandler.onNetworkRequest<List<Post>>(
+      fetch: () async {
+        var query = _supabase
+            .from(AppConstants.postsTable)
+            .select()
+            .eq('status', PostStatus.approved.value);
+
+        if (topic != null) {
+          query = query.eq('topic', topic.value);
+        }
+
+        final response = await query
+            .order('created_at', ascending: false)
+            .range(offset, offset + limit - 1);
+
+        final List<Post> posts = (response as List)
+            .map((json) => Post.fromJson(json as Map<String, dynamic>))
+            .toList();
+        return posts;
+      },
+    );
+  }
+
+  Future<DataState<Map<int, Map<String, dynamic>>>> getAuthorsByIds(
+      List<int> authorIds) async {
+    return await ErrorHandler.onNetworkRequest<Map<int, Map<String, dynamic>>>(
+      fetch: () async {
+        final response = await _supabase
+            .from(AppConstants.usersTable)
+            .select('id, name, photo_url')
+            .inFilter('id', authorIds);
+
+        final Map<int, Map<String, dynamic>> authorsMap = {};
+        for (var author in response as List) {
+          final authorData = author as Map<String, dynamic>;
+          authorsMap[authorData['id'] as int] = authorData;
+        }
+        return authorsMap;
+      },
+    );
+  }
+}

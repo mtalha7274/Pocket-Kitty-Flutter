@@ -1,3 +1,4 @@
+import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/resources/data_state.dart';
 import '../../../../core/resources/error_handler.dart';
@@ -18,7 +19,7 @@ class AuthRepository {
     return await ErrorHandler.onNetworkRequest<AppUser>(
       fetch: () async {
         final response = await _supabase
-            .from('users')
+            .from(AppConstants.usersTable)
             .select()
             .eq('auth_id', authId)
             .maybeSingle();
@@ -91,7 +92,7 @@ class AuthRepository {
       await ErrorHandler.onNetworkRequest<void>(
         fetch: () async {
           await _supabase
-              .from('users')
+              .from(AppConstants.usersTable)
               .update(userData)
               .eq('auth_id', authUser.id);
         },
@@ -99,7 +100,7 @@ class AuthRepository {
     } else {
       await ErrorHandler.onNetworkRequest<void>(
         fetch: () async {
-          await _supabase.from('users').insert(userData);
+          await _supabase.from(AppConstants.usersTable).insert(userData);
         },
       );
     }

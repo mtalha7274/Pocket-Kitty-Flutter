@@ -143,4 +143,5 @@ class ViewConstants {
   static const String continueWithApple = "continueWithApple";
   static const String termsAgreement = "termsAgreement";
   static const String youAgreeToOur = "youAgreeToOur";
+  static const String noPosts = "noPosts";
 }

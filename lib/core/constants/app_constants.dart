@@ -66,5 +66,12 @@ class AppConstants {
   static const double radius24Px = 24.0;
   static const double radiusMax = 999.0;
 
+  // Supabase Tables
+  static const String usersTable = 'users';
+  static const String postsTable = 'posts';
+  static const String postCommentsTable = 'post_comments';
+  static const String postLikesTable = 'post_likes';
+  static const String commentLikesTable = 'comment_likes';
+
   // Other Constants
 }

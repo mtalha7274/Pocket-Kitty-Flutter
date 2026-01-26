@@ -20,7 +20,9 @@ import 'viewmodels/providers/language_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/services/supabase_auth_service.dart';
 import 'data/repositories/remote/auth/auth_repository.dart';
+import 'data/repositories/remote/posts/post_repository.dart';
 import 'viewmodels/auth_view_model.dart';
+import 'viewmodels/community_feed_view_model.dart';
 import 'viewmodels/providers/info_provider.dart';
 import 'viewmodels/providers/theme_provider.dart';
 
@@ -72,6 +74,7 @@ Future<void> initializeDependencies() async {
   sl.registerLazySingleton<SupabaseAuthService>(
       () => SupabaseAuthService(sl()));
   sl.registerLazySingleton<AuthRepository>(() => AuthRepository(sl(), sl()));
+  sl.registerLazySingleton<PostRepository>(() => PostRepository(sl()));
 
   // Providers
   sl.registerFactory<ThemeProvider>(() => ThemeProvider(sl<ThemeRepo>()));
@@ -80,4 +83,6 @@ Future<void> initializeDependencies() async {
   sl.registerFactory<InfoProvider>(
       () => InfoProvider(sl<CountryRepo>(), sl<LocalStorageManager>()));
   sl.registerFactory<AuthViewModel>(() => AuthViewModel(sl<AuthRepository>()));
+  sl.registerFactory<CommunityFeedViewModel>(
+      () => CommunityFeedViewModel(sl<PostRepository>()));
 }

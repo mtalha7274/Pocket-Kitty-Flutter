@@ -1,5 +1,5 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-
 import 'package:pet_assistant/config/router/app_routes.dart';
 import 'package:pet_assistant/config/theme/fonts.dart';
 import 'package:pet_assistant/core/utils/responsive.dart';
@@ -9,12 +9,17 @@ import '../../config/theme/base.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/community_view_constants.dart';
+import '../../core/constants/view_constants.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
+import '../../core/utils/time_utils.dart';
 import '../../core/utils/ui.dart';
+import '../../models/post_models.dart';
+import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/community_view_widgets.dart';
 import '../../widgets/translated_text.dart';
+import '../../injection_container.dart';
 import 'comments_screen.dart';
 
 class CommunityFeedScreen extends StatefulWidget {
@@ -25,6 +30,8 @@ class CommunityFeedScreen extends StatefulWidget {
 }
 
 class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
+  late final CommunityFeedViewModel _viewModel;
+  final ScrollController _scrollController = ScrollController();
   int _selectedFilterIndex = 0;
   final List<String> _filters = [
     CommunityViewConstants.allPosts,
@@ -34,54 +41,175 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _viewModel = sl<CommunityFeedViewModel>();
+    _scrollController.addListener(_onScroll);
+    _loadInitialPosts();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _loadInitialPosts() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _viewModel.loadPosts(refresh: true);
+    });
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent * 0.9) {
+      final posts = _viewModel.posts;
+      if (posts.isNotEmpty) {
+        _viewModel.loadMoreIfNeeded(posts.length - 10);
+      }
+    }
+  }
+
+  PostTopic? _getTopicFromFilter(int index) {
+    switch (index) {
+      case 0:
+        return null;
+      case 1:
+        return PostTopic.funnyMoment;
+      case 2:
+        return PostTopic.lostAndFound;
+      case 3:
+        return PostTopic.memorial;
+      default:
+        return null;
+    }
+  }
+
+  Color _getTopicColor(PostTopic topic) {
+    switch (topic) {
+      case PostTopic.funnyMoment:
+        return Colors.teal;
+      case PostTopic.lostAndFound:
+        return Colors.red;
+      case PostTopic.memorial:
+        return Colors.purple;
+    }
+  }
+
+  String _getTopicTranslationKey(PostTopic topic) {
+    switch (topic) {
+      case PostTopic.funnyMoment:
+        return CommunityViewConstants.funnyMoment;
+      case PostTopic.lostAndFound:
+        return CommunityViewConstants.lostAndFound;
+      case PostTopic.memorial:
+        return CommunityViewConstants.memorial;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
-    return Scaffold(
-      body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            PetAppBar(
-              title: "Buddy",
-              subtitle: "Golden Retriever, 2 Years",
-              avatarAssetPath: AppAssets.petAvatar,
-            ),
-            SliverToBoxAdapter(
-              child: CommunityFilterChips(
-                items: _filters,
-                selectedIndex: _selectedFilterIndex,
-                onSelected: (index) =>
-                    setState(() => _selectedFilterIndex = index),
-                height: 56.h,
+    return ChangeNotifierProvider.value(
+      value: _viewModel,
+      child: Scaffold(
+        body: SafeArea(
+          child: CustomScrollView(
+            controller: _scrollController,
+            slivers: [
+              PetAppBar(
+                title: "Buddy",
+                subtitle: "Golden Retriever, 2 Years",
+                avatarAssetPath: AppAssets.petAvatar,
               ),
-            ),
-            _buildFeed(theme),
-          ],
+              SliverToBoxAdapter(
+                child: CommunityFilterChips(
+                  items: _filters,
+                  selectedIndex: _selectedFilterIndex,
+                  onSelected: (index) {
+                    setState(() => _selectedFilterIndex = index);
+                    _viewModel.loadPosts(
+                      topic: _getTopicFromFilter(index),
+                      refresh: true,
+                    );
+                  },
+                  height: 56.h,
+                ),
+              ),
+              Consumer<CommunityFeedViewModel>(
+                builder: (context, viewModel, child) {
+                  if (viewModel.isLoading && viewModel.posts.isEmpty) {
+                    return SliverFillRemaining(
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: theme.primary,
+                        ),
+                      ),
+                    );
+                  }
+
+                  if (viewModel.posts.isEmpty && !viewModel.isLoading) {
+                    return SliverFillRemaining(
+                      child: Center(
+                        child: TranslatedText(
+                          ViewConstants.noPosts,
+                          style: theme.themeData.textTheme.bodyMedium?.copyWith(
+                            color: theme.subText,
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+
+                  return _buildFeed(theme, viewModel);
+                },
+              ),
+            ],
+          ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.pushNamed(context, AppRoutes.createPost.path);
-        },
-        shape: CircleBorder(),
-        backgroundColor: theme.primary,
-        child: Icon(
-          Icons.add,
-          color: theme.white,
-          size: 32.d,
+        floatingActionButton: FloatingActionButton(
+          onPressed: () {
+            Navigator.pushNamed(context, AppRoutes.createPost.path);
+          },
+          shape: CircleBorder(),
+          backgroundColor: theme.primary,
+          child: Icon(
+            Icons.add,
+            color: theme.white,
+            size: 32.d,
+          ),
         ),
+        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 
-  Widget _buildFeed(BaseTheme theme) {
-    final itemCount = 3;
+  Widget _buildFeed(BaseTheme theme, CommunityFeedViewModel viewModel) {
+    final posts = viewModel.posts;
+    final authors = viewModel.authors;
+
     return SliverList.separated(
-      itemCount: itemCount,
+      itemCount: posts.length + (viewModel.isLoadingMore ? 1 : 0),
       itemBuilder: (context, index) {
-        return _buildPostCard(theme, index);
+        if (index >= posts.length) {
+          return Container(
+            height: 56.h,
+            alignment: Alignment.center,
+            child: CircularProgressIndicator(
+              color: theme.primary,
+            ),
+          );
+        }
+
+        final post = posts[index];
+        final author = authors[post.authorId];
+        final authorName = author?['name'] as String? ?? 'Unknown';
+        final authorPhotoUrl = author?['photo_url'] as String?;
+
+        return _buildPostCard(theme, post, authorName, authorPhotoUrl);
       },
       separatorBuilder: (context, index) {
+        if (index >= posts.length) return SizedBox.shrink();
         return Divider(
           height: 1,
           thickness: 1,
@@ -91,43 +219,33 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     );
   }
 
-  Widget _buildPostCard(BaseTheme theme, int index) {
-    final names = ["Sarah Jenkins", "Mike Davis", "Emily Liu"];
-    final times = ["2h ago", "5h ago", "Yesterday"];
-    final tags = [
-      CommunityViewConstants.funnyMoment,
-      CommunityViewConstants.lostPet,
-      CommunityViewConstants.memorial,
-    ];
-    final tagColors = [Colors.teal, Colors.red, Colors.purple];
-    final contents = [
-      "Max decided the laundry basket is his new bed today. He refuses to use his expensive orthopedic bed! 🧺🐶 Has anyone else's dog done this?",
-      "PLEASE HELP! My cat Whiskers got out near Maple Street this morning. She's very shy but food motivated. Please DM me if you see her! 😿",
-      "\"Thinking of my sweet Bella today. It's been exactly a year since she crossed the rainbow bridge. The house is still too quiet without her tippy taps. Miss you every day, sweet girl.\" 🕊️💜"
-    ];
-    final images = [
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuCQxVM-UFtgtF67bH1kxTg8Pw99AINEY90grolCEbxxHbNrpAifljGVjV-wcbbzM8zzW1L7ss_4zFaxea4rByYBws8yuchhPIOChYeJ1UdtrdNseSJ318qmNpQe8nPp_7KWYEl46pxP5cqiGG3fCT8E7oSJNg_kdVWoJDq7t40ApEPx3Ia4AVI0pFk11t4qdxBuym6bsMgNc-oJhIa_tkYFEHnqjHh-FJAH1WJ_sR-hqPXUadGlMWiDI7aFwvxjwXxq-ipoJrkZSnOv",
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuDaXDWO55NHm0I90qmWgwoJtjCd4d6s7AYYG1n0qlZmwLLGUsaPeE3VqUP5RaA6WPkBTRu1y7pJICV0iirOOP2y1Uyf1Xy6Ty09OlLZMD3v0zWuw1P26hXqHqYDuspMTri-z7ud1tcs1pXJl3ldBMthaZJji9OMnMGg1UUlVPT8jy2E7qJxm7jfLAMIZbzHD3Dq8m2FdaOoRHtF6M_4iSuEc8IUbCfcdclSAOler7dKq5Fvu_SrnNLVOJwVHSyl3WdTKZVfHh4M0fYC",
-      null
-    ];
-    final avatars = ["SJ", "MD", "EL"];
-    final avatarColors = [
-      Colors.orange[100],
-      Colors.blue[100],
-      Colors.purple[100]
-    ];
-    final avatarTextColors = [
-      Colors.orange[800],
-      Colors.blue[800],
-      Colors.purple[800]
-    ];
+  Widget _buildPostCard(
+    BaseTheme theme,
+    Post post,
+    String authorName,
+    String? authorPhotoUrl,
+  ) {
+    final initials = authorName
+        .split(' ')
+        .map((n) => n.isNotEmpty ? n[0].toUpperCase() : '')
+        .take(2)
+        .join();
+
+    final timeAgo = post.createdAt != null
+        ? formatTimeAgo(post.createdAt!)
+        : 'Unknown time';
+
+    final topicColor = _getTopicColor(post.topic);
+    final topicKey = _getTopicTranslationKey(post.topic);
+
+    final firstImageUrl =
+        post.mediaUrls?.isNotEmpty == true ? post.mediaUrls!.first : null;
 
     return Container(
       color: theme.surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Post Header
           Padding(
             padding: EdgeInsets.symmetric(
               horizontal: AppConstants.gap16Px.w,
@@ -138,30 +256,69 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 40.w,
-                      height: 40.h,
-                      decoration: BoxDecoration(
-                        color: avatarColors[index],
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: Text(
-                          avatars[index],
-                          style: TextStyle(
-                            color: avatarTextColors[index],
-                            fontWeight: FontWeight.bold,
-                            fontSize: AppConstants.font14Px.f,
+                    if (authorPhotoUrl != null)
+                      ClipOval(
+                        child: CachedNetworkImage(
+                          imageUrl: authorPhotoUrl,
+                          width: 40.w,
+                          height: 40.h,
+                          fit: BoxFit.cover,
+                          placeholder: (context, url) => Container(
+                            width: 40.w,
+                            height: 40.h,
+                            color: theme.dividerColor,
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: theme.primary,
+                              ),
+                            ),
+                          ),
+                          errorWidget: (context, url, error) => Container(
+                            width: 40.w,
+                            height: 40.h,
+                            decoration: BoxDecoration(
+                              color: theme.dividerColor,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: Text(
+                                initials,
+                                style: TextStyle(
+                                  color: theme.primaryText,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: AppConstants.font14Px.f,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      Container(
+                        width: 40.w,
+                        height: 40.h,
+                        decoration: BoxDecoration(
+                          color: theme.dividerColor,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Center(
+                          child: Text(
+                            initials,
+                            style: TextStyle(
+                              color: theme.primaryText,
+                              fontWeight: FontWeight.bold,
+                              fontSize: AppConstants.font14Px.f,
+                            ),
                           ),
                         ),
                       ),
-                    ),
                     SizedBox(width: AppConstants.gap12Px.w),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          names[index],
+                          authorName,
                           style: theme.themeData.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.bold,
                             color: theme.primaryText,
@@ -170,7 +327,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                         Row(
                           children: [
                             Text(
-                              "${times[index]} • ",
+                              "$timeAgo • ",
                               style:
                                   theme.themeData.textTheme.bodySmall?.copyWith(
                                 color: theme.subText,
@@ -178,10 +335,10 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                               ),
                             ),
                             TranslatedText(
-                              tags[index],
+                              topicKey,
                               style:
                                   theme.themeData.textTheme.bodySmall?.copyWith(
-                                color: tagColors[index],
+                                color: topicColor,
                                 fontWeight: FontWeight.bold,
                                 fontSize: AppConstants.font12Px.f,
                               ),
@@ -199,82 +356,59 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               ],
             ),
           ),
-
-          // Content
           Padding(
             padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
             child: Text(
-              contents[index],
+              post.content,
               style: AppFonts.text,
             ),
           ),
-          SizedBox(height: AppConstants.gap12Px.h),
-
-          // Image
-          if (images[index] != null)
+          if (firstImageUrl != null) ...[
+            SizedBox(height: AppConstants.gap12Px.h),
             Container(
               constraints: BoxConstraints(
-                  maxHeight: Responsive.designScreenHeight.h,
-                  maxWidth: Responsive.designScreenWidth.w),
+                maxHeight: Responsive.designScreenHeight.h,
+                maxWidth: Responsive.designScreenWidth.w,
+              ),
               color: theme.surface,
-              child: Stack(
-                children: [
-                  Image.network(
-                    images[index]!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Center(
-                        child: Icon(Icons.broken_image, color: theme.subText)),
-                  ),
-                  if (index == 1)
-                    Positioned(
-                      bottom: AppConstants.gap12Px.h,
-                      left: AppConstants.gap12Px.w,
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: AppConstants.gap12Px.w,
-                            vertical: AppConstants.gap4Px.h),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withAlpha(153),
-                          borderRadius:
-                              BorderRadius.circular(AppConstants.radius24Px),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.location_on,
-                                color: Colors.white,
-                                size: AppConstants.gap14Px.d),
-                            SizedBox(width: AppConstants.gap4Px.w),
-                            Text(
-                              "Maple Street Area",
-                              style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: AppConstants.font12Px.f,
-                                  fontWeight: FontWeight.bold),
-                            ),
-                          ],
-                        ),
-                      ),
+              child: CachedNetworkImage(
+                imageUrl: firstImageUrl,
+                fit: BoxFit.cover,
+                placeholder: (context, url) => Container(
+                  height: 200.h,
+                  color: theme.dividerColor,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: theme.primary,
                     ),
-                ],
+                  ),
+                ),
+                errorWidget: (context, url, error) => Container(
+                  height: 200.h,
+                  color: theme.dividerColor,
+                  child: Center(
+                    child: Icon(Icons.broken_image, color: theme.subText),
+                  ),
+                ),
               ),
             ),
-
-          // Actions
+          ],
           Padding(
             padding: EdgeInsets.symmetric(
-                horizontal: AppConstants.gap16Px.w,
-                vertical: AppConstants.gap16Px.h),
+              horizontal: AppConstants.gap16Px.w,
+              vertical: AppConstants.gap16Px.h,
+            ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Row(
                   children: [
-                    _buildActionButton(theme, Icons.pets, "124", Colors.red),
+                    _buildActionButton(theme, Icons.pets, "0", Colors.red),
                     SizedBox(width: AppConstants.gap24Px.w),
                     _buildActionButton(
                       theme,
                       Icons.chat_bubble_outline,
-                      "42",
+                      "0",
                       Colors.blue,
                       onTap: () {
                         showModalSheet(
@@ -297,8 +431,12 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   }
 
   Widget _buildActionButton(
-      BaseTheme theme, IconData icon, String label, Color color,
-      {VoidCallback? onTap}) {
+    BaseTheme theme,
+    IconData icon,
+    String label,
+    Color color, {
+    VoidCallback? onTap,
+  }) {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,

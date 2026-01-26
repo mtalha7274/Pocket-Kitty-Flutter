@@ -38,4 +38,7 @@ class AppAssets {
   static const String backButton = "$_icons/backButton.svg";
   static const String google = "$_icons/google.png";
   static const String apple = "$_icons/apple.png";
+  static const String pawOutlined = "$_icons/pawOutlined.png";
+  static const String pawFilled = "$_icons/pawFilled.png";
+  static const String comment = "$_icons/comment.png";
 }

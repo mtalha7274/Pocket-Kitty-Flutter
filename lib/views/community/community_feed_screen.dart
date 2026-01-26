@@ -19,7 +19,8 @@ import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/community_view_widgets.dart';
 import '../../widgets/translated_text.dart';
-import '../../injection_container.dart';
+import '../../widgets/popups/native_popup.dart';
+import '../../viewmodels/auth_view_model.dart';
 import 'comments_screen.dart';
 
 class CommunityFeedScreen extends StatefulWidget {
@@ -30,9 +31,9 @@ class CommunityFeedScreen extends StatefulWidget {
 }
 
 class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
-  late final CommunityFeedViewModel _viewModel;
   final ScrollController _scrollController = ScrollController();
   int _selectedFilterIndex = 0;
+  final Set<int> _likedPosts = {};
   final List<String> _filters = [
     CommunityViewConstants.allPosts,
     CommunityViewConstants.funnyMoments,
@@ -43,29 +44,27 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   @override
   void initState() {
     super.initState();
-    _viewModel = sl<CommunityFeedViewModel>();
     _scrollController.addListener(_onScroll);
-    _loadInitialPosts();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final viewModel = context.read<CommunityFeedViewModel>();
+      viewModel.loadPosts(refresh: true);
+    });
   }
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
-  }
-
-  void _loadInitialPosts() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _viewModel.loadPosts(refresh: true);
-    });
   }
 
   void _onScroll() {
     if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent * 0.9) {
-      final posts = _viewModel.posts;
+      final viewModel = context.read<CommunityFeedViewModel>();
+      final posts = viewModel.posts;
       if (posts.isNotEmpty) {
-        _viewModel.loadMoreIfNeeded(posts.length - 10);
+        viewModel.loadMoreIfNeeded(posts.length - 10);
       }
     }
   }
@@ -110,77 +109,75 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
-    return ChangeNotifierProvider.value(
-      value: _viewModel,
-      child: Scaffold(
-        body: SafeArea(
-          child: CustomScrollView(
-            controller: _scrollController,
-            slivers: [
-              PetAppBar(
-                title: "Buddy",
-                subtitle: "Golden Retriever, 2 Years",
-                avatarAssetPath: AppAssets.petAvatar,
-              ),
-              SliverToBoxAdapter(
-                child: CommunityFilterChips(
-                  items: _filters,
-                  selectedIndex: _selectedFilterIndex,
-                  onSelected: (index) {
-                    setState(() => _selectedFilterIndex = index);
-                    _viewModel.loadPosts(
-                      topic: _getTopicFromFilter(index),
-                      refresh: true,
-                    );
-                  },
-                  height: 56.h,
-                ),
-              ),
-              Consumer<CommunityFeedViewModel>(
-                builder: (context, viewModel, child) {
-                  if (viewModel.isLoading && viewModel.posts.isEmpty) {
-                    return SliverFillRemaining(
-                      child: Center(
-                        child: CircularProgressIndicator(
-                          color: theme.primary,
-                        ),
-                      ),
-                    );
-                  }
-
-                  if (viewModel.posts.isEmpty && !viewModel.isLoading) {
-                    return SliverFillRemaining(
-                      child: Center(
-                        child: TranslatedText(
-                          ViewConstants.noPosts,
-                          style: theme.themeData.textTheme.bodyMedium?.copyWith(
-                            color: theme.subText,
-                          ),
-                        ),
-                      ),
-                    );
-                  }
-
-                  return _buildFeed(theme, viewModel);
+    return Scaffold(
+      body: SafeArea(
+        child: CustomScrollView(
+          controller: _scrollController,
+          slivers: [
+            PetAppBar(
+              title: "Buddy",
+              subtitle: "Golden Retriever, 2 Years",
+              avatarAssetPath: AppAssets.petAvatar,
+            ),
+            SliverToBoxAdapter(
+              child: CommunityFilterChips(
+                items: _filters,
+                selectedIndex: _selectedFilterIndex,
+                onSelected: (index) {
+                  setState(() => _selectedFilterIndex = index);
+                  final viewModel = context.read<CommunityFeedViewModel>();
+                  viewModel.loadPosts(
+                    topic: _getTopicFromFilter(index),
+                    refresh: true,
+                  );
                 },
+                height: 56.h,
               ),
-            ],
-          ),
+            ),
+            Consumer<CommunityFeedViewModel>(
+              builder: (context, viewModel, child) {
+                if (viewModel.isLoading && viewModel.posts.isEmpty) {
+                  return SliverFillRemaining(
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: theme.primary,
+                      ),
+                    ),
+                  );
+                }
+
+                if (viewModel.posts.isEmpty && !viewModel.isLoading) {
+                  return SliverFillRemaining(
+                    child: Center(
+                      child: TranslatedText(
+                        ViewConstants.noPosts,
+                        style: theme.themeData.textTheme.bodyMedium?.copyWith(
+                          color: theme.subText,
+                        ),
+                      ),
+                    ),
+                  );
+                }
+
+                return _buildFeed(theme, viewModel);
+              },
+            ),
+          ],
         ),
-        floatingActionButton: FloatingActionButton(
-          onPressed: () {
-            Navigator.pushNamed(context, AppRoutes.createPost.path);
-          },
-          shape: CircleBorder(),
-          backgroundColor: theme.primary,
-          child: Icon(
-            Icons.add,
-            color: theme.white,
-            size: 32.d,
-          ),
-        ),
-        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          Navigator.pushNamed(context, AppRoutes.createPost.path);
+        },
+        shape: CircleBorder(),
+        backgroundColor: theme.primary,
+        child: Icon(
+          Icons.add,
+          color: theme.white,
+          size: 32.d,
+        ),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 
@@ -206,7 +203,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         final authorName = author?['name'] as String? ?? 'Unknown';
         final authorPhotoUrl = author?['photo_url'] as String?;
 
-        return _buildPostCard(theme, post, authorName, authorPhotoUrl);
+        return _buildPostCard(context, theme, post, authorName, authorPhotoUrl);
       },
       separatorBuilder: (context, index) {
         if (index >= posts.length) return SizedBox.shrink();
@@ -220,6 +217,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   }
 
   Widget _buildPostCard(
+    BuildContext context,
     BaseTheme theme,
     Post post,
     String authorName,
@@ -349,10 +347,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                     ),
                   ],
                 ),
-                IconButton(
-                  icon: Icon(Icons.more_horiz, color: theme.subText),
-                  onPressed: () {},
-                ),
+                if (_isOwnPost(post, context)) _buildMoreMenu(theme, post),
               ],
             ),
           ),
@@ -403,25 +398,11 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               children: [
                 Row(
                   children: [
-                    _buildActionButton(theme, Icons.pets, "0", Colors.red),
+                    _buildLikeButton(theme, post.id),
                     SizedBox(width: AppConstants.gap24Px.w),
-                    _buildActionButton(
-                      theme,
-                      Icons.chat_bubble_outline,
-                      "0",
-                      Colors.blue,
-                      onTap: () {
-                        showModalSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          content: CommentsScreen(),
-                        );
-                      },
-                    ),
+                    _buildCommentButton(theme),
                   ],
                 ),
-                Icon(Icons.share,
-                    color: theme.subText, size: AppConstants.font22Px.d),
               ],
             ),
           ),
@@ -430,22 +411,143 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     );
   }
 
-  Widget _buildActionButton(
-    BaseTheme theme,
-    IconData icon,
-    String label,
-    Color color, {
-    VoidCallback? onTap,
-  }) {
+  bool _isOwnPost(Post post, BuildContext context) {
+    final authViewModel = context.read<AuthViewModel>();
+    final currentUser = authViewModel.appUser;
+    return currentUser?.id != null && post.authorId == currentUser!.id;
+  }
+
+  Widget _buildMoreMenu(BaseTheme theme, Post post) {
+    return PopupMenuButton<String>(
+      icon: Icon(Icons.more_horiz, color: theme.subText),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppConstants.radius10Px),
+      ),
+      color: theme.surface,
+      itemBuilder: (context) => [
+        PopupMenuItem<String>(
+          value: 'delete',
+          child: TranslatedText(
+            ViewConstants.delete,
+            style: TextStyle(
+              color: theme.primaryText,
+              fontSize: AppConstants.font14Px.f,
+            ),
+          ),
+        ),
+      ],
+      onSelected: (value) {
+        if (value == 'delete') {
+          _showDeleteDialog(post);
+        }
+      },
+    );
+  }
+
+  void _showDeleteDialog(Post post) {
+    showNativePopup(
+      context,
+      title: ViewConstants.deletePost,
+      description: ViewConstants.deletePostDescription,
+      secondaryActionTitle: ViewConstants.cancel,
+      primaryActionTitle: ViewConstants.delete,
+      secondaryAction: () {},
+      primaryAction: () async {
+        if (post.id != null) {
+          final viewModel = context.read<CommunityFeedViewModel>();
+          final success = await viewModel.deletePost(post.id!);
+          if (success && mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: TranslatedText(ViewConstants.delete),
+                duration: const Duration(seconds: 2),
+              ),
+            );
+          }
+        }
+      },
+    );
+  }
+
+  Widget _buildLikeButton(BaseTheme theme, int? postId) {
+    final isLiked = postId != null && _likedPosts.contains(postId);
+
     return GestureDetector(
-      onTap: onTap,
+      onTap: () {
+        if (postId != null) {
+          setState(() {
+            if (isLiked) {
+              _likedPosts.remove(postId);
+            } else {
+              _likedPosts.add(postId);
+            }
+          });
+        }
+      },
       behavior: HitTestBehavior.opaque,
       child: Row(
         children: [
-          Icon(icon, color: theme.subText, size: AppConstants.gap24Px.d),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            transitionBuilder: (child, animation) {
+              return ScaleTransition(
+                scale: animation,
+                child: child,
+              );
+            },
+            child: ColorFiltered(
+              key: ValueKey<bool>(isLiked),
+              colorFilter: ColorFilter.mode(
+                isLiked ? theme.primary : theme.subText,
+                BlendMode.srcIn,
+              ),
+              child: Image.asset(
+                isLiked ? AppAssets.pawFilled : AppAssets.pawOutlined,
+                width: AppConstants.gap24Px.w,
+                height: AppConstants.gap24Px.h,
+              ),
+            ),
+          ),
           SizedBox(width: AppConstants.gap8Px.w),
           Text(
-            label,
+            "0",
+            style: theme.themeData.textTheme.titleSmall?.copyWith(
+              color: theme.subText,
+              fontWeight: FontWeight.bold,
+              fontSize: AppConstants.font12Px.f,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCommentButton(BaseTheme theme) {
+    return GestureDetector(
+      onTap: () {
+        showModalSheet(
+          context: context,
+          isScrollControlled: true,
+          content: CommentsScreen(),
+        );
+      },
+      behavior: HitTestBehavior.opaque,
+      child: Row(
+        children: [
+          ColorFiltered(
+            colorFilter: ColorFilter.mode(
+              theme.subText,
+              BlendMode.srcIn,
+            ),
+            child: Image.asset(
+              AppAssets.comment,
+              width: AppConstants.gap24Px.w,
+              height: AppConstants.gap24Px.h,
+            ),
+          ),
+          SizedBox(width: AppConstants.gap8Px.w),
+          Text(
+            "0",
             style: theme.themeData.textTheme.titleSmall?.copyWith(
               color: theme.subText,
               fontWeight: FontWeight.bold,

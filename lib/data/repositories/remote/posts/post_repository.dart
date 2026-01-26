@@ -70,4 +70,12 @@ class PostRepository {
       },
     );
   }
+
+  Future<DataState<void>> deletePost(int postId) async {
+    return await ErrorHandler.onNetworkRequest<void>(
+      fetch: () async {
+        await _supabase.from(AppConstants.postsTable).delete().eq('id', postId);
+      },
+    );
+  }
 }

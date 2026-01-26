@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
+import 'package:pet_assistant/core/constants/app_assets.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
@@ -23,6 +24,7 @@ class CommentsScreen extends StatefulWidget {
 class _CommentsScreenState extends State<CommentsScreen> {
   late final theme = context.read<ThemeProvider>().baseTheme;
   bool _isLoadingMore = true;
+  final Set<int> _likedComments = {};
 
   @override
   void initState() {
@@ -104,6 +106,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
                             case 0:
                               return _buildCommentItem(
                                 context,
+                                commentId: 0,
                                 initials: "DL",
                                 name: "David Lee",
                                 time: "1h",
@@ -116,6 +119,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
                             case 1:
                               return _buildCommentItem(
                                 context,
+                                commentId: 1,
                                 imageUrl:
                                     "https://lh3.googleusercontent.com/aida-public/AB6AXuDNKoT0xzaBypUvDyIUj8f5sg1i6aCVi-rMqiT_ooLLxHUB-FPQMd9Gh21hoPe8xtiacnXkkzj4LdHuU_kwoRgXi3H28EZVhcZzO5cidaXedhMaH2JEcXLiomoD-MdyBKmHn9K3csq9fbzjYsvLG4nuK5kcyRgVDUC08TBodvzzNhEmGN3vqG4I9ebdBuRc6IXpXxaeGObxFDg2VuNj6eTVH7mcv7UjhcdDgHXxpHmBiSeI8QZLwt7S9s5wTumlFRxYC37-C2fJE54e",
                                 name: "Emma Watson",
@@ -127,6 +131,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
                             case 2:
                               return _buildCommentItem(
                                 context,
+                                commentId: 2,
                                 initials: "JP",
                                 name: "James P.",
                                 time: "30m",
@@ -139,6 +144,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
                             case 3:
                               return _buildCommentItem(
                                 context,
+                                commentId: 3,
                                 initials: "K",
                                 name: "Katie",
                                 time: "15m",
@@ -166,6 +172,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
 
   Widget _buildCommentItem(
     BuildContext context, {
+    required int commentId,
     String? initials,
     String? imageUrl,
     required String name,
@@ -249,18 +256,55 @@ class _CommentsScreenState extends State<CommentsScreen> {
                       ),
                     ),
                     SizedBox(width: AppConstants.gap16Px.w),
-                    Icon(
-                      Icons.pets,
-                      size: AppConstants.font14Px.d,
-                      color: theme.subText.withAlpha(150),
-                    ),
-                    SizedBox(width: AppConstants.gap6Px.w),
-                    Text(
-                      likeCount,
-                      style: TextStyle(
-                        fontSize: AppConstants.font12Px.f,
-                        fontWeight: FontWeight.w500,
-                        color: theme.subText.withAlpha(150),
+                    GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          if (_likedComments.contains(commentId)) {
+                            _likedComments.remove(commentId);
+                          } else {
+                            _likedComments.add(commentId);
+                          }
+                        });
+                      },
+                      behavior: HitTestBehavior.opaque,
+                      child: Row(
+                        children: [
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 200),
+                            transitionBuilder: (child, animation) {
+                              return ScaleTransition(
+                                scale: animation,
+                                child: child,
+                              );
+                            },
+                            child: ColorFiltered(
+                              key: ValueKey<bool>(
+                                  _likedComments.contains(commentId)),
+                              colorFilter: ColorFilter.mode(
+                                _likedComments.contains(commentId)
+                                    ? theme.primary
+                                    : theme.subText.withAlpha(150),
+                                BlendMode.srcIn,
+                              ),
+                              child: Image.asset(
+                                _likedComments.contains(commentId)
+                                    ? AppAssets.pawFilled
+                                    : AppAssets.pawOutlined,
+                                width: AppConstants.font14Px.w,
+                                height: AppConstants.font14Px.h,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: AppConstants.gap6Px.w),
+                          Text(
+                            likeCount,
+                            style: TextStyle(
+                              fontSize: AppConstants.font12Px.f,
+                              fontWeight: FontWeight.w500,
+                              color: theme.subText.withAlpha(150),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

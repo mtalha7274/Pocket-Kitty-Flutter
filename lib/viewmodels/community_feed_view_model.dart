@@ -113,4 +113,16 @@ class CommunityFeedViewModel extends ChangeNotifier {
     _authors[post.authorId] = author;
     notifyListeners();
   }
+
+  Future<bool> deletePost(int postId) async {
+    final result = await _postRepository.deletePost(postId);
+
+    if (result is DataSuccess) {
+      _posts.removeWhere((post) => post.id == postId);
+      notifyListeners();
+      return true;
+    }
+
+    return false;
+  }
 }

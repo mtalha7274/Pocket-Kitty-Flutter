@@ -61,6 +61,7 @@ class AppConstants {
   static final String? supabaseAnonKey = dotenv.env['SUPABASE_ANON_KEY'];
 
   // Border Radius
+  static const double radius10Px = 10.0;
   static const double radius12Px = 12.0;
   static const double radius16Px = 16.0;
   static const double radius24Px = 24.0;

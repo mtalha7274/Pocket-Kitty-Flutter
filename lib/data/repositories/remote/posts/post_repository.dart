@@ -78,4 +78,41 @@ class PostRepository {
       },
     );
   }
+
+  Future<DataState<List<PostComment>>> getComments({
+    required int postId,
+    required int limit,
+    required int offset,
+  }) async {
+    return await ErrorHandler.onNetworkRequest<List<PostComment>>(
+      fetch: () async {
+        final response = await _supabase
+            .from(AppConstants.postCommentsTable)
+            .select()
+            .eq('post_id', postId)
+            .order('created_at', ascending: false)
+            .range(offset, offset + limit - 1);
+
+        final List<PostComment> comments = (response as List)
+            .map((json) => PostComment.fromJson(json as Map<String, dynamic>))
+            .toList();
+        return comments;
+      },
+    );
+  }
+
+  Future<DataState<PostComment>> createComment(PostComment comment) async {
+    return await ErrorHandler.onNetworkRequest<PostComment>(
+      fetch: () async {
+        final commentData = comment.toJson();
+        final response = await _supabase
+            .from(AppConstants.postCommentsTable)
+            .insert(commentData)
+            .select()
+            .single();
+
+        return PostComment.fromJson(response);
+      },
+    );
+  }
 }

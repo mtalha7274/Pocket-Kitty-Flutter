@@ -119,8 +119,10 @@ class AppRouter {
         settings: settings,
       );
     } else if (routeName == AppRoutes.comments.path) {
+      final args = settings.arguments as Map<String, dynamic>?;
+      final postId = args?['postId'] as int;
       return CupertinoPageRoute(
-        builder: (_) => const CommentsScreen(),
+        builder: (_) => CommentsScreen(postId: postId),
         settings: settings,
       );
     } else {

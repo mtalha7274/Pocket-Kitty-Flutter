@@ -5,6 +5,7 @@ import 'package:pet_assistant/config/theme/fonts.dart';
 import 'package:pet_assistant/core/utils/responsive.dart';
 import 'package:pet_assistant/widgets/pet_app_bar.dart';
 import 'package:provider/provider.dart';
+import '../../config/router/app_router.dart';
 import '../../config/theme/base.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_assets.dart';
@@ -167,7 +168,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          Navigator.pushNamed(context, AppRoutes.createPost.path);
+          AppRouter.pushNamed(context, AppRoutes.createPost.path);
         },
         shape: CircleBorder(),
         backgroundColor: theme.primary,
@@ -400,7 +401,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                   children: [
                     _buildLikeButton(theme, post.id),
                     SizedBox(width: AppConstants.gap24Px.w),
-                    _buildCommentButton(theme),
+                    _buildCommentButton(theme, post.id),
                   ],
                 ),
               ],
@@ -522,14 +523,16 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     );
   }
 
-  Widget _buildCommentButton(BaseTheme theme) {
+  Widget _buildCommentButton(BaseTheme theme, int? postId) {
     return GestureDetector(
       onTap: () {
-        showModalSheet(
-          context: context,
-          isScrollControlled: true,
-          content: CommentsScreen(),
-        );
+        if (postId != null) {
+          showModalSheet(
+            context: context,
+            isScrollControlled: true,
+            content: CommentsScreen(postId: postId),
+          );
+        }
       },
       behavior: HitTestBehavior.opaque,
       child: Row(

@@ -9,37 +9,87 @@ import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/widgets/custom_app_bar.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
 import 'package:provider/provider.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 import '../../config/theme/fonts.dart';
+import '../../config/theme/base.dart';
+import '../../core/resources/data_state.dart';
+import '../../core/utils/time_utils.dart';
+import '../../data/repositories/remote/posts/post_repository.dart';
+import '../../injection_container.dart';
+import '../../models/post_models.dart';
+import '../../viewmodels/auth_view_model.dart';
+import '../../viewmodels/comments_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
+import '../../widgets/custom_button.dart';
 import '../../widgets/custom_drag_handle.dart';
 
 class CommentsScreen extends StatefulWidget {
-  const CommentsScreen({super.key});
+  final int postId;
+
+  const CommentsScreen({
+    super.key,
+    required this.postId,
+  });
 
   @override
   State<CommentsScreen> createState() => _CommentsScreenState();
 }
 
 class _CommentsScreenState extends State<CommentsScreen> {
-  late final theme = context.read<ThemeProvider>().baseTheme;
-  bool _isLoadingMore = true;
+  late final CommentsViewModel _viewModel;
   final Set<int> _likedComments = {};
+  final TextEditingController _commentController = TextEditingController();
+  ScrollController? _scrollController;
+  bool _hasText = false;
 
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(seconds: 2), () {
-      if (mounted) {
-        setState(() {
-          _isLoadingMore = false;
-        });
-      }
+    final authViewModel = context.read<AuthViewModel>();
+    _viewModel = CommentsViewModel(
+      sl<PostRepository>(),
+      authViewModel,
+      widget.postId,
+    );
+    _commentController.addListener(_onTextChanged);
+    _loadInitialComments();
+  }
+
+  void _onTextChanged() {
+    setState(() {
+      _hasText = _commentController.text.trim().isNotEmpty;
     });
   }
 
   @override
+  void dispose() {
+    _scrollController?.removeListener(_onScroll);
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  void _loadInitialComments() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _viewModel.loadComments(refresh: true);
+    });
+  }
+
+  void _onScroll() {
+    if (_scrollController != null &&
+        _scrollController!.hasClients &&
+        _scrollController!.position.pixels >=
+            _scrollController!.position.maxScrollExtent * 0.9) {
+      final comments = _viewModel.comments;
+      if (comments.isNotEmpty) {
+        _viewModel.loadMoreIfNeeded(comments.length - 30);
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final theme = context.watch<ThemeProvider>().baseTheme;
     return NotificationListener<DraggableScrollableNotification>(
       onNotification: (notification) {
         if (notification.extent <= 0.0) {
@@ -54,6 +104,8 @@ class _CommentsScreenState extends State<CommentsScreen> {
         snap: true,
         expand: false,
         builder: (context, scrollController) {
+          _scrollController = scrollController;
+          _scrollController?.addListener(_onScroll);
           return ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
             child: Scaffold(
@@ -64,102 +116,37 @@ class _CommentsScreenState extends State<CommentsScreen> {
                     CustomDragHandle(),
                     CustomAppBar(title: ViewConstants.comments),
                     Expanded(
-                      child: ListView.separated(
-                        controller: scrollController,
-                        padding: EdgeInsets.zero,
-                        itemCount: 4 + (_isLoadingMore ? 1 : 0),
-                        separatorBuilder: (context, index) => Divider(
-                          height: 1,
-                          thickness: 1,
-                          color: theme.dividerColor.withAlpha(102),
-                        ),
-                        itemBuilder: (context, index) {
-                          if (index == 4) {
-                            return Padding(
-                              padding: EdgeInsets.symmetric(
-                                  vertical: AppConstants.gap12Px.h),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  SizedBox(
-                                    width: 14.w,
-                                    height: 14.w,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: theme.subText,
-                                    ),
-                                  ),
-                                  SizedBox(width: AppConstants.gap8Px.w),
-                                  TranslatedText(
-                                    ViewConstants.loadingMore,
-                                    style: TextStyle(
-                                      fontSize: AppConstants.font12Px.f,
-                                      color: theme.subText,
-                                    ),
-                                  ),
-                                ],
+                      child: AnimatedBuilder(
+                        animation: _viewModel,
+                        builder: (context, child) {
+                          if (_viewModel.isLoading &&
+                              _viewModel.comments.isEmpty) {
+                            return Center(
+                              child: CircularProgressIndicator(
+                                color: theme.primary,
                               ),
                             );
                           }
 
-                          switch (index) {
-                            case 0:
-                              return _buildCommentItem(
-                                context,
-                                commentId: 0,
-                                initials: "DL",
-                                name: "David Lee",
-                                time: "1h",
-                                comment:
-                                    "Haha yes! My husky loves sleeping in small boxes like a cat. 😹",
-                                likeCount: "12",
-                                avatarColor: Colors.blue.shade100,
-                                avatarTextColor: Colors.blue.shade600,
-                              );
-                            case 1:
-                              return _buildCommentItem(
-                                context,
-                                commentId: 1,
-                                imageUrl:
-                                    "https://lh3.googleusercontent.com/aida-public/AB6AXuDNKoT0xzaBypUvDyIUj8f5sg1i6aCVi-rMqiT_ooLLxHUB-FPQMd9Gh21hoPe8xtiacnXkkzj4LdHuU_kwoRgXi3H28EZVhcZzO5cidaXedhMaH2JEcXLiomoD-MdyBKmHn9K3csq9fbzjYsvLG4nuK5kcyRgVDUC08TBodvzzNhEmGN3vqG4I9ebdBuRc6IXpXxaeGObxFDg2VuNj6eTVH7mcv7UjhcdDgHXxpHmBiSeI8QZLwt7S9s5wTumlFRxYC37-C2fJE54e",
-                                name: "Emma Watson",
-                                time: "45m",
-                                comment:
-                                    "Look at that guilty face though! He knows exactly what he's doing.",
-                                likeCount: "5",
-                              );
-                            case 2:
-                              return _buildCommentItem(
-                                context,
-                                commentId: 2,
-                                initials: "JP",
-                                name: "James P.",
-                                time: "30m",
-                                comment:
-                                    "Laundry day is basically \"new bed day\" in our house.",
-                                likeCount: "2",
-                                avatarColor: Colors.green.shade100,
-                                avatarTextColor: Colors.green.shade600,
-                              );
-                            case 3:
-                              return _buildCommentItem(
-                                context,
-                                commentId: 3,
-                                initials: "K",
-                                name: "Katie",
-                                time: "15m",
-                                comment: "So cute!! 😍",
-                                likeCount: "1",
-                                avatarColor: Colors.purple.shade100,
-                                avatarTextColor: Colors.purple.shade600,
-                              );
-                            default:
-                              return const SizedBox.shrink();
+                          if (_viewModel.comments.isEmpty &&
+                              !_viewModel.isLoading) {
+                            return Center(
+                              child: TranslatedText(
+                                ViewConstants.noPosts,
+                                style: theme.themeData.textTheme.bodyMedium
+                                    ?.copyWith(
+                                  color: theme.subText,
+                                ),
+                              ),
+                            );
                           }
+
+                          return _buildCommentsList(
+                              theme, _viewModel, scrollController);
                         },
                       ),
                     ),
-                    _buildBottomInput(context)
+                    _buildBottomInput(context, theme),
                   ],
                 ),
               ),
@@ -170,48 +157,149 @@ class _CommentsScreenState extends State<CommentsScreen> {
     );
   }
 
+  Widget _buildCommentsList(
+    BaseTheme theme,
+    CommentsViewModel viewModel,
+    ScrollController scrollController,
+  ) {
+    final comments = viewModel.comments;
+    final authors = viewModel.authors;
+
+    return ListView.separated(
+      controller: scrollController,
+      padding: EdgeInsets.zero,
+      itemCount: comments.length + (viewModel.isLoadingMore ? 1 : 0),
+      separatorBuilder: (context, index) {
+        if (index >= comments.length) return SizedBox.shrink();
+        return Divider(
+          height: 1,
+          thickness: 1,
+          color: theme.dividerColor.withAlpha(102),
+        );
+      },
+      itemBuilder: (context, index) {
+        if (index >= comments.length) {
+          return Padding(
+            padding: EdgeInsets.symmetric(vertical: AppConstants.gap12Px.h),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: 14.w,
+                  height: 14.w,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: theme.subText,
+                  ),
+                ),
+                SizedBox(width: AppConstants.gap8Px.w),
+                TranslatedText(
+                  ViewConstants.loadingMore,
+                  style: TextStyle(
+                    fontSize: AppConstants.font12Px.f,
+                    color: theme.subText,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        final comment = comments[index];
+        final author = authors[comment.authorId];
+        final authorName = author?['name'] as String? ?? 'Unknown';
+        final authorPhotoUrl = author?['photo_url'] as String?;
+
+        return _buildCommentItem(
+          theme,
+          comment,
+          authorName,
+          authorPhotoUrl,
+        );
+      },
+    );
+  }
+
   Widget _buildCommentItem(
-    BuildContext context, {
-    required int commentId,
-    String? initials,
-    String? imageUrl,
-    required String name,
-    required String time,
-    required String comment,
-    required String likeCount,
-    Color? avatarColor,
-    Color? avatarTextColor,
-  }) {
+    BaseTheme theme,
+    PostComment comment,
+    String authorName,
+    String? authorPhotoUrl,
+  ) {
+    final initials = authorName
+        .split(' ')
+        .map((n) => n.isNotEmpty ? n[0].toUpperCase() : '')
+        .take(2)
+        .join();
+
+    final timeAgo = comment.createdAt != null
+        ? formatTimeAgo(comment.createdAt!)
+        : 'Unknown time';
+
+    final commentId = comment.id ?? 0;
+    final isLiked = _likedComments.contains(commentId);
+
     return Padding(
       padding: EdgeInsets.all(AppConstants.gap16Px.w),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 36.w,
-            height: 36.w,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: avatarColor ?? Colors.grey.shade200,
-              image: imageUrl != null
-                  ? DecorationImage(
-                      image: NetworkImage(imageUrl),
-                      fit: BoxFit.cover,
-                    )
-                  : null,
-            ),
-            alignment: Alignment.center,
-            child: initials != null
-                ? Text(
-                    initials,
-                    style: TextStyle(
-                      color: avatarTextColor ?? Colors.grey.shade600,
-                      fontWeight: FontWeight.bold,
-                      fontSize: AppConstants.font12Px.f,
+          if (authorPhotoUrl != null)
+            ClipOval(
+              child: CachedNetworkImage(
+                imageUrl: authorPhotoUrl,
+                width: 36.w,
+                height: 36.h,
+                fit: BoxFit.cover,
+                placeholder: (context, url) => Container(
+                  width: 36.w,
+                  height: 36.h,
+                  color: theme.dividerColor,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: theme.primary,
                     ),
-                  )
-                : null,
-          ),
+                  ),
+                ),
+                errorWidget: (context, url, error) => Container(
+                  width: 36.w,
+                  height: 36.h,
+                  decoration: BoxDecoration(
+                    color: theme.dividerColor,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Text(
+                      initials,
+                      style: TextStyle(
+                        color: theme.primaryText,
+                        fontWeight: FontWeight.bold,
+                        fontSize: AppConstants.font12Px.f,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else
+            Container(
+              width: 36.w,
+              height: 36.w,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: theme.dividerColor,
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                initials,
+                style: TextStyle(
+                  color: theme.primaryText,
+                  fontWeight: FontWeight.bold,
+                  fontSize: AppConstants.font12Px.f,
+                ),
+              ),
+            ),
           SizedBox(width: AppConstants.gap12Px.w),
           Expanded(
             child: Column(
@@ -222,7 +310,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
                   textBaseline: TextBaseline.alphabetic,
                   children: [
                     Text(
-                      name,
+                      authorName,
                       style: TextStyle(
                         fontSize: AppConstants.font14Px.f,
                         fontWeight: FontWeight.bold,
@@ -231,7 +319,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
                     ),
                     SizedBox(width: AppConstants.gap6Px.w),
                     Text(
-                      "• $time",
+                      "• $timeAgo",
                       style: TextStyle(
                         fontSize: AppConstants.font12Px.f,
                         color: theme.subText,
@@ -241,7 +329,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
                 ),
                 SizedBox(height: AppConstants.gap4Px.h),
                 Text(
-                  comment,
+                  comment.content,
                   style: AppFonts.text,
                 ),
                 SizedBox(height: AppConstants.gap8Px.h),
@@ -259,7 +347,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
                     GestureDetector(
                       onTap: () {
                         setState(() {
-                          if (_likedComments.contains(commentId)) {
+                          if (isLiked) {
                             _likedComments.remove(commentId);
                           } else {
                             _likedComments.add(commentId);
@@ -278,16 +366,15 @@ class _CommentsScreenState extends State<CommentsScreen> {
                               );
                             },
                             child: ColorFiltered(
-                              key: ValueKey<bool>(
-                                  _likedComments.contains(commentId)),
+                              key: ValueKey<bool>(isLiked),
                               colorFilter: ColorFilter.mode(
-                                _likedComments.contains(commentId)
+                                isLiked
                                     ? theme.primary
                                     : theme.subText.withAlpha(150),
                                 BlendMode.srcIn,
                               ),
                               child: Image.asset(
-                                _likedComments.contains(commentId)
+                                isLiked
                                     ? AppAssets.pawFilled
                                     : AppAssets.pawOutlined,
                                 width: AppConstants.font14Px.w,
@@ -297,7 +384,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
                           ),
                           SizedBox(width: AppConstants.gap6Px.w),
                           Text(
-                            likeCount,
+                            "0",
                             style: TextStyle(
                               fontSize: AppConstants.font12Px.f,
                               fontWeight: FontWeight.w500,
@@ -317,7 +404,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
     );
   }
 
-  Widget _buildBottomInput(BuildContext context) {
+  Widget _buildBottomInput(BuildContext context, BaseTheme theme) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
       decoration: BoxDecoration(
@@ -328,16 +415,10 @@ class _CommentsScreenState extends State<CommentsScreen> {
           ),
         ),
       ),
-      alignment: Alignment.topCenter,
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(
-            Icons.image_outlined,
-            size: AppConstants.font24Px.d,
-            color: theme.subText.withAlpha(150),
-          ),
-          SizedBox(width: AppConstants.gap12Px.w),
-          Expanded(
+          Flexible(
             child: Container(
               height: 56.h,
               padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
@@ -349,6 +430,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
                 children: [
                   Expanded(
                     child: TextField(
+                      controller: _commentController,
                       onTapOutside: (event) {
                         FocusScope.of(context).unfocus();
                       },
@@ -368,24 +450,46 @@ class _CommentsScreenState extends State<CommentsScreen> {
                       ),
                     ),
                   ),
-                  Container(
-                    padding: EdgeInsets.all(AppConstants.gap6Px.w),
-                    decoration: BoxDecoration(
-                      color: theme.primary.withAlpha(25),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.send,
-                      size: AppConstants.font16Px.d,
-                      color: theme.primary,
-                    ),
-                  ),
                 ],
               ),
             ),
           ),
+          SizedBox(width: AppConstants.gap12Px.w),
+          AnimatedBuilder(
+            animation: _viewModel,
+            builder: (context, child) {
+              return CustomButton(
+                text: ViewConstants.postAction,
+                onPressed: _viewModel.isCreating || !_hasText
+                    ? null
+                    : () => _handleComment(context),
+                width: null,
+                height: 32.h,
+                padding:
+                    EdgeInsets.symmetric(horizontal: AppConstants.gap20Px.w),
+                borderRadius: BorderRadius.circular(AppConstants.radiusMax),
+                textStyle: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: AppConstants.font14Px.f,
+                ),
+              );
+            },
+          ),
         ],
       ),
     );
+  }
+
+  Future<void> _handleComment(BuildContext context) async {
+    final content = _commentController.text.trim();
+    if (content.isEmpty) return;
+
+    FocusScope.of(context).unfocus();
+
+    final result = await _viewModel.createComment(content: content);
+
+    if (result is DataSuccess && mounted) {
+      _commentController.clear();
+    }
   }
 }

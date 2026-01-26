@@ -55,4 +55,19 @@ class PostRepository {
       },
     );
   }
+
+  Future<DataState<Post>> createPost(Post post) async {
+    return await ErrorHandler.onNetworkRequest<Post>(
+      fetch: () async {
+        final postData = post.toJson();
+        final response = await _supabase
+            .from(AppConstants.postsTable)
+            .insert(postData)
+            .select()
+            .single();
+
+        return Post.fromJson(response);
+      },
+    );
+  }
 }

@@ -107,4 +107,10 @@ class CommunityFeedViewModel extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  void addPostAtTop(Post post, Map<String, dynamic> author) {
+    _posts.insert(0, post);
+    _authors[post.authorId] = author;
+    notifyListeners();
+  }
 }

@@ -23,6 +23,7 @@ import 'data/repositories/remote/auth/auth_repository.dart';
 import 'data/repositories/remote/posts/post_repository.dart';
 import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/community_feed_view_model.dart';
+import 'viewmodels/create_post_view_model.dart';
 import 'viewmodels/providers/info_provider.dart';
 import 'viewmodels/providers/theme_provider.dart';
 
@@ -85,4 +86,6 @@ Future<void> initializeDependencies() async {
   sl.registerFactory<AuthViewModel>(() => AuthViewModel(sl<AuthRepository>()));
   sl.registerFactory<CommunityFeedViewModel>(
       () => CommunityFeedViewModel(sl<PostRepository>()));
+  sl.registerLazySingleton<CreatePostViewModel>(
+      () => CreatePostViewModel(sl<PostRepository>(), sl<AuthViewModel>()));
 }

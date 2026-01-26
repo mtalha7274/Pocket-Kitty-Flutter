@@ -45,7 +45,6 @@ class CommunityFilterChips extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(color: theme.dividerColor),
-          top: BorderSide(color: theme.dividerColor),
         ),
       ),
       child: content,

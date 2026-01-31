@@ -11,7 +11,6 @@ import '../../core/constants/community_view_constants.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
-import '../../core/utils/responsive.dart';
 import '../../core/utils/time_utils.dart';
 import '../../core/utils/ui.dart';
 import '../../models/post_models.dart';
@@ -19,6 +18,7 @@ import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/popups/native_popup.dart';
+import '../../widgets/supabase_image.dart';
 import '../../widgets/translated_text.dart';
 import '../../../views/community/comments_screen.dart';
 
@@ -80,9 +80,7 @@ class _PostCardState extends State<PostCard>
     final topicColor = _getTopicColor(widget.post.topic);
     final topicKey = _getTopicTranslationKey(widget.post.topic);
 
-    final firstImageUrl = widget.post.mediaUrls?.isNotEmpty == true
-        ? widget.post.mediaUrls!.first
-        : null;
+    final imageReferences = widget.post.mediaUrls ?? [];
 
     return Container(
       color: theme.surface,
@@ -200,35 +198,9 @@ class _PostCardState extends State<PostCard>
             padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
             child: _buildExpandableText(context, theme),
           ),
-          if (firstImageUrl != null) ...[
+          if (imageReferences.isNotEmpty) ...[
             SizedBox(height: AppConstants.gap12Px.h),
-            Container(
-              constraints: BoxConstraints(
-                maxHeight: Responsive.designScreenHeight.h,
-                maxWidth: Responsive.designScreenWidth.w,
-              ),
-              color: theme.surface,
-              child: CachedNetworkImage(
-                imageUrl: firstImageUrl,
-                fit: BoxFit.cover,
-                placeholder: (context, url) => Container(
-                  height: 200.h,
-                  color: theme.dividerColor,
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      color: theme.primary,
-                    ),
-                  ),
-                ),
-                errorWidget: (context, url, error) => Container(
-                  height: 200.h,
-                  color: theme.dividerColor,
-                  child: Center(
-                    child: Icon(Icons.broken_image, color: theme.subText),
-                  ),
-                ),
-              ),
-            ),
+            _buildImageGrid(context, theme, imageReferences),
           ],
           Padding(
             padding: EdgeInsets.symmetric(
@@ -514,5 +486,340 @@ class _PostCardState extends State<PostCard>
       case PostTopic.memorial:
         return CommunityViewConstants.memorial;
     }
+  }
+
+  Widget _buildImageGrid(
+      BuildContext context, BaseTheme theme, List<String> imageReferences) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final imageSize = screenWidth;
+    final halfSize = (screenWidth - 1.d) / 2;
+
+    if (imageReferences.length == 1) {
+      return Container(
+        width: imageSize,
+        height: imageSize,
+        color: theme.surface,
+        child: SupabaseImage(
+          imageReference: imageReferences[0],
+          fit: BoxFit.cover,
+          width: imageSize,
+          height: imageSize,
+          placeholder: Container(
+            width: imageSize,
+            height: imageSize,
+            color: theme.dividerColor,
+            child: Center(
+              child: CircularProgressIndicator(
+                color: theme.primary,
+              ),
+            ),
+          ),
+          errorWidget: Container(
+            width: imageSize,
+            height: imageSize,
+            color: theme.dividerColor,
+            child: Center(
+              child: Icon(Icons.broken_image, color: theme.subText),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (imageReferences.length == 2) {
+      return Container(
+        width: imageSize,
+        height: imageSize,
+        color: theme.surface,
+        child: Row(
+          children: [
+            Expanded(
+              child: SupabaseImage(
+                imageReference: imageReferences[0],
+                fit: BoxFit.cover,
+                width: halfSize,
+                height: imageSize,
+                placeholder: Container(
+                  width: halfSize,
+                  height: imageSize,
+                  color: theme.dividerColor,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: theme.primary,
+                    ),
+                  ),
+                ),
+                errorWidget: Container(
+                  width: halfSize,
+                  height: imageSize,
+                  color: theme.dividerColor,
+                  child: Center(
+                    child: Icon(Icons.broken_image, color: theme.subText),
+                  ),
+                ),
+              ),
+            ),
+            Container(width: 1.d, color: theme.surface),
+            Expanded(
+              child: SupabaseImage(
+                imageReference: imageReferences[1],
+                fit: BoxFit.cover,
+                width: halfSize,
+                height: imageSize,
+                placeholder: Container(
+                  width: halfSize,
+                  height: imageSize,
+                  color: theme.dividerColor,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: theme.primary,
+                    ),
+                  ),
+                ),
+                errorWidget: Container(
+                  width: halfSize,
+                  height: imageSize,
+                  color: theme.dividerColor,
+                  child: Center(
+                    child: Icon(Icons.broken_image, color: theme.subText),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (imageReferences.length == 3) {
+      return Container(
+        width: imageSize,
+        height: imageSize,
+        color: theme.surface,
+        child: Column(
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SupabaseImage(
+                      imageReference: imageReferences[0],
+                      fit: BoxFit.cover,
+                      width: halfSize,
+                      height: halfSize,
+                      placeholder: Container(
+                        width: halfSize,
+                        height: halfSize,
+                        color: theme.dividerColor,
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: theme.primary,
+                          ),
+                        ),
+                      ),
+                      errorWidget: Container(
+                        width: halfSize,
+                        height: halfSize,
+                        color: theme.dividerColor,
+                        child: Center(
+                          child: Icon(Icons.broken_image, color: theme.subText),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Container(width: 1.d, color: theme.surface),
+                  Expanded(
+                    child: SupabaseImage(
+                      imageReference: imageReferences[1],
+                      fit: BoxFit.cover,
+                      width: halfSize,
+                      height: halfSize,
+                      placeholder: Container(
+                        width: halfSize,
+                        height: halfSize,
+                        color: theme.dividerColor,
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: theme.primary,
+                          ),
+                        ),
+                      ),
+                      errorWidget: Container(
+                        width: halfSize,
+                        height: halfSize,
+                        color: theme.dividerColor,
+                        child: Center(
+                          child: Icon(Icons.broken_image, color: theme.subText),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(height: 1.d, color: theme.surface),
+            Expanded(
+              child: SupabaseImage(
+                imageReference: imageReferences[2],
+                fit: BoxFit.cover,
+                width: imageSize,
+                height: halfSize,
+                placeholder: Container(
+                  width: imageSize,
+                  height: halfSize,
+                  color: theme.dividerColor,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: theme.primary,
+                    ),
+                  ),
+                ),
+                errorWidget: Container(
+                  width: imageSize,
+                  height: halfSize,
+                  color: theme.dividerColor,
+                  child: Center(
+                    child: Icon(Icons.broken_image, color: theme.subText),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (imageReferences.length == 4) {
+      return Container(
+        width: imageSize,
+        height: imageSize,
+        color: theme.surface,
+        child: Column(
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SupabaseImage(
+                      imageReference: imageReferences[0],
+                      fit: BoxFit.cover,
+                      width: halfSize,
+                      height: halfSize,
+                      placeholder: Container(
+                        width: halfSize,
+                        height: halfSize,
+                        color: theme.dividerColor,
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: theme.primary,
+                          ),
+                        ),
+                      ),
+                      errorWidget: Container(
+                        width: halfSize,
+                        height: halfSize,
+                        color: theme.dividerColor,
+                        child: Center(
+                          child: Icon(Icons.broken_image, color: theme.subText),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Container(width: 1.d, color: theme.surface),
+                  Expanded(
+                    child: SupabaseImage(
+                      imageReference: imageReferences[1],
+                      fit: BoxFit.cover,
+                      width: halfSize,
+                      height: halfSize,
+                      placeholder: Container(
+                        width: halfSize,
+                        height: halfSize,
+                        color: theme.dividerColor,
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: theme.primary,
+                          ),
+                        ),
+                      ),
+                      errorWidget: Container(
+                        width: halfSize,
+                        height: halfSize,
+                        color: theme.dividerColor,
+                        child: Center(
+                          child: Icon(Icons.broken_image, color: theme.subText),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(height: 1.d, color: theme.surface),
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SupabaseImage(
+                      imageReference: imageReferences[2],
+                      fit: BoxFit.cover,
+                      width: halfSize,
+                      height: halfSize,
+                      placeholder: Container(
+                        width: halfSize,
+                        height: halfSize,
+                        color: theme.dividerColor,
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: theme.primary,
+                          ),
+                        ),
+                      ),
+                      errorWidget: Container(
+                        width: halfSize,
+                        height: halfSize,
+                        color: theme.dividerColor,
+                        child: Center(
+                          child: Icon(Icons.broken_image, color: theme.subText),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Container(width: 1.d, color: theme.surface),
+                  Expanded(
+                    child: SupabaseImage(
+                      imageReference: imageReferences[3],
+                      fit: BoxFit.cover,
+                      width: halfSize,
+                      height: halfSize,
+                      placeholder: Container(
+                        width: halfSize,
+                        height: halfSize,
+                        color: theme.dividerColor,
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: theme.primary,
+                          ),
+                        ),
+                      ),
+                      errorWidget: Container(
+                        width: halfSize,
+                        height: halfSize,
+                        color: theme.dividerColor,
+                        child: Center(
+                          child: Icon(Icons.broken_image, color: theme.subText),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
   }
 }

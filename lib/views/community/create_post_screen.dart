@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -19,6 +20,7 @@ import '../../config/theme/base.dart';
 import '../../core/resources/data_state.dart';
 import '../../injection_container.dart';
 import '../../models/post_models.dart';
+import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/create_post_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../mixins/image_picker.dart';
@@ -86,7 +88,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
 
     if (result is DataSuccess && mounted) {
       _viewModel.reset();
-      Navigator.pop(context, result.data);
+      AppRouter.pop(context, result.data);
     }
   }
 
@@ -106,7 +108,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                   size: 26.d,
                   color: theme.subText,
                 ),
-                onLeftTap: () => Navigator.pop(context),
+                onLeftTap: () => AppRouter.pop(context),
                 rightAction: Consumer<CreatePostViewModel>(
                   builder: (context, viewModel, child) {
                     return CustomButton(
@@ -138,12 +140,17 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                         _buildAvatar(context, theme),
                         SizedBox(width: AppConstants.gap12Px.w),
                         Expanded(
-                          child: Column(
-                            children: [
-                              _buildTextField(context, theme),
-                              if (_selectedImages.isNotEmpty)
-                                _buildImageGrid(context, theme),
-                            ],
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              return Column(
+                                children: [
+                                  _buildTextField(context, theme),
+                                  if (_selectedImages.isNotEmpty)
+                                    _buildImageGrid(
+                                        context, theme, constraints.maxWidth),
+                                ],
+                              );
+                            },
                           ),
                         ),
                       ],
@@ -160,6 +167,17 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   }
 
   Widget _buildAvatar(BuildContext context, BaseTheme theme) {
+    final authViewModel = context.read<AuthViewModel>();
+    final appUser = authViewModel.appUser;
+    final photoUrl = appUser?.photoUrl;
+    final userName = appUser?.name ?? ViewConstants.unknown.tr();
+
+    final initials = userName
+        .split(' ')
+        .map((n) => n.isNotEmpty ? n[0].toUpperCase() : '')
+        .take(2)
+        .join();
+
     return Container(
       width: 40.w,
       height: 40.h,
@@ -168,12 +186,60 @@ class _CreatePostScreenState extends State<CreatePostScreen>
         border: Border.all(color: theme.dividerColor),
       ),
       child: ClipOval(
-        child: Image.network(
-          "https://lh3.googleusercontent.com/aida-public/AB6AXuB-HFQ01rURx3tn-gVtgp5eAEgBLMLWGRpjOkRg4JMfYv9bAhESVA5XlH_zqYojuURuw18T7r0UYE2pU6TUK1lPtLnUlmLt2v3l3ioqZyZSSPhp9EmLNyI4mnTaRolIiz1Fbnv6m6b04ZxDG4Jyh47p8nrmOFL_8IpZUFmgZmHfQ7_2LIRIpxdHXQFIH6KMbfZthBGdUJJwwQdaZnFqfpcXl7EaRge0ZhNEVsQnWhaw4OWlXt3SUf6eifhiTnvKVsakQWIb4Tv-PzSe",
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) =>
-              Icon(Icons.person, color: theme.subText),
-        ),
+        child: photoUrl != null
+            ? CachedNetworkImage(
+                imageUrl: photoUrl,
+                width: 40.w,
+                height: 40.h,
+                fit: BoxFit.cover,
+                placeholder: (context, url) => Container(
+                  width: 40.w,
+                  height: 40.h,
+                  color: theme.dividerColor,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: theme.primary,
+                    ),
+                  ),
+                ),
+                errorWidget: (context, url, error) => Container(
+                  width: 40.w,
+                  height: 40.h,
+                  decoration: BoxDecoration(
+                    color: theme.dividerColor,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Text(
+                      initials,
+                      style: TextStyle(
+                        color: theme.primaryText,
+                        fontWeight: FontWeight.bold,
+                        fontSize: AppConstants.font14Px.f,
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            : Container(
+                width: 40.w,
+                height: 40.h,
+                decoration: BoxDecoration(
+                  color: theme.dividerColor,
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: Text(
+                    initials,
+                    style: TextStyle(
+                      color: theme.primaryText,
+                      fontWeight: FontWeight.bold,
+                      fontSize: AppConstants.font14Px.f,
+                    ),
+                  ),
+                ),
+              ),
       ),
     );
   }
@@ -184,12 +250,16 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       autofocus: true,
       maxLines: null,
       style: TextStyle(
-        fontSize: AppConstants.font18Px.f,
+        fontSize: AppConstants.font16Px.f,
         color: theme.primaryText,
         height: 1.4,
       ),
       decoration: InputDecoration(
         hintText: ViewConstants.shareYourStoryHint.tr(),
+        hintStyle: TextStyle(
+          fontSize: AppConstants.font16Px.f,
+          color: theme.inputHint,
+        ),
         border: InputBorder.none,
         focusedBorder: InputBorder.none,
         enabledBorder: InputBorder.none,
@@ -200,44 +270,193 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     );
   }
 
-  Widget _buildImageGrid(BuildContext context, BaseTheme theme) {
+  Widget _buildImageGrid(
+      BuildContext context, BaseTheme theme, double availableWidth) {
     return Container(
       margin: EdgeInsets.only(top: AppConstants.gap16Px.h),
-      child: GridView.builder(
-        shrinkWrap: true,
-        physics: NeverScrollableScrollPhysics(),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: AppConstants.gap8Px.w,
-          mainAxisSpacing: AppConstants.gap8Px.h,
-          childAspectRatio: 1.0,
-        ),
-        itemCount: _selectedImages.length,
-        itemBuilder: (context, index) {
-          return _buildImageItem(context, theme, index);
-        },
-      ),
+      child: _buildImageLayout(context, theme, availableWidth),
     );
   }
 
-  Widget _buildImageItem(BuildContext context, BaseTheme theme, int index) {
+  Widget _buildImageLayout(
+      BuildContext context, BaseTheme theme, double availableWidth) {
+    final imageSize = availableWidth;
+    final halfSize = (availableWidth - 1.d) / 2;
+
+    if (_selectedImages.length == 1) {
+      return Container(
+        width: imageSize,
+        height: imageSize,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppConstants.radius10Px),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppConstants.radius10Px),
+          child: _buildImageItem(context, theme, 0, imageSize, imageSize),
+        ),
+      );
+    }
+
+    if (_selectedImages.length == 2) {
+      return Container(
+        width: imageSize,
+        height: imageSize,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppConstants.radius10Px),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(AppConstants.radius10Px),
+                  bottomLeft: Radius.circular(AppConstants.radius10Px),
+                ),
+                child: _buildImageItem(context, theme, 0, halfSize, imageSize),
+              ),
+            ),
+            Container(width: 1.d, color: theme.surface),
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.only(
+                  topRight: Radius.circular(AppConstants.radius10Px),
+                  bottomRight: Radius.circular(AppConstants.radius10Px),
+                ),
+                child: _buildImageItem(context, theme, 1, halfSize, imageSize),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_selectedImages.length == 3) {
+      return Container(
+        width: imageSize,
+        height: imageSize,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppConstants.radius10Px),
+        ),
+        child: Column(
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(AppConstants.radius10Px),
+                      ),
+                      child: _buildImageItem(
+                          context, theme, 0, halfSize, halfSize),
+                    ),
+                  ),
+                  Container(width: 1.d, color: theme.surface),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.only(
+                        topRight: Radius.circular(AppConstants.radius10Px),
+                      ),
+                      child: _buildImageItem(
+                          context, theme, 1, halfSize, halfSize),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(height: 1.d, color: theme.surface),
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(AppConstants.radius10Px),
+                  bottomRight: Radius.circular(AppConstants.radius10Px),
+                ),
+                child: _buildImageItem(context, theme, 2, imageSize, halfSize),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_selectedImages.length == 4) {
+      return Container(
+        width: imageSize,
+        height: imageSize,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppConstants.radius10Px),
+        ),
+        child: Column(
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(AppConstants.radius10Px),
+                      ),
+                      child: _buildImageItem(
+                          context, theme, 0, halfSize, halfSize),
+                    ),
+                  ),
+                  Container(width: 1.d, color: theme.surface),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.only(
+                        topRight: Radius.circular(AppConstants.radius10Px),
+                      ),
+                      child: _buildImageItem(
+                          context, theme, 1, halfSize, halfSize),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(height: 1.d, color: theme.surface),
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.only(
+                        bottomLeft: Radius.circular(AppConstants.radius10Px),
+                      ),
+                      child: _buildImageItem(
+                          context, theme, 2, halfSize, halfSize),
+                    ),
+                  ),
+                  Container(width: 1.d, color: theme.surface),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.only(
+                        bottomRight: Radius.circular(AppConstants.radius10Px),
+                      ),
+                      child: _buildImageItem(
+                          context, theme, 3, halfSize, halfSize),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
+  Widget _buildImageItem(BuildContext context, BaseTheme theme, int index,
+      double width, double height) {
     final image = _selectedImages[index];
     return Stack(
       children: [
-        Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppConstants.radius12Px),
-            border: Border.all(color: theme.dividerColor),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppConstants.radius12Px),
-            child: Image.file(
-              File(image.path),
-              fit: BoxFit.cover,
-              width: double.infinity,
-              height: double.infinity,
-            ),
-          ),
+        Image.file(
+          File(image.path),
+          fit: BoxFit.cover,
+          width: width,
+          height: height,
         ),
         Positioned(
           top: 8.h,
@@ -273,11 +492,10 @@ class _CreatePostScreenState extends State<CreatePostScreen>
             vertical: AppConstants.gap16Px.h,
           ),
           decoration: BoxDecoration(
-            color: theme.themeData.brightness == Brightness.dark
-                ? theme.surface
-                : Color(0xFFF9FAFB),
+            color: theme.background,
             border: Border(
               top: BorderSide(color: theme.dividerColor),
+              bottom: BorderSide(color: theme.dividerColor),
             ),
           ),
           child: Row(
@@ -320,7 +538,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                 icon: Icon(Icons.photo_camera,
                     size: 28.d,
                     color: _selectedImages.length >= 4
-                        ? theme.subText
+                        ? theme.primary.withAlpha(100)
                         : theme.primary),
                 style: IconButton.styleFrom(
                   backgroundColor: Colors.transparent,
@@ -332,7 +550,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                 icon: Icon(Icons.image,
                     size: 28.d,
                     color: _selectedImages.length >= 4
-                        ? theme.subText
+                        ? theme.primary.withAlpha(100)
                         : theme.primary),
                 style: IconButton.styleFrom(
                   backgroundColor: Colors.transparent,

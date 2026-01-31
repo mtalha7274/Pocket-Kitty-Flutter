@@ -501,6 +501,7 @@ class _PostCardState extends State<PostCard>
         color: theme.surface,
         child: SupabaseImage(
           imageReference: imageReferences[0],
+          bucket: AppConstants.communityStorageBucket,
           fit: BoxFit.cover,
           width: imageSize,
           height: imageSize,
@@ -536,6 +537,7 @@ class _PostCardState extends State<PostCard>
             Expanded(
               child: SupabaseImage(
                 imageReference: imageReferences[0],
+                bucket: AppConstants.communityStorageBucket,
                 fit: BoxFit.cover,
                 width: halfSize,
                 height: imageSize,
@@ -563,6 +565,7 @@ class _PostCardState extends State<PostCard>
             Expanded(
               child: SupabaseImage(
                 imageReference: imageReferences[1],
+                bucket: AppConstants.communityStorageBucket,
                 fit: BoxFit.cover,
                 width: halfSize,
                 height: imageSize,
@@ -596,14 +599,15 @@ class _PostCardState extends State<PostCard>
         width: imageSize,
         height: imageSize,
         color: theme.surface,
-        child: Column(
+        child: Row(
           children: [
             Expanded(
-              child: Row(
+              child: Column(
                 children: [
                   Expanded(
                     child: SupabaseImage(
                       imageReference: imageReferences[0],
+                      bucket: AppConstants.communityStorageBucket,
                       fit: BoxFit.cover,
                       width: halfSize,
                       height: halfSize,
@@ -627,10 +631,11 @@ class _PostCardState extends State<PostCard>
                       ),
                     ),
                   ),
-                  Container(width: 1.d, color: theme.surface),
+                  Container(height: 1.d, color: theme.surface),
                   Expanded(
                     child: SupabaseImage(
                       imageReference: imageReferences[1],
+                      bucket: AppConstants.communityStorageBucket,
                       fit: BoxFit.cover,
                       width: halfSize,
                       height: halfSize,
@@ -657,16 +662,17 @@ class _PostCardState extends State<PostCard>
                 ],
               ),
             ),
-            Container(height: 1.d, color: theme.surface),
+            Container(width: 1.d, color: theme.surface),
             Expanded(
               child: SupabaseImage(
                 imageReference: imageReferences[2],
+                bucket: AppConstants.communityStorageBucket,
                 fit: BoxFit.cover,
-                width: imageSize,
-                height: halfSize,
+                width: halfSize,
+                height: imageSize,
                 placeholder: Container(
-                  width: imageSize,
-                  height: halfSize,
+                  width: halfSize,
+                  height: imageSize,
                   color: theme.dividerColor,
                   child: Center(
                     child: CircularProgressIndicator(
@@ -675,8 +681,8 @@ class _PostCardState extends State<PostCard>
                   ),
                 ),
                 errorWidget: Container(
-                  width: imageSize,
-                  height: halfSize,
+                  width: halfSize,
+                  height: imageSize,
                   color: theme.dividerColor,
                   child: Center(
                     child: Icon(Icons.broken_image, color: theme.subText),
@@ -702,6 +708,7 @@ class _PostCardState extends State<PostCard>
                   Expanded(
                     child: SupabaseImage(
                       imageReference: imageReferences[0],
+                      bucket: AppConstants.communityStorageBucket,
                       fit: BoxFit.cover,
                       width: halfSize,
                       height: halfSize,
@@ -729,6 +736,7 @@ class _PostCardState extends State<PostCard>
                   Expanded(
                     child: SupabaseImage(
                       imageReference: imageReferences[1],
+                      bucket: AppConstants.communityStorageBucket,
                       fit: BoxFit.cover,
                       width: halfSize,
                       height: halfSize,
@@ -762,6 +770,7 @@ class _PostCardState extends State<PostCard>
                   Expanded(
                     child: SupabaseImage(
                       imageReference: imageReferences[2],
+                      bucket: AppConstants.communityStorageBucket,
                       fit: BoxFit.cover,
                       width: halfSize,
                       height: halfSize,
@@ -789,6 +798,7 @@ class _PostCardState extends State<PostCard>
                   Expanded(
                     child: SupabaseImage(
                       imageReference: imageReferences[3],
+                      bucket: AppConstants.communityStorageBucket,
                       fit: BoxFit.cover,
                       width: halfSize,
                       height: halfSize,

@@ -77,6 +77,23 @@ class PostRepository {
     );
   }
 
+  Future<DataState<Post>> updatePost(
+      int postId, Map<String, dynamic> updates) async {
+    return await ErrorHandler.onNetworkRequest<Post>(
+      fetch: () async {
+        final response = await _supabase
+            .from(AppConstants.postsTable)
+            .update(updates)
+            .eq('id', postId)
+            .select(
+                "*, users!community_posts_author_id_fkey(name, photo_url), post_likes(count), post_comments(count)")
+            .single();
+
+        return Post.fromJson(response);
+      },
+    );
+  }
+
   Future<DataState<void>> deletePost(int postId) async {
     return await ErrorHandler.onNetworkRequest<void>(
       fetch: () async {

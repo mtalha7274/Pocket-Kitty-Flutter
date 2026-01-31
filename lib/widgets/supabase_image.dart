@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../core/constants/app_constants.dart';
 import '../core/extensions/int.dart';
 import '../viewmodels/providers/theme_provider.dart';
 
@@ -14,6 +13,7 @@ enum SupabaseImageType {
 
 class SupabaseImage extends StatefulWidget {
   final String imageReference;
+  final String bucket;
   final SupabaseImageType imageType;
   final BoxFit fit;
   final double? width;
@@ -24,6 +24,7 @@ class SupabaseImage extends StatefulWidget {
   const SupabaseImage({
     super.key,
     required this.imageReference,
+    required this.bucket,
     this.imageType = SupabaseImageType.public,
     this.fit = BoxFit.cover,
     this.width,
@@ -92,12 +93,10 @@ class _SupabaseImageState extends State<SupabaseImage>
 
       if (widget.imageType == SupabaseImageType.public) {
         imageUrl = supabase.storage
-            .from(AppConstants.postsStorageBucket)
+            .from(widget.bucket)
             .getPublicUrl(widget.imageReference);
       } else {
-        imageUrl = await supabase.storage
-            .from(AppConstants.postsStorageBucket)
-            .createSignedUrl(
+        imageUrl = await supabase.storage.from(widget.bucket).createSignedUrl(
               widget.imageReference,
               2592000,
             );

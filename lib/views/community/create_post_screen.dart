@@ -85,9 +85,12 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     if (content.isEmpty) return;
 
     final topic = _getTopicFromChipIndex(_selectedChipIndex);
+    final originalImagePaths =
+        _selectedImages.map((image) => image.path).toList();
     final result = await _viewModel.createPost(
       content: content,
       topic: topic,
+      originalImagePaths: originalImagePaths,
     );
 
     if (result is DataSuccess && mounted) {

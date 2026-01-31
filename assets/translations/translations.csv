@@ -141,3 +141,6 @@ yearsAgo,{} years ago
 unknown,Unknown
 seeMore,See more
 seeLess,See less
+saveImage,Save image
+imageSaved,Image saved
+errorSavingImage,Error saving image

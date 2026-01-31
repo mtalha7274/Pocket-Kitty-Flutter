@@ -55,6 +55,9 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   void initState() {
     super.initState();
     _viewModel = sl<CreatePostViewModel>();
+    _controller.addListener(() {
+      setState(() {});
+    });
   }
 
   @override
@@ -82,7 +85,9 @@ class _CreatePostScreenState extends State<CreatePostScreen>
 
   Future<void> _handlePost(BuildContext context) async {
     final content = _controller.text.trim();
-    if (content.isEmpty) return;
+    final hasImages = _selectedImages.isNotEmpty;
+
+    if (content.isEmpty && !hasImages) return;
 
     final topic = _getTopicFromChipIndex(_selectedChipIndex);
     final originalImagePaths =
@@ -120,11 +125,15 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                   builder: (context, viewModel, child) {
                     final isCompressing =
                         _compressingImages.values.any((value) => value);
+                    final content = _controller.text.trim();
+                    final hasImages = _selectedImages.isNotEmpty;
+                    final canPost = content.isNotEmpty || hasImages;
                     return CustomButton(
                       text: ViewConstants.postAction,
-                      onPressed: (viewModel.isCreating || isCompressing)
-                          ? null
-                          : () => _handlePost(context),
+                      onPressed:
+                          (viewModel.isCreating || isCompressing || !canPost)
+                              ? null
+                              : () => _handlePost(context),
                       width: null,
                       height: 32.h,
                       padding: EdgeInsets.symmetric(

@@ -151,6 +151,9 @@ class ViewConstants {
   static const String unknown = "unknown";
   static const String seeMore = "seeMore";
   static const String seeLess = "seeLess";
+  static const String saveImage = "saveImage";
+  static const String imageSaved = "imageSaved";
+  static const String errorSavingImage = "errorSavingImage";
 
   // Time Utils
   static const String justNow = "justNow";

@@ -42,6 +42,7 @@ class _SupabaseImageState extends State<SupabaseImage>
   String? _signedUrl;
   bool _isLoading = true;
   bool _hasError = false;
+  bool _isFromCache = false;
   late AnimationController _fadeController;
   late Animation<double> _fadeAnimation;
 
@@ -83,8 +84,9 @@ class _SupabaseImageState extends State<SupabaseImage>
         setState(() {
           _signedUrl = cachedFile.file.path;
           _isLoading = false;
+          _isFromCache = true;
         });
-        _fadeController.forward();
+        _fadeController.value = 1.0;
         return;
       }
 
@@ -111,6 +113,7 @@ class _SupabaseImageState extends State<SupabaseImage>
         setState(() {
           _signedUrl = fileInfo.file.path;
           _isLoading = false;
+          _isFromCache = false;
         });
         _fadeController.forward();
       }
@@ -154,25 +157,31 @@ class _SupabaseImageState extends State<SupabaseImage>
           );
     }
 
+    final imageWidget = Image.file(
+      File(_signedUrl!),
+      fit: widget.fit,
+      width: widget.width,
+      height: widget.height,
+      errorBuilder: (context, error, stackTrace) {
+        return widget.errorWidget ??
+            Container(
+              width: widget.width,
+              height: widget.height ?? 200.h,
+              color: theme.dividerColor,
+              child: Center(
+                child: Icon(Icons.broken_image, color: theme.subText),
+              ),
+            );
+      },
+    );
+
+    if (_isFromCache) {
+      return imageWidget;
+    }
+
     return FadeTransition(
       opacity: _fadeAnimation,
-      child: Image.file(
-        File(_signedUrl!),
-        fit: widget.fit,
-        width: widget.width,
-        height: widget.height,
-        errorBuilder: (context, error, stackTrace) {
-          return widget.errorWidget ??
-              Container(
-                width: widget.width,
-                height: widget.height ?? 200.h,
-                color: theme.dividerColor,
-                child: Center(
-                  child: Icon(Icons.broken_image, color: theme.subText),
-                ),
-              );
-        },
-      ),
+      child: imageWidget,
     );
   }
 }

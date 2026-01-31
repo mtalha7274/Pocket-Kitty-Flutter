@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../config/router/app_router.dart';
 import '../../config/theme/base.dart';
 import '../../config/theme/fonts.dart';
 import '../../core/constants/app_assets.dart';
@@ -21,6 +22,7 @@ import '../../widgets/popups/native_popup.dart';
 import '../../widgets/supabase_image.dart';
 import '../../widgets/translated_text.dart';
 import '../../../views/community/comments_screen.dart';
+import '../../../views/community/image_viewer_screen.dart';
 
 class PostCard extends StatefulWidget {
   final Post post;
@@ -499,30 +501,13 @@ class _PostCardState extends State<PostCard>
         width: imageSize,
         height: imageSize,
         color: theme.surface,
-        child: SupabaseImage(
-          imageReference: imageReferences[0],
-          bucket: AppConstants.communityStorageBucket,
-          fit: BoxFit.cover,
-          width: imageSize,
-          height: imageSize,
-          placeholder: Container(
-            width: imageSize,
-            height: imageSize,
-            color: theme.dividerColor,
-            child: Center(
-              child: CircularProgressIndicator(
-                color: theme.primary,
-              ),
-            ),
-          ),
-          errorWidget: Container(
-            width: imageSize,
-            height: imageSize,
-            color: theme.dividerColor,
-            child: Center(
-              child: Icon(Icons.broken_image, color: theme.subText),
-            ),
-          ),
+        child: _buildTappableImage(
+          context,
+          theme,
+          imageReferences[0],
+          0,
+          imageSize,
+          imageSize,
         ),
       );
     }
@@ -535,58 +520,24 @@ class _PostCardState extends State<PostCard>
         child: Row(
           children: [
             Expanded(
-              child: SupabaseImage(
-                imageReference: imageReferences[0],
-                bucket: AppConstants.communityStorageBucket,
-                fit: BoxFit.cover,
-                width: halfSize,
-                height: imageSize,
-                placeholder: Container(
-                  width: halfSize,
-                  height: imageSize,
-                  color: theme.dividerColor,
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      color: theme.primary,
-                    ),
-                  ),
-                ),
-                errorWidget: Container(
-                  width: halfSize,
-                  height: imageSize,
-                  color: theme.dividerColor,
-                  child: Center(
-                    child: Icon(Icons.broken_image, color: theme.subText),
-                  ),
-                ),
+              child: _buildTappableImage(
+                context,
+                theme,
+                imageReferences[0],
+                0,
+                halfSize,
+                imageSize,
               ),
             ),
             Container(width: 1.d, color: theme.surface),
             Expanded(
-              child: SupabaseImage(
-                imageReference: imageReferences[1],
-                bucket: AppConstants.communityStorageBucket,
-                fit: BoxFit.cover,
-                width: halfSize,
-                height: imageSize,
-                placeholder: Container(
-                  width: halfSize,
-                  height: imageSize,
-                  color: theme.dividerColor,
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      color: theme.primary,
-                    ),
-                  ),
-                ),
-                errorWidget: Container(
-                  width: halfSize,
-                  height: imageSize,
-                  color: theme.dividerColor,
-                  child: Center(
-                    child: Icon(Icons.broken_image, color: theme.subText),
-                  ),
-                ),
+              child: _buildTappableImage(
+                context,
+                theme,
+                imageReferences[1],
+                1,
+                halfSize,
+                imageSize,
               ),
             ),
           ],
@@ -605,58 +556,24 @@ class _PostCardState extends State<PostCard>
               child: Column(
                 children: [
                   Expanded(
-                    child: SupabaseImage(
-                      imageReference: imageReferences[0],
-                      bucket: AppConstants.communityStorageBucket,
-                      fit: BoxFit.cover,
-                      width: halfSize,
-                      height: halfSize,
-                      placeholder: Container(
-                        width: halfSize,
-                        height: halfSize,
-                        color: theme.dividerColor,
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            color: theme.primary,
-                          ),
-                        ),
-                      ),
-                      errorWidget: Container(
-                        width: halfSize,
-                        height: halfSize,
-                        color: theme.dividerColor,
-                        child: Center(
-                          child: Icon(Icons.broken_image, color: theme.subText),
-                        ),
-                      ),
+                    child: _buildTappableImage(
+                      context,
+                      theme,
+                      imageReferences[0],
+                      0,
+                      halfSize,
+                      halfSize,
                     ),
                   ),
                   Container(height: 1.d, color: theme.surface),
                   Expanded(
-                    child: SupabaseImage(
-                      imageReference: imageReferences[1],
-                      bucket: AppConstants.communityStorageBucket,
-                      fit: BoxFit.cover,
-                      width: halfSize,
-                      height: halfSize,
-                      placeholder: Container(
-                        width: halfSize,
-                        height: halfSize,
-                        color: theme.dividerColor,
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            color: theme.primary,
-                          ),
-                        ),
-                      ),
-                      errorWidget: Container(
-                        width: halfSize,
-                        height: halfSize,
-                        color: theme.dividerColor,
-                        child: Center(
-                          child: Icon(Icons.broken_image, color: theme.subText),
-                        ),
-                      ),
+                    child: _buildTappableImage(
+                      context,
+                      theme,
+                      imageReferences[1],
+                      1,
+                      halfSize,
+                      halfSize,
                     ),
                   ),
                 ],
@@ -664,30 +581,13 @@ class _PostCardState extends State<PostCard>
             ),
             Container(width: 1.d, color: theme.surface),
             Expanded(
-              child: SupabaseImage(
-                imageReference: imageReferences[2],
-                bucket: AppConstants.communityStorageBucket,
-                fit: BoxFit.cover,
-                width: halfSize,
-                height: imageSize,
-                placeholder: Container(
-                  width: halfSize,
-                  height: imageSize,
-                  color: theme.dividerColor,
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      color: theme.primary,
-                    ),
-                  ),
-                ),
-                errorWidget: Container(
-                  width: halfSize,
-                  height: imageSize,
-                  color: theme.dividerColor,
-                  child: Center(
-                    child: Icon(Icons.broken_image, color: theme.subText),
-                  ),
-                ),
+              child: _buildTappableImage(
+                context,
+                theme,
+                imageReferences[2],
+                2,
+                halfSize,
+                imageSize,
               ),
             ),
           ],
@@ -706,58 +606,24 @@ class _PostCardState extends State<PostCard>
               child: Row(
                 children: [
                   Expanded(
-                    child: SupabaseImage(
-                      imageReference: imageReferences[0],
-                      bucket: AppConstants.communityStorageBucket,
-                      fit: BoxFit.cover,
-                      width: halfSize,
-                      height: halfSize,
-                      placeholder: Container(
-                        width: halfSize,
-                        height: halfSize,
-                        color: theme.dividerColor,
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            color: theme.primary,
-                          ),
-                        ),
-                      ),
-                      errorWidget: Container(
-                        width: halfSize,
-                        height: halfSize,
-                        color: theme.dividerColor,
-                        child: Center(
-                          child: Icon(Icons.broken_image, color: theme.subText),
-                        ),
-                      ),
+                    child: _buildTappableImage(
+                      context,
+                      theme,
+                      imageReferences[0],
+                      0,
+                      halfSize,
+                      halfSize,
                     ),
                   ),
                   Container(width: 1.d, color: theme.surface),
                   Expanded(
-                    child: SupabaseImage(
-                      imageReference: imageReferences[1],
-                      bucket: AppConstants.communityStorageBucket,
-                      fit: BoxFit.cover,
-                      width: halfSize,
-                      height: halfSize,
-                      placeholder: Container(
-                        width: halfSize,
-                        height: halfSize,
-                        color: theme.dividerColor,
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            color: theme.primary,
-                          ),
-                        ),
-                      ),
-                      errorWidget: Container(
-                        width: halfSize,
-                        height: halfSize,
-                        color: theme.dividerColor,
-                        child: Center(
-                          child: Icon(Icons.broken_image, color: theme.subText),
-                        ),
-                      ),
+                    child: _buildTappableImage(
+                      context,
+                      theme,
+                      imageReferences[1],
+                      1,
+                      halfSize,
+                      halfSize,
                     ),
                   ),
                 ],
@@ -768,58 +634,24 @@ class _PostCardState extends State<PostCard>
               child: Row(
                 children: [
                   Expanded(
-                    child: SupabaseImage(
-                      imageReference: imageReferences[2],
-                      bucket: AppConstants.communityStorageBucket,
-                      fit: BoxFit.cover,
-                      width: halfSize,
-                      height: halfSize,
-                      placeholder: Container(
-                        width: halfSize,
-                        height: halfSize,
-                        color: theme.dividerColor,
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            color: theme.primary,
-                          ),
-                        ),
-                      ),
-                      errorWidget: Container(
-                        width: halfSize,
-                        height: halfSize,
-                        color: theme.dividerColor,
-                        child: Center(
-                          child: Icon(Icons.broken_image, color: theme.subText),
-                        ),
-                      ),
+                    child: _buildTappableImage(
+                      context,
+                      theme,
+                      imageReferences[2],
+                      2,
+                      halfSize,
+                      halfSize,
                     ),
                   ),
                   Container(width: 1.d, color: theme.surface),
                   Expanded(
-                    child: SupabaseImage(
-                      imageReference: imageReferences[3],
-                      bucket: AppConstants.communityStorageBucket,
-                      fit: BoxFit.cover,
-                      width: halfSize,
-                      height: halfSize,
-                      placeholder: Container(
-                        width: halfSize,
-                        height: halfSize,
-                        color: theme.dividerColor,
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            color: theme.primary,
-                          ),
-                        ),
-                      ),
-                      errorWidget: Container(
-                        width: halfSize,
-                        height: halfSize,
-                        color: theme.dividerColor,
-                        child: Center(
-                          child: Icon(Icons.broken_image, color: theme.subText),
-                        ),
-                      ),
+                    child: _buildTappableImage(
+                      context,
+                      theme,
+                      imageReferences[3],
+                      3,
+                      halfSize,
+                      halfSize,
                     ),
                   ),
                 ],
@@ -831,5 +663,48 @@ class _PostCardState extends State<PostCard>
     }
 
     return const SizedBox.shrink();
+  }
+
+  Widget _buildTappableImage(
+    BuildContext context,
+    BaseTheme theme,
+    String imageReference,
+    int index,
+    double width,
+    double height,
+  ) {
+    return GestureDetector(
+      onTap: () {
+        AppRouter.push(
+          context,
+          ImageViewerScreen(imageReference: imageReference),
+        );
+      },
+      child: SupabaseImage(
+        imageReference: imageReference,
+        bucket: AppConstants.communityStorageBucket,
+        fit: BoxFit.cover,
+        width: width,
+        height: height,
+        placeholder: Container(
+          width: width,
+          height: height,
+          color: theme.dividerColor,
+          child: Center(
+            child: CircularProgressIndicator(
+              color: theme.primary,
+            ),
+          ),
+        ),
+        errorWidget: Container(
+          width: width,
+          height: height,
+          color: theme.dividerColor,
+          child: Center(
+            child: Icon(Icons.broken_image, color: theme.subText),
+          ),
+        ),
+      ),
+    );
   }
 }

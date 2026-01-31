@@ -12,8 +12,8 @@ class CustomRefreshIndicator extends StatelessWidget {
       onRefresh: onRefresh,
       child: Stack(
         children: [
+          ListView(physics: const AlwaysScrollableScrollPhysics()),
           child,
-          ListView(physics: const AlwaysScrollableScrollPhysics())
         ],
       ),
     );

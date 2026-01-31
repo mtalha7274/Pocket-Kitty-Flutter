@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
-import 'package:image_gallery_saver/image_gallery_saver.dart';
+import 'package:image_gallery_saver_plus/image_gallery_saver_plus.dart';
 import 'package:provider/provider.dart';
 import '../../config/router/app_router.dart';
 import '../../config/theme/base.dart';
@@ -104,13 +104,13 @@ class ImageViewerScreen extends StatelessWidget {
       if (cachedFile != null && cachedFile.file.existsSync()) {
         final imageBytes = await cachedFile.file.readAsBytes();
         final fileName = imageReference.split('/').last;
-        final result = await ImageGallerySaver.saveImage(
+        final result = await ImageGallerySaverPlus.saveImage(
           imageBytes,
           quality: 100,
           name: fileName,
         );
 
-        if (result['isSuccess'] == true && context.mounted) {
+        if (result != null && result['isSuccess'] == true && context.mounted) {
           showToast(ViewConstants.imageSaved);
         } else if (context.mounted) {
           showToast(ViewConstants.errorSavingImage);

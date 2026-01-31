@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/custom_refresh_indicator.dart';
 import 'create_post_screen.dart';
 import 'package:pet_assistant/config/theme/fonts.dart';
 import 'package:pet_assistant/core/utils/responsive.dart';
@@ -124,15 +125,21 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     }
   }
 
+  Future<void> _onRefresh(CommunityFeedViewModel viewModel) async {
+    final topic = _getTopicFromFilter(_selectedFilterIndex);
+    await viewModel.loadPosts(topic: topic, refresh: false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
     return Scaffold(
-      body: SafeArea(
-        child: CustomScrollView(
-          controller: _scrollController,
-          slivers: [
-            SliverToBoxAdapter(
+      body: Column(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Container(
+              color: theme.surface,
               child: CommunityFilterChips(
                 items: _filters,
                 selectedIndex: _selectedFilterIndex,
@@ -147,20 +154,21 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 height: 56.h,
               ),
             ),
-            Consumer<CommunityFeedViewModel>(
+          ),
+          Expanded(
+            child: Consumer<CommunityFeedViewModel>(
               builder: (context, viewModel, child) {
                 if (viewModel.isLoading && viewModel.posts.isEmpty) {
-                  return SliverFillRemaining(
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        color: theme.primary,
-                      ),
+                  return Center(
+                    child: CircularProgressIndicator(
+                      color: theme.primary,
                     ),
                   );
                 }
 
                 if (viewModel.posts.isEmpty && !viewModel.isLoading) {
-                  return SliverFillRemaining(
+                  return CustomRefreshIndicator(
+                    onRefresh: () => _onRefresh(viewModel),
                     child: Center(
                       child: TranslatedText(
                         ViewConstants.noPosts,
@@ -175,8 +183,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 return _buildFeed(theme, viewModel);
               },
             ),
-          ],
-        ),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
@@ -197,34 +205,40 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   Widget _buildFeed(BaseTheme theme, CommunityFeedViewModel viewModel) {
     final posts = viewModel.posts;
 
-    return SliverList.separated(
-      itemCount: posts.length + (viewModel.isLoadingMore ? 1 : 0),
-      itemBuilder: (context, index) {
-        if (index >= posts.length) {
-          return Container(
-            height: 56.h,
-            alignment: Alignment.center,
-            child: CircularProgressIndicator(
-              color: theme.primary,
-            ),
+    return CustomRefreshIndicator(
+      onRefresh: () => _onRefresh(viewModel),
+      child: ListView.separated(
+        controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
+        itemCount: posts.length + (viewModel.isLoadingMore ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index >= posts.length) {
+            return Container(
+              height: 56.h,
+              alignment: Alignment.center,
+              child: CircularProgressIndicator(
+                color: theme.primary,
+              ),
+            );
+          }
+
+          final post = posts[index];
+          final authorName = post.authorName ?? ViewConstants.unknown.tr();
+          final authorPhotoUrl = post.authorPhotoUrl;
+
+          return _buildPostCard(
+              context, theme, post, authorName, authorPhotoUrl, viewModel);
+        },
+        separatorBuilder: (context, index) {
+          if (index >= posts.length) return SizedBox.shrink();
+          return Divider(
+            height: 1,
+            thickness: 1,
+            color: theme.dividerColor,
           );
-        }
-
-        final post = posts[index];
-        final authorName = post.authorName ?? ViewConstants.unknown.tr();
-        final authorPhotoUrl = post.authorPhotoUrl;
-
-        return _buildPostCard(
-            context, theme, post, authorName, authorPhotoUrl, viewModel);
-      },
-      separatorBuilder: (context, index) {
-        if (index >= posts.length) return SizedBox.shrink();
-        return Divider(
-          height: 1,
-          thickness: 1,
-          color: theme.dividerColor,
-        );
-      },
+        },
+      ),
     );
   }
 

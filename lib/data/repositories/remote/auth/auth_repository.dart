@@ -1,5 +1,6 @@
 import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/constants/view_constants.dart';
 import '../../../../core/resources/data_state.dart';
 import '../../../../core/resources/error_handler.dart';
 import '../../../../core/services/supabase_auth_service.dart';
@@ -24,7 +25,7 @@ class AuthRepository {
             .eq('auth_id', authId)
             .maybeSingle();
         if (response == null) {
-          throw 'User not found';
+          throw ViewConstants.userNotFound;
         }
         return AppUser.fromJson(response);
       },

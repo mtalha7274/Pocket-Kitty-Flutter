@@ -13,8 +13,6 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config/config.dart';
-import 'config/router/app_router.dart';
-import 'config/router/app_routes.dart';
 import 'config/languages/language_config.dart';
 import 'core/constants/app_assets.dart';
 import 'core/constants/app_constants.dart';
@@ -24,12 +22,9 @@ import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/providers/language_provider.dart';
 import 'viewmodels/providers/info_provider.dart';
 import 'viewmodels/providers/theme_provider.dart';
-import 'views/splash.dart';
-import 'views/home.dart';
-import 'views/tasks_screen.dart';
-import 'views/search.dart';
-import 'views/settings.dart';
 import 'core/utils/helpers.dart';
+import 'views/auth/auth_screen.dart';
+import 'views/home.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 late List<CameraDescription> cameras;
@@ -143,6 +138,7 @@ class _BaseAppState extends State<BaseApp> {
   @override
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
+    final authViewModel = context.watch<AuthViewModel>();
     return MaterialApp(
       navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: Config.debug,
@@ -151,15 +147,7 @@ class _BaseAppState extends State<BaseApp> {
       locale: context.locale,
       color: themeProvider.baseTheme.primary,
       theme: themeProvider.baseTheme.themeData,
-      initialRoute: AppRoutes.splash.path,
-      onGenerateRoute: AppRouter.generateRoute,
-      routes: {
-        AppRoutes.splash.path: (context) => const Splash(),
-        AppRoutes.home.path: (context) => const Home(),
-        AppRoutes.tasksScreen.path: (context) => const TasksScreen(),
-        AppRoutes.search.path: (context) => const Search(),
-        AppRoutes.settings.path: (context) => const Settings(),
-      },
+      home: authViewModel.user == null ? const AuthScreen() : const Home(),
     );
   }
 }

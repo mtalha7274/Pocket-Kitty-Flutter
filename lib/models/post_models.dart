@@ -66,13 +66,18 @@ enum PostStatus {
 class Post {
   final int? id;
   final int authorId;
+  final String? authorName;
+  final String? authorPhotoUrl;
   final String content;
   final List<String>? mediaUrls;
   final PostTopic topic;
-  final PostStatus status;
+  final PostStatus? status;
   final String? moderationNote;
   final DateTime? createdAt;
   final DateTime updatedAt;
+  final int likesCount;
+  final int commentsCount;
+  final bool isLikedByMe;
 
   Post({
     this.id,
@@ -84,6 +89,11 @@ class Post {
     this.moderationNote,
     this.createdAt,
     required this.updatedAt,
+    this.likesCount = 0,
+    this.commentsCount = 0,
+    this.authorName,
+    this.authorPhotoUrl,
+    this.isLikedByMe = false,
   });
 
   Map<String, dynamic> toJson() {
@@ -92,7 +102,7 @@ class Post {
       'content': content,
       if (mediaUrls != null) 'media_urls': mediaUrls,
       'topic': topic.value,
-      'status': status.value,
+      if (status != null) 'status': status!.value,
       if (moderationNote != null) 'moderation_note': moderationNote,
       'updated_at': updatedAt.toUtc().toIso8601String(),
     };
@@ -102,23 +112,32 @@ class Post {
     return Post(
       id: json['id'] as int?,
       authorId: json['author_id'] as int,
+      authorName: json['author_name'] as String?,
+      authorPhotoUrl: json['author_avatar'] as String?,
       content: json['content'] as String,
       mediaUrls: json['media_urls'] != null
           ? List<String>.from(json['media_urls'] as List)
           : null,
       topic: PostTopic.fromString(json['topic'] as String? ?? 'FUNNY_MOMENT'),
-      status: PostStatus.fromString(json['status'] as String? ?? 'PENDING_AI'),
+      status: json['status'] != null
+          ? PostStatus.fromString(json['status'] as String)
+          : null,
       moderationNote: json['moderation_note'] as String?,
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'] as String).toLocal()
           : null,
       updatedAt: DateTime.parse(json['updated_at'] as String).toLocal(),
+      likesCount: json['likes_count'] as int? ?? 0,
+      commentsCount: json['comments_count'] as int? ?? 0,
+      isLikedByMe: json['is_liked_by_me'] as bool? ?? false,
     );
   }
 
   Post copyWith({
     int? id,
     int? authorId,
+    String? authorName,
+    String? authorPhotoUrl,
     String? content,
     List<String>? mediaUrls,
     PostTopic? topic,
@@ -126,10 +145,15 @@ class Post {
     String? moderationNote,
     DateTime? createdAt,
     DateTime? updatedAt,
+    int? likesCount,
+    int? commentsCount,
+    bool? isLikedByMe,
   }) {
     return Post(
       id: id ?? this.id,
       authorId: authorId ?? this.authorId,
+      authorName: authorName ?? this.authorName,
+      authorPhotoUrl: authorPhotoUrl ?? this.authorPhotoUrl,
       content: content ?? this.content,
       mediaUrls: mediaUrls ?? this.mediaUrls,
       topic: topic ?? this.topic,
@@ -137,6 +161,9 @@ class Post {
       moderationNote: moderationNote ?? this.moderationNote,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      likesCount: likesCount ?? this.likesCount,
+      commentsCount: commentsCount ?? this.commentsCount,
+      isLikedByMe: isLikedByMe ?? this.isLikedByMe,
     );
   }
 }

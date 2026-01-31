@@ -13,8 +13,8 @@ import 'package:pet_assistant/widgets/custom_app_bar.dart';
 import 'package:pet_assistant/widgets/custom_button.dart';
 import 'package:provider/provider.dart';
 
-import '../../config/router/app_routes.dart';
 import '../../config/router/app_router.dart';
+import '../../views/camera.dart';
 import '../../config/theme/base.dart';
 import '../../core/resources/data_state.dart';
 import '../../injection_container.dart';
@@ -346,14 +346,13 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   }
 
   void _openCamera() async {
-    await AppRouter.pushNamed(
+    await AppRouter.push(
       context,
-      AppRoutes.camera.path,
-      arguments: {
-        'onImageCaptured': (XFile image) async {
+      CameraView(
+        onImageCaptured: (XFile image) async {
           await _handleImageSelected(image);
         },
-      },
+      ),
     );
   }
 

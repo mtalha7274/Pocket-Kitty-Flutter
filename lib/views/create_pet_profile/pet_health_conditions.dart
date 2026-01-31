@@ -5,6 +5,7 @@ import 'package:pet_assistant/config/theme/fonts.dart';
 import 'package:pet_assistant/widgets/custom_button.dart';
 import 'package:pet_assistant/widgets/create_pet_profile_widgets/progress_bar.dart';
 import 'package:provider/provider.dart';
+import '../../config/router/app_router.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
 import '../../core/constants/app_constants.dart';
@@ -15,7 +16,7 @@ import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_field.dart';
 import '../../widgets/translated_text.dart';
-import '../../config/router/app_routes.dart';
+import 'pet_profile_created.dart';
 
 class CreatePetProfileHealthConditions extends StatefulWidget {
   const CreatePetProfileHealthConditions({super.key});
@@ -109,8 +110,7 @@ class _CreatePetProfileHealthConditionsState
               child: CustomButton(
                 text: ViewConstants.completeProfile,
                 onPressed: () {
-                  Navigator.pushNamed(
-                      context, AppRoutes.createPetProfileStep7.path);
+                  AppRouter.push(context, const PetProfileCreated());
                 },
               ),
             ),

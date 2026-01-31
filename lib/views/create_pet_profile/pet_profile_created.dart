@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:pet_assistant/config/theme/fonts.dart';
-import 'package:pet_assistant/config/router/app_routes.dart';
+import '../../views/home.dart';
 import 'package:provider/provider.dart';
 import '../../config/router/app_router.dart';
 import 'package:pet_assistant/widgets/custom_button.dart';
@@ -71,9 +71,9 @@ class _PetProfileCreatedState extends State<PetProfileCreated> {
                   CustomButton(
                     text: ViewConstants.continueToDashboard,
                     onPressed: () {
-                      AppRouter.pushNamedAndRemoveUntil(
+                      AppRouter.pushAndRemoveUntil(
                         context,
-                        AppRoutes.home.path,
+                        const Home(),
                         predicate: (route) => false,
                       );
                     },

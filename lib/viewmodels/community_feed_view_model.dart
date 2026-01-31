@@ -2,27 +2,33 @@ import 'package:flutter/foundation.dart';
 import '../../core/resources/data_state.dart';
 import '../../data/repositories/remote/posts/post_repository.dart';
 import '../../models/post_models.dart';
+import 'auth_view_model.dart';
 
 class CommunityFeedViewModel extends ChangeNotifier {
   final PostRepository _postRepository;
+  final AuthViewModel _authViewModel;
 
   List<Post> _posts = [];
-  final Map<int, Map<String, dynamic>> _authors = {};
+  final Set<int> _likedPosts = {};
   bool _isLoading = false;
   bool _isLoadingMore = false;
   bool _hasMore = true;
   String? _errorMessage;
   PostTopic? _selectedTopic;
 
-  CommunityFeedViewModel(this._postRepository);
+  CommunityFeedViewModel(this._postRepository, this._authViewModel);
 
   List<Post> get posts => _posts;
-  Map<int, Map<String, dynamic>> get authors => _authors;
+  Set<int> get likedPosts => _likedPosts;
   bool get isLoading => _isLoading;
   bool get isLoadingMore => _isLoadingMore;
   bool get hasMore => _hasMore;
   String? get errorMessage => _errorMessage;
   PostTopic? get selectedTopic => _selectedTopic;
+
+  bool isPostLiked(int? postId) {
+    return postId != null && _likedPosts.contains(postId);
+  }
 
   static const int _initialLimit = 20;
   static const int _loadMoreLimit = 10;
@@ -31,7 +37,6 @@ class CommunityFeedViewModel extends ChangeNotifier {
   Future<void> loadPosts({PostTopic? topic, bool refresh = false}) async {
     if (refresh) {
       _posts.clear();
-      _authors.clear();
       _hasMore = true;
     }
 
@@ -55,18 +60,21 @@ class CommunityFeedViewModel extends ChangeNotifier {
       final newPosts = result.data ?? [];
       if (refresh) {
         _posts = newPosts;
+        _likedPosts.clear();
+        _likedPosts.addAll(
+          newPosts
+              .where((post) => post.isLikedByMe && post.id != null)
+              .map((post) => post.id!),
+        );
       } else {
         _posts.addAll(newPosts);
+        _likedPosts.addAll(
+          newPosts
+              .where((post) => post.isLikedByMe && post.id != null)
+              .map((post) => post.id!),
+        );
       }
       _hasMore = newPosts.length == limit;
-
-      final authorIds = newPosts.map((post) => post.authorId).toSet().toList();
-      if (authorIds.isNotEmpty) {
-        final authorsResult = await _postRepository.getAuthorsByIds(authorIds);
-        if (authorsResult is DataSuccess) {
-          _authors.addAll(authorsResult.data ?? {});
-        }
-      }
     } else if (result is DataFailed) {
       _errorMessage = result.error;
     }
@@ -90,17 +98,12 @@ class CommunityFeedViewModel extends ChangeNotifier {
       if (result is DataSuccess) {
         final newPosts = result.data ?? [];
         _posts.addAll(newPosts);
+        _likedPosts.addAll(
+          newPosts
+              .where((post) => post.isLikedByMe && post.id != null)
+              .map((post) => post.id!),
+        );
         _hasMore = newPosts.length == _loadMoreLimit;
-
-        final authorIds =
-            newPosts.map((post) => post.authorId).toSet().toList();
-        if (authorIds.isNotEmpty) {
-          final authorsResult =
-              await _postRepository.getAuthorsByIds(authorIds);
-          if (authorsResult is DataSuccess) {
-            _authors.addAll(authorsResult.data ?? {});
-          }
-        }
       }
 
       _isLoadingMore = false;
@@ -108,9 +111,8 @@ class CommunityFeedViewModel extends ChangeNotifier {
     }
   }
 
-  void addPostAtTop(Post post, Map<String, dynamic> author) {
+  void addPostAtTop(Post post) {
     _posts.insert(0, post);
-    _authors[post.authorId] = author;
     notifyListeners();
   }
 
@@ -124,5 +126,53 @@ class CommunityFeedViewModel extends ChangeNotifier {
     }
 
     return false;
+  }
+
+  Future<void> toggleLike(int postId) async {
+    final appUser = _authViewModel.appUser;
+    if (appUser?.id == null) return;
+
+    final postIndex = _posts.indexWhere((post) => post.id == postId);
+    if (postIndex == -1) return;
+
+    final post = _posts[postIndex];
+    final isLiked = post.isLikedByMe;
+    final oldLikesCount = post.likesCount;
+
+    if (isLiked) {
+      _likedPosts.remove(postId);
+      _posts[postIndex] = post.copyWith(
+        likesCount: (oldLikesCount - 1).clamp(0, double.infinity).toInt(),
+        isLikedByMe: false,
+      );
+    } else {
+      _likedPosts.add(postId);
+      _posts[postIndex] = post.copyWith(
+        likesCount: oldLikesCount + 1,
+        isLikedByMe: true,
+      );
+    }
+    notifyListeners();
+
+    final result = isLiked
+        ? await _postRepository.unlikePost(postId, appUser!.id!)
+        : await _postRepository.likePost(postId, appUser!.id!);
+
+    if (result is DataFailed) {
+      if (isLiked) {
+        _likedPosts.add(postId);
+        _posts[postIndex] = post.copyWith(
+          likesCount: oldLikesCount,
+          isLikedByMe: true,
+        );
+      } else {
+        _likedPosts.remove(postId);
+        _posts[postIndex] = post.copyWith(
+          likesCount: oldLikesCount,
+          isLikedByMe: false,
+        );
+      }
+      notifyListeners();
+    }
   }
 }

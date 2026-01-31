@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:keyboard_actions/keyboard_actions.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
-import 'package:pet_assistant/config/router/app_routes.dart';
+import 'pet_age.dart';
 import 'package:pet_assistant/config/theme/fonts.dart';
 import 'package:pet_assistant/widgets/custom_button.dart';
 import 'package:pet_assistant/widgets/create_pet_profile_widgets/progress_bar.dart';
@@ -111,8 +111,7 @@ class _CreatePetProfileBreedState extends State<CreatePetProfileBreed> {
                 text: ViewConstants.next,
                 onPressed: _breedController.text.isNotEmpty
                     ? () {
-                        AppRouter.pushNamed(
-                            context, AppRoutes.createPetProfileStep4.path);
+                        AppRouter.push(context, const CreatePetProfileAge());
                       }
                     : null,
               ),

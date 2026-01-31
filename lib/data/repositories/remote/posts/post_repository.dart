@@ -1,13 +1,21 @@
+import 'package:pet_assistant/main.dart';
+import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/resources/data_state.dart';
 import '../../../../core/resources/error_handler.dart';
 import '../../../../models/post_models.dart';
+import '../../../../viewmodels/auth_view_model.dart';
 
 class PostRepository {
   final SupabaseClient _supabase;
 
   PostRepository(this._supabase);
+
+  int? get userId {
+    final appUser = navigatorKey.currentContext?.read<AuthViewModel>().appUser;
+    return appUser?.id;
+  }
 
   Future<DataState<List<Post>>> getPosts({
     required int limit,
@@ -16,10 +24,7 @@ class PostRepository {
   }) async {
     return await ErrorHandler.onNetworkRequest<List<Post>>(
       fetch: () async {
-        var query = _supabase
-            .from(AppConstants.postsTable)
-            .select()
-            .eq('status', PostStatus.approved.value);
+        var query = _supabase.from(AppConstants.postsFeedView).select();
 
         if (topic != null) {
           query = query.eq('topic', topic.value);
@@ -63,7 +68,8 @@ class PostRepository {
         final response = await _supabase
             .from(AppConstants.postsTable)
             .insert(postData)
-            .select()
+            .select(
+                "*, users!community_posts_author_id_fkey(name, photo_url), post_likes(count), post_comments(count)")
             .single();
 
         return Post.fromJson(response);
@@ -112,6 +118,29 @@ class PostRepository {
             .single();
 
         return PostComment.fromJson(response);
+      },
+    );
+  }
+
+  Future<DataState<void>> likePost(int postId, int userId) async {
+    return await ErrorHandler.onNetworkRequest<void>(
+      fetch: () async {
+        await _supabase.from(AppConstants.postLikesTable).insert({
+          'post_id': postId,
+          'user_id': userId,
+        });
+      },
+    );
+  }
+
+  Future<DataState<void>> unlikePost(int postId, int userId) async {
+    return await ErrorHandler.onNetworkRequest<void>(
+      fetch: () async {
+        await _supabase
+            .from(AppConstants.postLikesTable)
+            .delete()
+            .eq('post_id', postId)
+            .eq('user_id', userId);
       },
     );
   }

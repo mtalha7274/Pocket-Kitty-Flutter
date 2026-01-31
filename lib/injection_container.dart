@@ -85,7 +85,7 @@ Future<void> initializeDependencies() async {
       () => InfoProvider(sl<CountryRepo>(), sl<LocalStorageManager>()));
   sl.registerFactory<AuthViewModel>(() => AuthViewModel(sl<AuthRepository>()));
   sl.registerFactory<CommunityFeedViewModel>(
-      () => CommunityFeedViewModel(sl<PostRepository>()));
+      () => CommunityFeedViewModel(sl<PostRepository>(), sl<AuthViewModel>()));
   sl.registerLazySingleton<CreatePostViewModel>(
       () => CreatePostViewModel(sl<PostRepository>(), sl<AuthViewModel>()));
 }

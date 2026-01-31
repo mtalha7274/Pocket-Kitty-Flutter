@@ -147,4 +147,14 @@ class ViewConstants {
   static const String delete = "delete";
   static const String deletePost = "deletePost";
   static const String deletePostDescription = "deletePostDescription";
+  static const String unknownTime = "unknownTime";
+  static const String unknown = "unknown";
+
+  // Time Utils
+  static const String justNow = "justNow";
+  static const String minutesAgo = "minutesAgo";
+  static const String hoursAgo = "hoursAgo";
+  static const String daysAgo = "daysAgo";
+  static const String monthsAgo = "monthsAgo";
+  static const String yearsAgo = "yearsAgo";
 }

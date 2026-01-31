@@ -1,9 +1,9 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:pet_assistant/config/router/app_routes.dart';
+import 'create_post_screen.dart';
 import 'package:pet_assistant/config/theme/fonts.dart';
 import 'package:pet_assistant/core/utils/responsive.dart';
-import 'package:pet_assistant/widgets/pet_app_bar.dart';
 import 'package:provider/provider.dart';
 import '../../config/router/app_router.dart';
 import '../../config/theme/base.dart';
@@ -34,7 +34,7 @@ class CommunityFeedScreen extends StatefulWidget {
 class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   final ScrollController _scrollController = ScrollController();
   int _selectedFilterIndex = 0;
-  final Set<int> _likedPosts = {};
+  bool _hasLoadedInitialPosts = false;
   final List<String> _filters = [
     CommunityViewConstants.allPosts,
     CommunityViewConstants.funnyMoments,
@@ -46,17 +46,34 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final viewModel = context.read<CommunityFeedViewModel>();
-      viewModel.loadPosts(refresh: true);
-    });
+    final authViewModel = context.read<AuthViewModel>();
+    authViewModel.addListener(_onAuthStateChanged);
   }
 
   @override
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+    final authViewModel = context.read<AuthViewModel>();
+    authViewModel.removeListener(_onAuthStateChanged);
     super.dispose();
+  }
+
+  void _onAuthStateChanged() {
+    if (!_hasLoadedInitialPosts) {
+      _checkAndLoadPosts();
+    }
+  }
+
+  void _checkAndLoadPosts() {
+    final authViewModel = context.read<AuthViewModel>();
+    if (authViewModel.authLoadingState == AuthLoadingState.fetched &&
+        !_hasLoadedInitialPosts &&
+        mounted) {
+      _hasLoadedInitialPosts = true;
+      final viewModel = context.read<CommunityFeedViewModel>();
+      viewModel.loadPosts(refresh: true);
+    }
   }
 
   void _onScroll() {
@@ -115,11 +132,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         child: CustomScrollView(
           controller: _scrollController,
           slivers: [
-            PetAppBar(
-              title: "Buddy",
-              subtitle: "Golden Retriever, 2 Years",
-              avatarAssetPath: AppAssets.petAvatar,
-            ),
             SliverToBoxAdapter(
               child: CommunityFilterChips(
                 items: _filters,
@@ -168,7 +180,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          AppRouter.pushNamed(context, AppRoutes.createPost.path);
+          AppRouter.push(context, const CreatePostScreen());
         },
         shape: CircleBorder(),
         backgroundColor: theme.primary,
@@ -184,7 +196,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
 
   Widget _buildFeed(BaseTheme theme, CommunityFeedViewModel viewModel) {
     final posts = viewModel.posts;
-    final authors = viewModel.authors;
 
     return SliverList.separated(
       itemCount: posts.length + (viewModel.isLoadingMore ? 1 : 0),
@@ -200,11 +211,11 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         }
 
         final post = posts[index];
-        final author = authors[post.authorId];
-        final authorName = author?['name'] as String? ?? 'Unknown';
-        final authorPhotoUrl = author?['photo_url'] as String?;
+        final authorName = post.authorName ?? ViewConstants.unknown.tr();
+        final authorPhotoUrl = post.authorPhotoUrl;
 
-        return _buildPostCard(context, theme, post, authorName, authorPhotoUrl);
+        return _buildPostCard(
+            context, theme, post, authorName, authorPhotoUrl, viewModel);
       },
       separatorBuilder: (context, index) {
         if (index >= posts.length) return SizedBox.shrink();
@@ -223,6 +234,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     Post post,
     String authorName,
     String? authorPhotoUrl,
+    CommunityFeedViewModel viewModel,
   ) {
     final initials = authorName
         .split(' ')
@@ -232,7 +244,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
 
     final timeAgo = post.createdAt != null
         ? formatTimeAgo(post.createdAt!)
-        : 'Unknown time';
+        : ViewConstants.unknownTime.tr();
 
     final topicColor = _getTopicColor(post.topic);
     final topicKey = _getTopicTranslationKey(post.topic);
@@ -399,9 +411,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               children: [
                 Row(
                   children: [
-                    _buildLikeButton(theme, post.id),
-                    SizedBox(width: AppConstants.gap24Px.w),
-                    _buildCommentButton(theme, post.id),
+                    _buildLikeButton(theme, post, viewModel),
+                    _buildCommentButton(theme, post.id, post.commentsCount),
                   ],
                 ),
               ],
@@ -470,60 +481,60 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     );
   }
 
-  Widget _buildLikeButton(BaseTheme theme, int? postId) {
-    final isLiked = postId != null && _likedPosts.contains(postId);
+  Widget _buildLikeButton(
+      BaseTheme theme, Post post, CommunityFeedViewModel viewModel) {
+    final isLiked = post.isLikedByMe;
+    final likesCount = post.likesCount;
 
     return GestureDetector(
       onTap: () {
-        if (postId != null) {
-          setState(() {
-            if (isLiked) {
-              _likedPosts.remove(postId);
-            } else {
-              _likedPosts.add(postId);
-            }
-          });
+        if (post.id != null) {
+          viewModel.toggleLike(post.id!);
         }
       },
       behavior: HitTestBehavior.opaque,
-      child: Row(
-        children: [
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            transitionBuilder: (child, animation) {
-              return ScaleTransition(
-                scale: animation,
-                child: child,
-              );
-            },
-            child: ColorFiltered(
-              key: ValueKey<bool>(isLiked),
-              colorFilter: ColorFilter.mode(
-                isLiked ? theme.primary : theme.subText,
-                BlendMode.srcIn,
-              ),
-              child: Image.asset(
-                isLiked ? AppAssets.pawFilled : AppAssets.pawOutlined,
-                width: AppConstants.gap24Px.w,
-                height: AppConstants.gap24Px.h,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minWidth: 60.w),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              transitionBuilder: (child, animation) {
+                return ScaleTransition(
+                  scale: animation,
+                  child: child,
+                );
+              },
+              child: ColorFiltered(
+                key: ValueKey<bool>(isLiked),
+                colorFilter: ColorFilter.mode(
+                  isLiked ? theme.primary : theme.subText,
+                  BlendMode.srcIn,
+                ),
+                child: Image.asset(
+                  isLiked ? AppAssets.pawFilled : AppAssets.pawOutlined,
+                  width: AppConstants.gap24Px.w,
+                  height: AppConstants.gap24Px.h,
+                ),
               ),
             ),
-          ),
-          SizedBox(width: AppConstants.gap8Px.w),
-          Text(
-            "0",
-            style: theme.themeData.textTheme.titleSmall?.copyWith(
-              color: theme.subText,
-              fontWeight: FontWeight.bold,
-              fontSize: AppConstants.font12Px.f,
+            SizedBox(width: AppConstants.gap8Px.w),
+            Text(
+              likesCount.toString(),
+              style: TextStyle(
+                color: theme.subText,
+                fontWeight: FontWeight.bold,
+                fontSize: AppConstants.font12Px.f,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildCommentButton(BaseTheme theme, int? postId) {
+  Widget _buildCommentButton(BaseTheme theme, int? postId, int commentsCount) {
     return GestureDetector(
       onTap: () {
         if (postId != null) {
@@ -535,29 +546,33 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         }
       },
       behavior: HitTestBehavior.opaque,
-      child: Row(
-        children: [
-          ColorFiltered(
-            colorFilter: ColorFilter.mode(
-              theme.subText,
-              BlendMode.srcIn,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minWidth: 60.w),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ColorFiltered(
+              colorFilter: ColorFilter.mode(
+                theme.subText,
+                BlendMode.srcIn,
+              ),
+              child: Image.asset(
+                AppAssets.comment,
+                width: AppConstants.gap24Px.w,
+                height: AppConstants.gap24Px.h,
+              ),
             ),
-            child: Image.asset(
-              AppAssets.comment,
-              width: AppConstants.gap24Px.w,
-              height: AppConstants.gap24Px.h,
+            SizedBox(width: AppConstants.gap8Px.w),
+            Text(
+              commentsCount.toString(),
+              style: TextStyle(
+                color: theme.subText,
+                fontWeight: FontWeight.bold,
+                fontSize: AppConstants.font12Px.f,
+              ),
             ),
-          ),
-          SizedBox(width: AppConstants.gap8Px.w),
-          Text(
-            "0",
-            style: theme.themeData.textTheme.titleSmall?.copyWith(
-              color: theme.subText,
-              fontWeight: FontWeight.bold,
-              fontSize: AppConstants.font12Px.f,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

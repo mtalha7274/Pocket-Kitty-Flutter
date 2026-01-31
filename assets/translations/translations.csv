@@ -131,3 +131,11 @@ userNotFound,User not found
 delete,Delete
 deletePost,Delete Post
 deletePostDescription,Are you sure you want to delete this post? This action cannot be undone.
+unknownTime,Unknown time
+justNow,Just now
+minutesAgo,{}m ago
+hoursAgo,{}h ago
+daysAgo,{} days ago
+monthsAgo,{} months ago
+yearsAgo,{} years ago
+unknown,Unknown

@@ -368,9 +368,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
                             child: ColorFiltered(
                               key: ValueKey<bool>(isLiked),
                               colorFilter: ColorFilter.mode(
-                                isLiked
-                                    ? theme.primary
-                                    : theme.subText.withAlpha(150),
+                                isLiked ? theme.primary : theme.subText,
                                 BlendMode.srcIn,
                               ),
                               child: Image.asset(
@@ -388,7 +386,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
                             style: TextStyle(
                               fontSize: AppConstants.font12Px.f,
                               fontWeight: FontWeight.w500,
-                              color: theme.subText.withAlpha(150),
+                              color: theme.subText,
                             ),
                           ),
                         ],

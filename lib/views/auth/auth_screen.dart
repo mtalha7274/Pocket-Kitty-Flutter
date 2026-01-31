@@ -12,9 +12,11 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/config.dart';
+import '../../config/router/app_router.dart';
 import '../../core/utils/ui.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
+import '../home.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -25,6 +27,28 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   late final theme = context.read<ThemeProvider>().baseTheme;
+
+  @override
+  void initState() {
+    super.initState();
+    final authViewModel = context.read<AuthViewModel>();
+    authViewModel.addListener(_onAuthStateChanged);
+  }
+
+  @override
+  void dispose() {
+    final authViewModel = context.read<AuthViewModel>();
+    authViewModel.removeListener(_onAuthStateChanged);
+    super.dispose();
+  }
+
+  void _onAuthStateChanged() {
+    final authViewModel = context.read<AuthViewModel>();
+    if (authViewModel.user != null && mounted) {
+      AppRouter.pushAndRemoveUntil(context, const Home(),
+          predicate: (route) => false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -93,17 +117,18 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Widget _buildGoogleButton(AuthViewModel authViewModel) {
+    final isLoading = authViewModel.isLoading;
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => _onGoogleButtonTap(authViewModel),
+        onTap: isLoading ? null : () => _onGoogleButtonTap(authViewModel),
         borderRadius: BorderRadius.circular(12.0),
         child: Container(
           width: double.infinity,
           height: 56.h,
           padding: EdgeInsets.symmetric(horizontal: AppConstants.gap24Px.w),
           decoration: BoxDecoration(
-            color: theme.surface,
+            color: isLoading ? theme.surface.withAlpha(128) : theme.surface,
             borderRadius: BorderRadius.circular(12.0),
             border: Border.all(
               color: theme.inputBorder,
@@ -119,14 +144,27 @@ class _AuthScreenState extends State<AuthScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _buildGoogleIcon(),
-              Gap(AppConstants.gap12Px.w),
+              if (isLoading)
+                SizedBox(
+                  width: 20.w,
+                  height: 20.h,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor:
+                        AlwaysStoppedAnimation<Color>(theme.primaryText),
+                  ),
+                )
+              else
+                _buildGoogleIcon(),
+              if (!isLoading) Gap(AppConstants.gap12Px.w),
               TranslatedText(
                 ViewConstants.continueWithGoogle,
                 style: TextStyle(
                   fontSize: AppConstants.font16Px.f,
                   fontWeight: FontWeight.w600,
-                  color: theme.primaryText,
+                  color: isLoading
+                      ? theme.primaryText.withAlpha(128)
+                      : theme.primaryText,
                 ),
               ),
             ],

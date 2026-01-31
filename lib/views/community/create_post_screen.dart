@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -23,6 +24,7 @@ import '../../models/post_models.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/create_post_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
+import '../mixins/image_editor.dart';
 import '../mixins/image_picker.dart';
 
 class CreatePostScreen extends StatefulWidget {
@@ -33,10 +35,12 @@ class CreatePostScreen extends StatefulWidget {
 }
 
 class _CreatePostScreenState extends State<CreatePostScreen>
-    with ImagePickerMixin {
+    with ImagePickerMixin, ImageEditorMixin {
   late final CreatePostViewModel _viewModel;
   final TextEditingController _controller = TextEditingController();
   final List<XFile> _selectedImages = [];
+  final Map<int, bool> _compressingImages = {};
+  final Map<int, double> _compressionProgress = {};
   int _selectedChipIndex = 0;
 
   final List<String> _chips = [
@@ -111,9 +115,11 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                 onLeftTap: () => AppRouter.pop(context),
                 rightAction: Consumer<CreatePostViewModel>(
                   builder: (context, viewModel, child) {
+                    final isCompressing =
+                        _compressingImages.values.any((value) => value);
                     return CustomButton(
                       text: ViewConstants.postAction,
-                      onPressed: viewModel.isCreating
+                      onPressed: (viewModel.isCreating || isCompressing)
                           ? null
                           : () => _handlePost(context),
                       width: null,
@@ -337,10 +343,10 @@ class _CreatePostScreenState extends State<CreatePostScreen>
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppConstants.radius10Px),
         ),
-        child: Column(
+        child: Row(
           children: [
             Expanded(
-              child: Row(
+              child: Column(
                 children: [
                   Expanded(
                     child: ClipRRect(
@@ -351,11 +357,11 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                           context, theme, 0, halfSize, halfSize),
                     ),
                   ),
-                  Container(width: 1.d, color: theme.surface),
+                  Container(height: 1.d, color: theme.surface),
                   Expanded(
                     child: ClipRRect(
                       borderRadius: BorderRadius.only(
-                        topRight: Radius.circular(AppConstants.radius10Px),
+                        bottomLeft: Radius.circular(AppConstants.radius10Px),
                       ),
                       child: _buildImageItem(
                           context, theme, 1, halfSize, halfSize),
@@ -364,14 +370,14 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                 ],
               ),
             ),
-            Container(height: 1.d, color: theme.surface),
+            Container(width: 1.d, color: theme.surface),
             Expanded(
               child: ClipRRect(
                 borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(AppConstants.radius10Px),
+                  topRight: Radius.circular(AppConstants.radius10Px),
                   bottomRight: Radius.circular(AppConstants.radius10Px),
                 ),
-                child: _buildImageItem(context, theme, 2, imageSize, halfSize),
+                child: _buildImageItem(context, theme, 2, halfSize, imageSize),
               ),
             ),
           ],
@@ -450,6 +456,9 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   Widget _buildImageItem(BuildContext context, BaseTheme theme, int index,
       double width, double height) {
     final image = _selectedImages[index];
+    final isCompressing = _compressingImages[index] ?? false;
+    final progress = _compressionProgress[index] ?? 0.0;
+
     return Stack(
       children: [
         Image.file(
@@ -458,6 +467,24 @@ class _CreatePostScreenState extends State<CreatePostScreen>
           width: width,
           height: height,
         ),
+        if (isCompressing)
+          Container(
+            width: width,
+            height: height,
+            color: Colors.black.withAlpha(128),
+            child: Center(
+              child: SizedBox(
+                width: 60.d,
+                height: 60.d,
+                child: CircularProgressIndicator(
+                  value: progress,
+                  strokeWidth: 1,
+                  color: theme.white,
+                  backgroundColor: theme.white.withAlpha(51),
+                ),
+              ),
+            ),
+          ),
         Positioned(
           top: 8.h,
           right: 8.w,
@@ -585,14 +612,97 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   Future<void> _handleImageSelected(XFile image) async {
     if (_selectedImages.length >= 4) return;
 
-    setState(() {
-      _selectedImages.add(image);
+    final index = _selectedImages.length;
+
+    if (mounted) {
+      setState(() {
+        _selectedImages.add(image);
+        _compressingImages[index] = true;
+        _compressionProgress[index] = 0.0;
+      });
+    }
+
+    final stopwatch = Stopwatch()..start();
+    StreamSubscription? progressSubscription;
+    bool compressionCompleted = false;
+
+    progressSubscription = Stream.periodic(
+      const Duration(milliseconds: 50),
+      (i) {
+        final elapsed = stopwatch.elapsedMilliseconds;
+        final targetDuration = 2000;
+        if (elapsed < targetDuration) {
+          return elapsed / targetDuration;
+        }
+        return 1.0;
+      },
+    ).listen((progress) {
+      if (mounted && !compressionCompleted) {
+        setState(() {
+          _compressionProgress[index] = progress;
+        });
+      }
     });
+
+    try {
+      final originalFile = File(image.path);
+      final compressedFile = await compressImage(originalFile);
+      compressionCompleted = true;
+
+      await progressSubscription.cancel();
+      stopwatch.stop();
+
+      final elapsed = stopwatch.elapsedMilliseconds;
+      final remainingTime = 2000 - elapsed;
+
+      if (mounted) {
+        setState(() {
+          _compressionProgress[index] = 1.0;
+        });
+      }
+
+      if (remainingTime > 0) {
+        await Future.delayed(Duration(milliseconds: remainingTime + 200));
+      } else {
+        await Future.delayed(const Duration(milliseconds: 200));
+      }
+
+      if (mounted) {
+        _viewModel.storeCompressedImage(image.path, compressedFile.path);
+        setState(() {
+          _compressingImages[index] = false;
+          _compressionProgress[index] = 0.0;
+        });
+      }
+    } catch (e) {
+      compressionCompleted = true;
+      await progressSubscription.cancel();
+      stopwatch.stop();
+
+      if (mounted) {
+        setState(() {
+          _compressingImages[index] = false;
+          _compressionProgress[index] = 0.0;
+        });
+      }
+    }
   }
 
   void _removeImage(int index) {
+    final removedImage = _selectedImages[index];
+    _viewModel.removeCompressedImage(removedImage.path);
+
     setState(() {
       _selectedImages.removeAt(index);
+      _compressingImages.remove(index);
+      _compressionProgress.remove(index);
+
+      for (int i = index; i < _selectedImages.length; i++) {
+        if (_compressingImages.containsKey(i + 1)) {
+          _compressingImages[i] = _compressingImages.remove(i + 1)!;
+          _compressionProgress[i] = _compressionProgress.remove(i + 1)!;
+        }
+      }
     });
   }
 }

@@ -13,12 +13,15 @@ class CreatePostViewModel extends ChangeNotifier {
   bool _isCreating = false;
   double _progress = 0.0;
   String? _errorMessage;
+  final Map<String, String> _compressedImages = {};
 
   CreatePostViewModel(this._postRepository, this._authViewModel);
 
   bool get isCreating => _isCreating;
   double get progress => _progress;
   String? get errorMessage => _errorMessage;
+  Map<String, String> get compressedImages =>
+      Map.unmodifiable(_compressedImages);
 
   Future<DataState<Post>> createPost({
     required String content,
@@ -67,10 +70,21 @@ class CreatePostViewModel extends ChangeNotifier {
     return result;
   }
 
+  void storeCompressedImage(String originalPath, String compressedPath) {
+    _compressedImages[originalPath] = compressedPath;
+    notifyListeners();
+  }
+
+  void removeCompressedImage(String originalPath) {
+    _compressedImages.remove(originalPath);
+    notifyListeners();
+  }
+
   void reset() {
     _isCreating = false;
     _progress = 0.0;
     _errorMessage = null;
+    _compressedImages.clear();
     notifyListeners();
   }
 }

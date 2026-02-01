@@ -302,7 +302,7 @@ class _CommentsScreenState extends State<CommentsScreen>
       decoration: InputDecoration(
         hintText: ViewConstants.addCommentPlaceholder.tr(),
         hintStyle: TextStyle(
-          color: theme.subText.withAlpha(150),
+          color: theme.inputHint,
           fontSize: AppConstants.font14Px.f,
         ),
         border: InputBorder.none,

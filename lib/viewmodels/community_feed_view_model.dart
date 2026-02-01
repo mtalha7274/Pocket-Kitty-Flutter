@@ -30,9 +30,9 @@ class CommunityFeedViewModel extends ChangeNotifier {
     return postId != null && _likedPosts.contains(postId);
   }
 
-  static const int _initialLimit = 20;
-  static const int _loadMoreLimit = 10;
-  static const int _loadMoreThreshold = 10;
+  static const int _initialLimit = 50;
+  static const int _loadMoreLimit = 50;
+  static const int _loadMoreThreshold = 30;
 
   Future<void> loadPosts({PostTopic? topic, bool refresh = false}) async {
     if (refresh) {

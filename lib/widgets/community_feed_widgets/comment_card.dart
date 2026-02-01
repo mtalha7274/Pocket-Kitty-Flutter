@@ -8,10 +8,14 @@ import '../../core/constants/app_constants.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
+import '../../config/router/app_router.dart';
+import '../../config/theme/base.dart';
 import '../../core/utils/time_utils.dart';
 import '../../models/post_models.dart';
 import '../../viewmodels/providers/theme_provider.dart';
+import '../../widgets/supabase_image.dart';
 import '../../widgets/translated_text.dart';
+import '../../../views/community/image_viewer_screen.dart';
 
 class CommentCard extends StatelessWidget {
   final PostComment comment;
@@ -134,10 +138,19 @@ class CommentCard extends StatelessWidget {
                   ],
                 ),
                 SizedBox(height: AppConstants.gap4Px.h),
-                Text(
-                  comment.content,
-                  style: AppFonts.text,
-                ),
+                if (comment.content.isNotEmpty)
+                  Text(
+                    comment.content,
+                    style: AppFonts.text,
+                  ),
+                if (comment.content.isNotEmpty &&
+                    comment.mediaUrls != null &&
+                    comment.mediaUrls!.isNotEmpty)
+                  SizedBox(height: AppConstants.gap8Px.h),
+                if (comment.mediaUrls != null && comment.mediaUrls!.isNotEmpty)
+                  _buildCommentImage(context, theme, comment.mediaUrls!.first),
+                if (comment.mediaUrls != null && comment.mediaUrls!.isNotEmpty)
+                  SizedBox(height: AppConstants.gap8Px.h),
                 SizedBox(height: AppConstants.gap8Px.h),
                 Row(
                   children: [
@@ -205,5 +218,30 @@ class CommentCard extends StatelessWidget {
       ),
     );
   }
-}
 
+  Widget _buildCommentImage(
+      BuildContext context, BaseTheme theme, String imageReference) {
+    return GestureDetector(
+      onTap: () {
+        AppRouter.push(
+          context,
+          ImageViewerScreen(imageReference: imageReference),
+        );
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppConstants.radius10Px),
+          color: theme.dividerColor,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppConstants.radius10Px),
+          child: SupabaseImage(
+            imageReference: imageReference,
+            bucket: AppConstants.communityStorageBucket,
+            fit: BoxFit.contain,
+          ),
+        ),
+      ),
+    );
+  }
+}

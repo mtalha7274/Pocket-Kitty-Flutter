@@ -158,4 +158,49 @@ class CommentsViewModel extends ChangeNotifier {
     notifyListeners();
     return result;
   }
+
+  Future<void> toggleLike(int commentId) async {
+    final appUser = _authViewModel.appUser;
+    if (appUser?.id == null) return;
+
+    final commentIndex =
+        _comments.indexWhere((comment) => comment.id == commentId);
+    if (commentIndex == -1) return;
+
+    final comment = _comments[commentIndex];
+    final isLiked = comment.isLikedByMe;
+    final oldLikesCount = comment.likesCount;
+
+    if (isLiked) {
+      _comments[commentIndex] = comment.copyWith(
+        likesCount: (oldLikesCount - 1).clamp(0, double.infinity).toInt(),
+        isLikedByMe: false,
+      );
+    } else {
+      _comments[commentIndex] = comment.copyWith(
+        likesCount: oldLikesCount + 1,
+        isLikedByMe: true,
+      );
+    }
+    notifyListeners();
+
+    final result = isLiked
+        ? await _postRepository.unlikeComment(commentId, appUser!.id!)
+        : await _postRepository.likeComment(commentId, appUser!.id!);
+
+    if (result is DataFailed) {
+      if (isLiked) {
+        _comments[commentIndex] = comment.copyWith(
+          likesCount: oldLikesCount,
+          isLikedByMe: true,
+        );
+      } else {
+        _comments[commentIndex] = comment.copyWith(
+          likesCount: oldLikesCount,
+          isLikedByMe: false,
+        );
+      }
+      notifyListeners();
+    }
+  }
 }

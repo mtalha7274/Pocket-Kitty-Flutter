@@ -110,7 +110,7 @@ class PostRepository {
     return await ErrorHandler.onNetworkRequest<List<PostComment>>(
       fetch: () async {
         final response = await _supabase
-            .from(AppConstants.postCommentsTable)
+            .from(AppConstants.postCommentsView)
             .select()
             .eq('post_id', postId)
             .order('created_at', ascending: false)
@@ -157,6 +157,29 @@ class PostRepository {
             .from(AppConstants.postLikesTable)
             .delete()
             .eq('post_id', postId)
+            .eq('user_id', userId);
+      },
+    );
+  }
+
+  Future<DataState<void>> likeComment(int commentId, int userId) async {
+    return await ErrorHandler.onNetworkRequest<void>(
+      fetch: () async {
+        await _supabase.from(AppConstants.commentLikesTable).insert({
+          'comment_id': commentId,
+          'user_id': userId,
+        });
+      },
+    );
+  }
+
+  Future<DataState<void>> unlikeComment(int commentId, int userId) async {
+    return await ErrorHandler.onNetworkRequest<void>(
+      fetch: () async {
+        await _supabase
+            .from(AppConstants.commentLikesTable)
+            .delete()
+            .eq('comment_id', commentId)
             .eq('user_id', userId);
       },
     );

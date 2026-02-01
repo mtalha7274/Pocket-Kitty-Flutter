@@ -1,7 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
-import 'package:pet_assistant/core/constants/app_assets.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
@@ -9,20 +8,17 @@ import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/widgets/custom_app_bar.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
 import 'package:provider/provider.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 
-import '../../config/theme/fonts.dart';
 import '../../config/theme/base.dart';
 import '../../core/resources/data_state.dart';
-import '../../core/utils/time_utils.dart';
 import '../../data/repositories/remote/posts/post_repository.dart';
 import '../../injection_container.dart';
-import '../../models/post_models.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/comments_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_drag_handle.dart';
+import '../../widgets/community_feed_widgets/comment_card.dart';
 
 class CommentsScreen extends StatefulWidget {
   final int postId;
@@ -38,7 +34,6 @@ class CommentsScreen extends StatefulWidget {
 
 class _CommentsScreenState extends State<CommentsScreen> {
   late final CommentsViewModel _viewModel;
-  final Set<int> _likedComments = {};
   final TextEditingController _commentController = TextEditingController();
   ScrollController? _scrollController;
   bool _hasText = false;
@@ -207,198 +202,19 @@ class _CommentsScreenState extends State<CommentsScreen> {
 
         final comment = comments[index];
         final author = authors[comment.authorId];
-        final authorName = author?['name'] as String? ?? 'Unknown';
+        final authorName =
+            author?['name'] as String? ?? ViewConstants.unknown.tr();
         final authorPhotoUrl = author?['photo_url'] as String?;
 
-        return _buildCommentItem(
-          theme,
-          comment,
-          authorName,
-          authorPhotoUrl,
+        return CommentCard(
+          comment: comment,
+          authorName: authorName,
+          authorPhotoUrl: authorPhotoUrl,
+          onLikeTap: comment.id != null
+              ? () => _viewModel.toggleLike(comment.id!)
+              : null,
         );
       },
-    );
-  }
-
-  Widget _buildCommentItem(
-    BaseTheme theme,
-    PostComment comment,
-    String authorName,
-    String? authorPhotoUrl,
-  ) {
-    final initials = authorName
-        .split(' ')
-        .map((n) => n.isNotEmpty ? n[0].toUpperCase() : '')
-        .take(2)
-        .join();
-
-    final timeAgo = comment.createdAt != null
-        ? formatTimeAgo(comment.createdAt!)
-        : 'Unknown time';
-
-    final commentId = comment.id ?? 0;
-    final isLiked = _likedComments.contains(commentId);
-
-    return Padding(
-      padding: EdgeInsets.all(AppConstants.gap16Px.w),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (authorPhotoUrl != null)
-            ClipOval(
-              child: CachedNetworkImage(
-                imageUrl: authorPhotoUrl,
-                width: 36.w,
-                height: 36.h,
-                fit: BoxFit.cover,
-                placeholder: (context, url) => Container(
-                  width: 36.w,
-                  height: 36.h,
-                  color: theme.dividerColor,
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: theme.primary,
-                    ),
-                  ),
-                ),
-                errorWidget: (context, url, error) => Container(
-                  width: 36.w,
-                  height: 36.h,
-                  decoration: BoxDecoration(
-                    color: theme.dividerColor,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Text(
-                      initials,
-                      style: TextStyle(
-                        color: theme.primaryText,
-                        fontWeight: FontWeight.bold,
-                        fontSize: AppConstants.font12Px.f,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            )
-          else
-            Container(
-              width: 36.w,
-              height: 36.w,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: theme.dividerColor,
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                initials,
-                style: TextStyle(
-                  color: theme.primaryText,
-                  fontWeight: FontWeight.bold,
-                  fontSize: AppConstants.font12Px.f,
-                ),
-              ),
-            ),
-          SizedBox(width: AppConstants.gap12Px.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      authorName,
-                      style: TextStyle(
-                        fontSize: AppConstants.font14Px.f,
-                        fontWeight: FontWeight.bold,
-                        color: theme.primaryText,
-                      ),
-                    ),
-                    SizedBox(width: AppConstants.gap6Px.w),
-                    Text(
-                      "• $timeAgo",
-                      style: TextStyle(
-                        fontSize: AppConstants.font12Px.f,
-                        color: theme.subText,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: AppConstants.gap4Px.h),
-                Text(
-                  comment.content,
-                  style: AppFonts.text,
-                ),
-                SizedBox(height: AppConstants.gap8Px.h),
-                Row(
-                  children: [
-                    TranslatedText(
-                      ViewConstants.reply,
-                      style: TextStyle(
-                        fontSize: AppConstants.font12Px.f,
-                        fontWeight: FontWeight.w600,
-                        color: theme.subText,
-                      ),
-                    ),
-                    SizedBox(width: AppConstants.gap16Px.w),
-                    GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          if (isLiked) {
-                            _likedComments.remove(commentId);
-                          } else {
-                            _likedComments.add(commentId);
-                          }
-                        });
-                      },
-                      behavior: HitTestBehavior.opaque,
-                      child: Row(
-                        children: [
-                          AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 200),
-                            transitionBuilder: (child, animation) {
-                              return ScaleTransition(
-                                scale: animation,
-                                child: child,
-                              );
-                            },
-                            child: ColorFiltered(
-                              key: ValueKey<bool>(isLiked),
-                              colorFilter: ColorFilter.mode(
-                                isLiked ? theme.primary : theme.subText,
-                                BlendMode.srcIn,
-                              ),
-                              child: Image.asset(
-                                isLiked
-                                    ? AppAssets.pawFilled
-                                    : AppAssets.pawOutlined,
-                                width: AppConstants.font14Px.w,
-                                height: AppConstants.font14Px.h,
-                              ),
-                            ),
-                          ),
-                          SizedBox(width: AppConstants.gap6Px.w),
-                          Text(
-                            "0",
-                            style: TextStyle(
-                              fontSize: AppConstants.font12Px.f,
-                              fontWeight: FontWeight.w500,
-                              color: theme.subText,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 

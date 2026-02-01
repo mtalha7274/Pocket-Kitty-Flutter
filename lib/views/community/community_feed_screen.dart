@@ -237,10 +237,14 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         itemBuilder: (context, index) {
           if (index >= posts.length) {
             return Container(
-              height: 56.h,
+              height: 44.h,
               alignment: Alignment.center,
-              child: CircularProgressIndicator(
-                color: theme.primary,
+              child: SizedBox(
+                height: 24.d,
+                width: 24.d,
+                child: CircularProgressIndicator(
+                  color: theme.primary,
+                ),
               ),
             );
           }

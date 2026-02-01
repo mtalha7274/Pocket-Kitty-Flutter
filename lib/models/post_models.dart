@@ -287,21 +287,29 @@ class PostComment {
   final int? id;
   final int postId;
   final int authorId;
+  final String? authorName;
+  final String? authorPhotoUrl;
   final int? parentId;
   final String content;
   final List<String>? mediaUrls;
   final DateTime? createdAt;
   final DateTime updatedAt;
+  final int likesCount;
+  final bool isLikedByMe;
 
   PostComment({
     this.id,
     required this.postId,
     required this.authorId,
+    this.authorName,
+    this.authorPhotoUrl,
     this.parentId,
     required this.content,
     this.mediaUrls,
     this.createdAt,
     required this.updatedAt,
+    this.likesCount = 0,
+    this.isLikedByMe = false,
   });
 
   Map<String, dynamic> toJson() {
@@ -320,6 +328,8 @@ class PostComment {
       id: json['id'] as int?,
       postId: json['post_id'] as int,
       authorId: json['author_id'] as int,
+      authorName: json['author_name'] as String?,
+      authorPhotoUrl: json['author_photo_url'] as String?,
       parentId: json['parent_id'] as int?,
       content: json['content'] as String,
       mediaUrls: json['media_urls'] != null
@@ -329,6 +339,8 @@ class PostComment {
           ? DateTime.parse(json['created_at'] as String).toLocal()
           : null,
       updatedAt: DateTime.parse(json['updated_at'] as String).toLocal(),
+      likesCount: json['likes_count'] as int? ?? 0,
+      isLikedByMe: json['is_liked_by_me'] as bool? ?? false,
     );
   }
 
@@ -336,21 +348,29 @@ class PostComment {
     int? id,
     int? postId,
     int? authorId,
+    String? authorName,
+    String? authorPhotoUrl,
     int? parentId,
     String? content,
     List<String>? mediaUrls,
     DateTime? createdAt,
     DateTime? updatedAt,
+    int? likesCount,
+    bool? isLikedByMe,
   }) {
     return PostComment(
       id: id ?? this.id,
       postId: postId ?? this.postId,
       authorId: authorId ?? this.authorId,
+      authorName: authorName ?? this.authorName,
+      authorPhotoUrl: authorPhotoUrl ?? this.authorPhotoUrl,
       parentId: parentId ?? this.parentId,
       content: content ?? this.content,
       mediaUrls: mediaUrls ?? this.mediaUrls,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      likesCount: likesCount ?? this.likesCount,
+      isLikedByMe: isLikedByMe ?? this.isLikedByMe,
     );
   }
 }

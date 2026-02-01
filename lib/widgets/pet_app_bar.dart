@@ -16,6 +16,7 @@ class PetAppBar extends StatelessWidget {
   final bool pinned;
   final bool floating;
   final List<Widget>? actions;
+  final double? progress;
 
   const PetAppBar({
     super.key,
@@ -27,6 +28,7 @@ class PetAppBar extends StatelessWidget {
     this.pinned = false,
     this.floating = true,
     this.actions,
+    this.progress,
   }) : assert(
           avatarImage == null || avatarAssetPath == null,
           'Cannot provide both avatarImage and avatarAssetPath',
@@ -44,132 +46,145 @@ class PetAppBar extends StatelessWidget {
       titleSpacing: AppConstants.gap20Px.w,
       toolbarHeight: toolbarHeight ?? 80.h,
       flexibleSpace: Container(
-        decoration: BoxDecoration(color: theme.surface),
-        child: SafeArea(
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: AppConstants.gap20Px.w,
-              vertical: AppConstants.gap8Px.h,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Row(
+        decoration: BoxDecoration(
+            color: theme.surface,
+            border: Border(bottom: BorderSide(color: theme.dividerColor))),
+        child: Column(
+          children: [
+            SafeArea(
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: AppConstants.gap20Px.w,
+                  vertical: AppConstants.gap8Px.h,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Container(
-                            width: 4.w,
-                            height: 20.h,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(2.w),
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  theme.primary,
-                                  theme.primary.withAlpha(180),
-                                ],
-                              ),
-                            ),
-                          ),
-                          Gap(AppConstants.gap8Px.w),
-                          Flexible(
-                            child: Text(
-                              title,
-                              style: AppFonts.sectionTitle,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (subtitle != null) ...[
-                        Gap(AppConstants.gap6Px.h),
-                        Padding(
-                          padding: EdgeInsets.only(left: 12.w),
-                          child: Row(
+                          Row(
                             children: [
-                              Icon(
-                                Icons.pets,
-                                size: 14.f,
-                                color: theme.subText.withAlpha(180),
+                              Container(
+                                width: 4.w,
+                                height: 20.h,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(2.w),
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      theme.primary,
+                                      theme.primary.withAlpha(180),
+                                    ],
+                                  ),
+                                ),
                               ),
-                              Gap(AppConstants.gap4Px.w),
+                              Gap(AppConstants.gap8Px.w),
                               Flexible(
                                 child: Text(
-                                  subtitle!,
-                                  style: AppFonts.subtitle,
+                                  title,
+                                  style: AppFonts.sectionTitle,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (avatarImage != null || avatarAssetPath != null) ...[
-                  Gap(AppConstants.gap12Px.w),
-                  Container(
-                    width: 48.w,
-                    height: 48.w,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          theme.primary.withAlpha(25),
-                          theme.primary.withAlpha(10),
+                          if (subtitle != null) ...[
+                            Gap(AppConstants.gap6Px.h),
+                            Padding(
+                              padding: EdgeInsets.only(left: 12.w),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.pets,
+                                    size: 14.f,
+                                    color: theme.subText.withAlpha(180),
+                                  ),
+                                  Gap(AppConstants.gap4Px.w),
+                                  Flexible(
+                                    child: Text(
+                                      subtitle!,
+                                      style: AppFonts.subtitle,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ],
                       ),
-                      border: Border.all(
-                        color: theme.primary.withAlpha(51),
-                        width: 2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: theme.primary.withAlpha(25),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
                     ),
-                    child: Container(
-                      margin: EdgeInsets.all(3.w),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: theme.surface,
-                          width: 2,
+                    if (avatarImage != null || avatarAssetPath != null) ...[
+                      Gap(AppConstants.gap12Px.w),
+                      Container(
+                        width: 48.w,
+                        height: 48.w,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              theme.primary.withAlpha(25),
+                              theme.primary.withAlpha(10),
+                            ],
+                          ),
+                          border: Border.all(
+                            color: theme.primary.withAlpha(51),
+                            width: 2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: theme.primary.withAlpha(25),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                         ),
-                        image: avatarImage != null
-                            ? DecorationImage(
-                                image: avatarImage!,
-                                fit: BoxFit.cover,
-                              )
-                            : avatarAssetPath != null
+                        child: Container(
+                          margin: EdgeInsets.all(3.w),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: theme.surface,
+                              width: 2,
+                            ),
+                            image: avatarImage != null
                                 ? DecorationImage(
-                                    image: AssetImage(avatarAssetPath!),
+                                    image: avatarImage!,
                                     fit: BoxFit.cover,
                                   )
-                                : null,
+                                : avatarAssetPath != null
+                                    ? DecorationImage(
+                                        image: AssetImage(avatarAssetPath!),
+                                        fit: BoxFit.cover,
+                                      )
+                                    : null,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ],
-                if (actions != null) ...[
-                  Gap(AppConstants.gap8Px.w),
-                  ...actions!,
-                ],
-              ],
+                    ],
+                    if (actions != null) ...[
+                      Gap(AppConstants.gap8Px.w),
+                      ...actions!,
+                    ],
+                  ],
+                ),
+              ),
             ),
-          ),
+            if (progress != null && progress! > 0)
+              LinearProgressIndicator(
+                value: progress,
+                backgroundColor: Colors.transparent,
+                minHeight: 2.h,
+                valueColor: AlwaysStoppedAnimation<Color>(theme.primary),
+              ),
+          ],
         ),
       ),
     );

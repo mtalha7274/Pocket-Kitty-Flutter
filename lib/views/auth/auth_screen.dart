@@ -12,8 +12,11 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/config.dart';
+import '../../config/router/app_router.dart';
+import '../../core/utils/ui.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
+import '../home.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -24,6 +27,28 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   late final theme = context.read<ThemeProvider>().baseTheme;
+
+  @override
+  void initState() {
+    super.initState();
+    final authViewModel = context.read<AuthViewModel>();
+    authViewModel.addListener(_onAuthStateChanged);
+  }
+
+  @override
+  void dispose() {
+    final authViewModel = context.read<AuthViewModel>();
+    authViewModel.removeListener(_onAuthStateChanged);
+    super.dispose();
+  }
+
+  void _onAuthStateChanged() {
+    final authViewModel = context.read<AuthViewModel>();
+    if (authViewModel.user != null && mounted) {
+      AppRouter.pushAndRemoveUntil(context, const Home(),
+          predicate: (route) => false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +86,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                       ),
                       Gap(AppConstants.gap8Px.h),
-                      TranslatedText(
+                      Text(
                         "${ViewConstants.welcomeSubtitle1.tr()}, ${ViewConstants.welcomeSubtitle2.tr()}",
                         textAlign: TextAlign.center,
                         style: TextStyle(
@@ -92,24 +117,18 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Widget _buildGoogleButton(AuthViewModel authViewModel) {
+    final isLoading = authViewModel.isLoading;
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () async {
-          await authViewModel.signInWithGoogle();
-          if (authViewModel.errorMessage != null && mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(authViewModel.errorMessage!)),
-            );
-          }
-        },
+        onTap: isLoading ? null : () => _onGoogleButtonTap(authViewModel),
         borderRadius: BorderRadius.circular(12.0),
         child: Container(
           width: double.infinity,
           height: 56.h,
           padding: EdgeInsets.symmetric(horizontal: AppConstants.gap24Px.w),
           decoration: BoxDecoration(
-            color: theme.surface,
+            color: isLoading ? theme.surface.withAlpha(128) : theme.surface,
             borderRadius: BorderRadius.circular(12.0),
             border: Border.all(
               color: theme.inputBorder,
@@ -125,14 +144,27 @@ class _AuthScreenState extends State<AuthScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _buildGoogleIcon(),
+              if (isLoading)
+                SizedBox(
+                  width: 20.d,
+                  height: 20.d,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 1,
+                    valueColor:
+                        AlwaysStoppedAnimation<Color>(theme.primaryText),
+                  ),
+                )
+              else
+                _buildGoogleIcon(),
               Gap(AppConstants.gap12Px.w),
               TranslatedText(
                 ViewConstants.continueWithGoogle,
                 style: TextStyle(
                   fontSize: AppConstants.font16Px.f,
                   fontWeight: FontWeight.w600,
-                  color: theme.primaryText,
+                  color: isLoading
+                      ? theme.primaryText.withAlpha(128)
+                      : theme.primaryText,
                 ),
               ),
             ],
@@ -191,19 +223,17 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Widget _buildGoogleIcon() {
     return SizedBox(
-      width: 20.w,
-      height: 20.h,
-      child: CustomPaint(
-        painter: _GoogleIconPainter(),
-      ),
+      width: 20.d,
+      height: 20.d,
+      child: Image.asset(AppAssets.google),
     );
   }
 
   Widget _buildAppleIcon() {
-    return Icon(
-      Icons.apple,
-      size: 20.w,
-      color: Colors.white,
+    return SizedBox(
+      width: 20.d,
+      height: 20.d,
+      child: Image.asset(AppAssets.apple, color: Colors.white),
     );
   }
 
@@ -219,26 +249,23 @@ class _AuthScreenState extends State<AuthScreen> {
             TextSpan(
               text: "${ViewConstants.termsAgreement.tr()} ",
               style: TextStyle(
-                fontSize: 12.f,
+                fontSize: AppConstants.font12Px.f,
                 color: theme.subText,
-                height: 1.5,
               ),
             ),
             if (parts.isNotEmpty)
               TextSpan(
                 text: parts[0],
                 style: TextStyle(
-                  fontSize: 12.f,
+                  fontSize: AppConstants.font12Px.f,
                   color: theme.subText,
-                  height: 1.5,
                 ),
               ),
             TextSpan(
               text: ViewConstants.termsAndConditions.tr(),
               style: TextStyle(
-                fontSize: 12.f,
-                color: theme.subText,
-                height: 1.5,
+                fontSize: AppConstants.font12Px.f,
+                color: theme.primaryText,
                 decoration: TextDecoration.underline,
                 fontWeight: FontWeight.w500,
               ),
@@ -253,17 +280,15 @@ class _AuthScreenState extends State<AuthScreen> {
               TextSpan(
                 text: " ${parts[1]}",
                 style: TextStyle(
-                  fontSize: 12.f,
+                  fontSize: AppConstants.font12Px.f,
                   color: theme.subText,
-                  height: 1.5,
                 ),
               ),
             TextSpan(
               text: " ${ViewConstants.privacyPolicy.tr()}",
               style: TextStyle(
-                fontSize: 12.f,
-                color: theme.subText,
-                height: 1.5,
+                fontSize: AppConstants.font12Px.f,
+                color: theme.primaryText,
                 decoration: TextDecoration.underline,
                 fontWeight: FontWeight.w500,
               ),
@@ -280,50 +305,11 @@ class _AuthScreenState extends State<AuthScreen> {
       ),
     );
   }
-}
 
-class _GoogleIconPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..style = PaintingStyle.fill;
-
-    paint.color = const Color(0xFF4285F4);
-    canvas.drawArc(
-      Rect.fromLTWH(0, 0, size.width, size.height),
-      -1.57,
-      1.57,
-      false,
-      paint,
-    );
-
-    paint.color = const Color(0xFF34A853);
-    canvas.drawArc(
-      Rect.fromLTWH(0, 0, size.width, size.height),
-      0,
-      1.57,
-      false,
-      paint,
-    );
-
-    paint.color = const Color(0xFFFBBC05);
-    canvas.drawArc(
-      Rect.fromLTWH(0, 0, size.width, size.height),
-      1.57,
-      1.57,
-      false,
-      paint,
-    );
-
-    paint.color = const Color(0xFFEA4335);
-    canvas.drawArc(
-      Rect.fromLTWH(0, 0, size.width, size.height),
-      3.14,
-      1.57,
-      false,
-      paint,
-    );
+  void _onGoogleButtonTap(AuthViewModel authViewModel) async {
+    await authViewModel.signInWithGoogle();
+    if (authViewModel.errorMessage != null && mounted) {
+      showToast(authViewModel.errorMessage!);
+    }
   }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

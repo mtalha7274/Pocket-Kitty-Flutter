@@ -14,6 +14,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? rightAction;
   final VoidCallback? onLeftTap;
   final VoidCallback? onRightTap;
+  final bool showBottomBorder;
 
   const CustomAppBar({
     super.key,
@@ -22,6 +23,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.rightAction,
     this.onLeftTap,
     this.onRightTap,
+    this.showBottomBorder = true,
   });
 
   @override
@@ -30,17 +32,17 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     return Container(
       height: preferredSize.height,
       decoration: BoxDecoration(
-        color: theme.surface,
-        border: Border(
-          bottom: BorderSide(
-            color: theme.dividerColor,
-            width: 1.0,
-          ),
-        ),
+        border: showBottomBorder
+            ? Border(
+                bottom: BorderSide(
+                  color: theme.dividerColor,
+                  width: 1.0,
+                ),
+              )
+            : null,
       ),
       child: Row(
         children: [
-          // Left Section (25%)
           Expanded(
             flex: 25,
             child: GestureDetector(
@@ -58,7 +60,6 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
               ),
             ),
           ),
-          // Center Section (50%)
           Expanded(
             flex: 50,
             child: Container(
@@ -75,7 +76,6 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                   : null,
             ),
           ),
-          // Right Section (25%)
           Expanded(
             flex: 25,
             child: GestureDetector(

@@ -5,6 +5,8 @@ class ViewConstants {
   static const String invalidResponse = 'invalidResponse';
   static const String errorOpeningCamera = 'errorOpeningCamera';
   static const String cameraAccessDenied = 'cameraAccessDenied';
+  static const String googleSignInError = 'googleSignInError';
+  static const String userNotFound = 'userNotFound';
 
   // Info Messages
   static const String noEmailAppAvailable = "noEmailAppAvailable";
@@ -137,9 +139,38 @@ class ViewConstants {
   static const String loadingMore = "loadingMore";
   static const String addCommentPlaceholder = "addCommentPlaceholder";
   static const String signInToApp = "signInToApp";
-  static const String signInDescription = "signInDescription";
   static const String continueWithGoogle = "continueWithGoogle";
   static const String continueWithApple = "continueWithApple";
   static const String termsAgreement = "termsAgreement";
   static const String youAgreeToOur = "youAgreeToOur";
+  static const String noPosts = "noPosts";
+  static const String delete = "delete";
+  static const String deletePost = "deletePost";
+  static const String deletePostDescription = "deletePostDescription";
+  static const String unknownTime = "unknownTime";
+  static const String unknown = "unknown";
+  static const String seeMore = "seeMore";
+  static const String seeLess = "seeLess";
+  static const String saveImage = "saveImage";
+  static const String imageSaved = "imageSaved";
+  static const String errorSavingImage = "errorSavingImage";
+
+  // Post Topics
+  static const String funnyAndCute = "funnyAndCute";
+  static const String healthUpdate = "healthUpdate";
+  static const String diet = "diet";
+  static const String helpAndSupport = "helpAndSupport";
+  static const String training = "training";
+  static const String adoptionAndRescue = "adoptionAndRescue";
+  static const String petProducts = "petProducts";
+  static const String recommendations = "recommendations";
+  static const String otherTopics = "otherTopics";
+
+  // Time Utils
+  static const String justNow = "justNow";
+  static const String minutesAgo = "minutesAgo";
+  static const String hoursAgo = "hoursAgo";
+  static const String daysAgo = "daysAgo";
+  static const String monthsAgo = "monthsAgo";
+  static const String yearsAgo = "yearsAgo";
 }

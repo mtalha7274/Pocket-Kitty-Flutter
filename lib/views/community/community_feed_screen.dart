@@ -1,21 +1,22 @@
 import 'package:flutter/material.dart';
-
-import 'package:pet_assistant/config/router/app_routes.dart';
-import 'package:pet_assistant/config/theme/fonts.dart';
-import 'package:pet_assistant/core/utils/responsive.dart';
-import 'package:pet_assistant/widgets/pet_app_bar.dart';
+import 'package:gap/gap.dart';
+import '../../config/theme/fonts.dart';
+import '../../widgets/custom_refresh_indicator.dart';
+import 'create_post_screen.dart';
 import 'package:provider/provider.dart';
+import '../../config/router/app_router.dart';
 import '../../config/theme/base.dart';
-import '../../core/constants/app_constants.dart';
-import '../../core/constants/app_assets.dart';
-import '../../core/constants/community_view_constants.dart';
-import '../../core/extensions/double.dart';
+import '../../core/constants/view_constants.dart';
 import '../../core/extensions/int.dart';
-import '../../core/utils/ui.dart';
+import '../../core/extensions/double.dart';
+import '../../core/constants/app_constants.dart';
+import '../../models/post_models.dart';
+import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/community_view_widgets.dart';
 import '../../widgets/translated_text.dart';
-import 'comments_screen.dart';
+import '../../widgets/community_feed_widgets/post_card.dart';
+import '../../viewmodels/auth_view_model.dart';
 
 class CommunityFeedScreen extends StatefulWidget {
   const CommunityFeedScreen({super.key});
@@ -25,42 +26,191 @@ class CommunityFeedScreen extends StatefulWidget {
 }
 
 class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
+  final ScrollController _scrollController = ScrollController();
   int _selectedFilterIndex = 0;
+  bool _hasLoadedInitialPosts = false;
+
   final List<String> _filters = [
-    CommunityViewConstants.allPosts,
-    CommunityViewConstants.funnyMoments,
-    CommunityViewConstants.lostAndFound,
-    CommunityViewConstants.memorial,
+    ViewConstants.allPosts,
+    PostTopic.funnyAndCute.getLocalizedString(),
+    PostTopic.healthUpdate.getLocalizedString(),
+    PostTopic.diet.getLocalizedString(),
+    PostTopic.helpAndSupport.getLocalizedString(),
+    PostTopic.training.getLocalizedString(),
+    PostTopic.lostAndFound.getLocalizedString(),
+    PostTopic.adoptionAndRescue.getLocalizedString(),
+    PostTopic.memorial.getLocalizedString(),
+    PostTopic.petProducts.getLocalizedString(),
+    PostTopic.recommendations.getLocalizedString(),
+    PostTopic.others.getLocalizedString(),
   ];
+
+  PostTopic? _getTopicFromFilter(int index) {
+    if (index == 0) return null;
+    final topics = [
+      PostTopic.funnyAndCute,
+      PostTopic.healthUpdate,
+      PostTopic.diet,
+      PostTopic.helpAndSupport,
+      PostTopic.training,
+      PostTopic.lostAndFound,
+      PostTopic.adoptionAndRescue,
+      PostTopic.memorial,
+      PostTopic.petProducts,
+      PostTopic.recommendations,
+      PostTopic.others,
+    ];
+    if (index > 0 && index <= topics.length) {
+      return topics[index - 1];
+    }
+    return null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+    final authViewModel = context.read<AuthViewModel>();
+    authViewModel.addListener(_onAuthStateChanged);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    final authViewModel = context.read<AuthViewModel>();
+    authViewModel.removeListener(_onAuthStateChanged);
+    super.dispose();
+  }
+
+  void _onAuthStateChanged() {
+    if (!_hasLoadedInitialPosts) {
+      _checkAndLoadPosts();
+    }
+  }
+
+  void _checkAndLoadPosts() {
+    final authViewModel = context.read<AuthViewModel>();
+    if (authViewModel.authLoadingState == AuthLoadingState.fetched &&
+        !_hasLoadedInitialPosts &&
+        mounted) {
+      _hasLoadedInitialPosts = true;
+      final viewModel = context.read<CommunityFeedViewModel>();
+      viewModel.loadPosts(refresh: true);
+    }
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent * 0.9) {
+      final viewModel = context.read<CommunityFeedViewModel>();
+      final posts = viewModel.posts;
+      if (posts.isNotEmpty) {
+        viewModel.loadMoreIfNeeded(posts.length - 10);
+      }
+    }
+  }
+
+  Future<void> _onRefresh(CommunityFeedViewModel viewModel) async {
+    final topic = _getTopicFromFilter(_selectedFilterIndex);
+    await viewModel.loadNewPosts(topic: topic);
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
     return Scaffold(
-      body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            PetAppBar(
-              title: "Buddy",
-              subtitle: "Golden Retriever, 2 Years",
-              avatarAssetPath: AppAssets.petAvatar,
-            ),
-            SliverToBoxAdapter(
-              child: CommunityFilterChips(
-                items: _filters,
-                selectedIndex: _selectedFilterIndex,
-                onSelected: (index) =>
-                    setState(() => _selectedFilterIndex = index),
-                height: 56.h,
+      body: Column(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Container(
+              color: theme.surface,
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Gap(AppConstants.gap16Px.w),
+                      TranslatedText(
+                        ViewConstants.appTitle,
+                        style: AppFonts.title,
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        onPressed: () {},
+                        icon: Icon(
+                          Icons.notifications_outlined,
+                          color: theme.primaryText,
+                          size: 24.d,
+                        ),
+                        padding: EdgeInsets.zero,
+                        constraints: BoxConstraints(),
+                      ),
+                      IconButton(
+                        onPressed: () {},
+                        icon: Icon(
+                          Icons.person_outline,
+                          color: theme.primaryText,
+                          size: 24.d,
+                        ),
+                        padding: EdgeInsets.zero,
+                        constraints: BoxConstraints(),
+                      ),
+                      Gap(AppConstants.gap8Px.w),
+                    ],
+                  ),
+                  CommunityFilterChips(
+                    items: _filters,
+                    selectedIndex: _selectedFilterIndex,
+                    onSelected: (index) {
+                      setState(() => _selectedFilterIndex = index);
+                      final viewModel = context.read<CommunityFeedViewModel>();
+                      viewModel.loadPosts(
+                        topic: _getTopicFromFilter(index),
+                        refresh: true,
+                      );
+                    },
+                    height: 56.h,
+                  ),
+                ],
               ),
             ),
-            _buildFeed(theme),
-          ],
-        ),
+          ),
+          Expanded(
+            child: Consumer<CommunityFeedViewModel>(
+              builder: (context, viewModel, child) {
+                if (viewModel.isLoading && viewModel.posts.isEmpty) {
+                  return Center(
+                    child: CircularProgressIndicator(
+                      color: theme.primary,
+                    ),
+                  );
+                }
+
+                if (viewModel.posts.isEmpty && !viewModel.isLoading) {
+                  return CustomRefreshIndicator(
+                    onRefresh: () => _onRefresh(viewModel),
+                    child: Center(
+                      child: TranslatedText(
+                        ViewConstants.noPosts,
+                        style: theme.themeData.textTheme.bodyMedium?.copyWith(
+                          color: theme.subText,
+                        ),
+                      ),
+                    ),
+                  );
+                }
+
+                return _buildFeed(theme, viewModel);
+              },
+            ),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          Navigator.pushNamed(context, AppRoutes.createPost.path);
+          AppRouter.push(context, const CreatePostScreen());
         },
         shape: CircleBorder(),
         backgroundColor: theme.primary,
@@ -74,247 +224,46 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     );
   }
 
-  Widget _buildFeed(BaseTheme theme) {
-    final itemCount = 3;
-    return SliverList.separated(
-      itemCount: itemCount,
-      itemBuilder: (context, index) {
-        return _buildPostCard(theme, index);
-      },
-      separatorBuilder: (context, index) {
-        return Divider(
-          height: 1,
-          thickness: 1,
-          color: theme.dividerColor,
-        );
-      },
-    );
-  }
+  Widget _buildFeed(BaseTheme theme, CommunityFeedViewModel viewModel) {
+    final posts = viewModel.posts;
 
-  Widget _buildPostCard(BaseTheme theme, int index) {
-    final names = ["Sarah Jenkins", "Mike Davis", "Emily Liu"];
-    final times = ["2h ago", "5h ago", "Yesterday"];
-    final tags = [
-      CommunityViewConstants.funnyMoment,
-      CommunityViewConstants.lostPet,
-      CommunityViewConstants.memorial,
-    ];
-    final tagColors = [Colors.teal, Colors.red, Colors.purple];
-    final contents = [
-      "Max decided the laundry basket is his new bed today. He refuses to use his expensive orthopedic bed! 🧺🐶 Has anyone else's dog done this?",
-      "PLEASE HELP! My cat Whiskers got out near Maple Street this morning. She's very shy but food motivated. Please DM me if you see her! 😿",
-      "\"Thinking of my sweet Bella today. It's been exactly a year since she crossed the rainbow bridge. The house is still too quiet without her tippy taps. Miss you every day, sweet girl.\" 🕊️💜"
-    ];
-    final images = [
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuCQxVM-UFtgtF67bH1kxTg8Pw99AINEY90grolCEbxxHbNrpAifljGVjV-wcbbzM8zzW1L7ss_4zFaxea4rByYBws8yuchhPIOChYeJ1UdtrdNseSJ318qmNpQe8nPp_7KWYEl46pxP5cqiGG3fCT8E7oSJNg_kdVWoJDq7t40ApEPx3Ia4AVI0pFk11t4qdxBuym6bsMgNc-oJhIa_tkYFEHnqjHh-FJAH1WJ_sR-hqPXUadGlMWiDI7aFwvxjwXxq-ipoJrkZSnOv",
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuDaXDWO55NHm0I90qmWgwoJtjCd4d6s7AYYG1n0qlZmwLLGUsaPeE3VqUP5RaA6WPkBTRu1y7pJICV0iirOOP2y1Uyf1Xy6Ty09OlLZMD3v0zWuw1P26hXqHqYDuspMTri-z7ud1tcs1pXJl3ldBMthaZJji9OMnMGg1UUlVPT8jy2E7qJxm7jfLAMIZbzHD3Dq8m2FdaOoRHtF6M_4iSuEc8IUbCfcdclSAOler7dKq5Fvu_SrnNLVOJwVHSyl3WdTKZVfHh4M0fYC",
-      null
-    ];
-    final avatars = ["SJ", "MD", "EL"];
-    final avatarColors = [
-      Colors.orange[100],
-      Colors.blue[100],
-      Colors.purple[100]
-    ];
-    final avatarTextColors = [
-      Colors.orange[800],
-      Colors.blue[800],
-      Colors.purple[800]
-    ];
-
-    return Container(
-      color: theme.surface,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Post Header
-          Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: AppConstants.gap16Px.w,
-              vertical: AppConstants.gap16Px.h,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 40.w,
-                      height: 40.h,
-                      decoration: BoxDecoration(
-                        color: avatarColors[index],
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: Text(
-                          avatars[index],
-                          style: TextStyle(
-                            color: avatarTextColors[index],
-                            fontWeight: FontWeight.bold,
-                            fontSize: AppConstants.font14Px.f,
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: AppConstants.gap12Px.w),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          names[index],
-                          style: theme.themeData.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: theme.primaryText,
-                          ),
-                        ),
-                        Row(
-                          children: [
-                            Text(
-                              "${times[index]} • ",
-                              style:
-                                  theme.themeData.textTheme.bodySmall?.copyWith(
-                                color: theme.subText,
-                                fontSize: AppConstants.font12Px.f,
-                              ),
-                            ),
-                            TranslatedText(
-                              tags[index],
-                              style:
-                                  theme.themeData.textTheme.bodySmall?.copyWith(
-                                color: tagColors[index],
-                                fontWeight: FontWeight.bold,
-                                fontSize: AppConstants.font12Px.f,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ],
+    return RefreshIndicator(
+      onRefresh: () => _onRefresh(viewModel),
+      child: ListView.separated(
+        controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+        itemCount: posts.length + (viewModel.isLoadingMore ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index >= posts.length) {
+            return Container(
+              height: 44.h,
+              alignment: Alignment.center,
+              child: SizedBox(
+                height: 24.d,
+                width: 24.d,
+                child: CircularProgressIndicator(
+                  color: theme.primary,
                 ),
-                IconButton(
-                  icon: Icon(Icons.more_horiz, color: theme.subText),
-                  onPressed: () {},
-                ),
-              ],
-            ),
-          ),
-
-          // Content
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
-            child: Text(
-              contents[index],
-              style: AppFonts.text,
-            ),
-          ),
-          SizedBox(height: AppConstants.gap12Px.h),
-
-          // Image
-          if (images[index] != null)
-            Container(
-              constraints: BoxConstraints(
-                  maxHeight: Responsive.designScreenHeight.h,
-                  maxWidth: Responsive.designScreenWidth.w),
-              color: theme.surface,
-              child: Stack(
-                children: [
-                  Image.network(
-                    images[index]!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Center(
-                        child: Icon(Icons.broken_image, color: theme.subText)),
-                  ),
-                  if (index == 1)
-                    Positioned(
-                      bottom: AppConstants.gap12Px.h,
-                      left: AppConstants.gap12Px.w,
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: AppConstants.gap12Px.w,
-                            vertical: AppConstants.gap4Px.h),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withAlpha(153),
-                          borderRadius:
-                              BorderRadius.circular(AppConstants.radius24Px),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.location_on,
-                                color: Colors.white,
-                                size: AppConstants.gap14Px.d),
-                            SizedBox(width: AppConstants.gap4Px.w),
-                            Text(
-                              "Maple Street Area",
-                              style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: AppConstants.font12Px.f,
-                                  fontWeight: FontWeight.bold),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
               ),
-            ),
+            );
+          }
 
-          // Actions
-          Padding(
-            padding: EdgeInsets.symmetric(
-                horizontal: AppConstants.gap16Px.w,
-                vertical: AppConstants.gap16Px.h),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    _buildActionButton(theme, Icons.pets, "124", Colors.red),
-                    SizedBox(width: AppConstants.gap24Px.w),
-                    _buildActionButton(
-                      theme,
-                      Icons.chat_bubble_outline,
-                      "42",
-                      Colors.blue,
-                      onTap: () {
-                        showModalSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          content: CommentsScreen(),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-                Icon(Icons.share,
-                    color: theme.subText, size: AppConstants.font22Px.d),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+          final post = posts[index];
 
-  Widget _buildActionButton(
-      BaseTheme theme, IconData icon, String label, Color color,
-      {VoidCallback? onTap}) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Row(
-        children: [
-          Icon(icon, color: theme.subText, size: AppConstants.gap24Px.d),
-          SizedBox(width: AppConstants.gap8Px.w),
-          Text(
-            label,
-            style: theme.themeData.textTheme.titleSmall?.copyWith(
-              color: theme.subText,
-              fontWeight: FontWeight.bold,
-              fontSize: AppConstants.font12Px.f,
-            ),
-          ),
-        ],
+          return PostCard(
+            post: post,
+            viewModel: viewModel,
+          );
+        },
+        separatorBuilder: (context, index) {
+          if (index >= posts.length) return SizedBox.shrink();
+          return Divider(
+            height: 1,
+            thickness: 1,
+            color: theme.dividerColor,
+          );
+        },
       ),
     );
   }

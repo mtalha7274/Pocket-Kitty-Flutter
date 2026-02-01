@@ -15,7 +15,7 @@ dependencies:
   shared_preferences: ^2.2.3
   gap: ^3.0.1
   flutter_svg: ^2.0.10+1
-  flutter_native_splash: ^2.4.1
+  flutter_native_splash: ^2.4.7
   fluttertoast: ^8.2.8
   equatable: ^2.0.5
   provider: ^6.1.2
@@ -36,9 +36,7 @@ dependencies:
   camera: ^0.11.1
   image_picker: ^1.1.2
   path: ^1.9.0
-  image: ^4.5.4
   flutter_image_compress: ^2.4.0
-  image_cropper: ^9.1.0
   dio: ^5.8.0+1
   path_provider: ^2.1.5
   api_repo: ^0.0.2
@@ -47,6 +45,9 @@ dependencies:
   supabase_flutter: ^2.12.0
   rename_app: ^1.6.5
   google_sign_in: ^7.2.0
+  cached_network_image: ^3.4.1
+  flutter_cache_manager: ^3.4.1
+  image_gallery_saver_plus: ^4.0.1
 
 dev_dependencies:
   flutter_test:
@@ -57,15 +58,15 @@ dev_dependencies:
 # TODO: Currently native splash icon is blank icon with same color as background color
 # You can use your app background color here but then also change the icon (as currently its a blank background colored image) 
 flutter_native_splash:
-  color: "#1E1E1E"
-  image: "assets/images/splash_icon.png"
+  color: "#FFFFFF"
+  image: "assets/images/app_icon.png"
   android: true
   ios: true
   web: false
   android_12:
-    color: "#1E1E1E"
-    icon_background_color: "#1E1E1E"
-    image: "assets/images/splash_icon.png"
+    color: "#FFFFFF"
+    icon_background_color: "#FFFFFF"
+    image: "assets/images/app_icon.png"
 
 flutter:
   uses-material-design: true

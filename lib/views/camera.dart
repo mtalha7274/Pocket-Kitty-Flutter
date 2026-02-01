@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:provider/provider.dart';
 
 import '../core/constants/app_assets.dart';
@@ -136,18 +137,12 @@ class _CameraViewState extends State<CameraView> with ImagePickerMixin {
 
   void onCaptureButtonPressed() async {
     await captureImage(onImageCaptured: (XFile image) async {
-      final correctedImage = await correctCapturedImage(
-        capturedFile: image,
-        previewAspectRatio: MediaQuery.of(context).size.aspectRatio,
-      );
-      if (correctedImage == null) return;
-
-      widget.onImageCaptured?.call(correctedImage);
+      widget.onImageCaptured?.call(image);
     });
     goBack();
   }
 
   void goBack() {
-    Navigator.pop(context);
+    AppRouter.pop(context);
   }
 }

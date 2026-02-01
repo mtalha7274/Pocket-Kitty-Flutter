@@ -121,8 +121,35 @@ reply,Reply
 loadingMore,Loading more...
 addCommentPlaceholder,Add a comment...
 signInToApp,Sign In to {}
-signInDescription,Get personalized AI advice, track your pet's weight, and never miss a feeding or medication with smart daily reminders.
 continueWithGoogle,Continue with Google
 continueWithApple,Continue with Apple
 termsAgreement,By continuing
 youAgreeToOur,you agree to our {} and {}
+googleSignInError,Failed to sign in with Google. Please try again.
+noPosts,No posts
+userNotFound,User not found
+delete,Delete
+deletePost,Delete Post
+deletePostDescription,Are you sure you want to delete this post? This action cannot be undone.
+unknownTime,Unknown time
+justNow,Just now
+minutesAgo,{}m ago
+hoursAgo,{}h ago
+daysAgo,{} days ago
+monthsAgo,{} months ago
+yearsAgo,{} years ago
+unknown,Unknown
+seeMore,See more
+seeLess,See less
+saveImage,Save image
+imageSaved,Image saved
+errorSavingImage,Error saving image
+funnyAndCute,Funny & Cute
+healthUpdate,Health Update
+diet,Diet
+helpAndSupport,Help & Support
+training,Training
+adoptionAndRescue,Adoption & Rescue
+petProducts,Pet Products
+recommendations,Recommendations
+otherTopics,Others

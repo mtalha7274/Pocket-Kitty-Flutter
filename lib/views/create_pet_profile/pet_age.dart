@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:keyboard_actions/keyboard_actions.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
-import 'package:pet_assistant/config/router/app_routes.dart';
+import 'pet_weight.dart';
 import 'package:pet_assistant/config/theme/fonts.dart';
 import 'package:pet_assistant/widgets/custom_app_bar.dart';
 import 'package:pet_assistant/widgets/custom_button.dart';
@@ -180,8 +180,7 @@ class _CreatePetProfileAgeState extends State<CreatePetProfileAge> {
                 text: ViewConstants.next,
                 onPressed: _isNextEnabled
                     ? () {
-                        AppRouter.pushNamed(
-                            context, AppRoutes.createPetProfileStep5.path);
+                        AppRouter.push(context, const CreatePetProfileWeight());
                       }
                     : null,
               ),

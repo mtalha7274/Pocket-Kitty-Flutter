@@ -140,24 +140,32 @@ class DioApiManager extends ApiManager {
   }
 
   void _handleRestfulRequestException(Object error, StackTrace stackTrace) {
-    throw RestfulRequestException(
-        message: ViewConstants.serverError.tr(),
-        error: error,
-        stackTrace: stackTrace);
+    throw CustomException(
+      type: CustomExceptionType.restfulRequest,
+      message: ViewConstants.serverError.tr(),
+      error: error,
+      stackTrace: stackTrace,
+    );
   }
 
   void _handleInvalidResponseException(
       int statusCode, Object error, StackTrace stackTrace, dynamic response) {
-    throw InvalidServerResponseException(
-        statusCode: statusCode,
-        message: ViewConstants.invalidResponse.tr(),
-        error: error,
-        stackTrace: stackTrace,
-        response: response);
+    throw CustomException(
+      type: CustomExceptionType.invalidServerResponse,
+      message: ViewConstants.invalidResponse.tr(),
+      statusCode: statusCode,
+      error: error,
+      stackTrace: stackTrace,
+      response: response,
+    );
   }
 
   void _handleErrorMessageFromServer(int statusCode, String message) {
-    throw ErrorMessageFromServer(statusCode: statusCode, message: message);
+    throw CustomException(
+      type: CustomExceptionType.errorMessageFromServer,
+      message: message,
+      statusCode: statusCode,
+    );
   }
 
   Future<dynamic> _onRequest(String endpoint,
@@ -168,9 +176,7 @@ class DioApiManager extends ApiManager {
       final data = _handleResponse(response);
       cacheManager.setCache(key: url, value: data);
       return data;
-    } on InvalidServerResponseException {
-      rethrow;
-    } on ErrorMessageFromServer {
+    } on CustomException {
       rethrow;
     } catch (e, s) {
       _handleRestfulRequestException(e, s);

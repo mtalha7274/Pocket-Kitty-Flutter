@@ -1,5 +1,10 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
@@ -10,7 +15,17 @@ import 'package:pet_assistant/widgets/custom_app_bar.dart';
 import 'package:pet_assistant/widgets/custom_button.dart';
 import 'package:provider/provider.dart';
 
+import '../../config/router/app_router.dart';
+import '../../views/camera.dart';
+import '../../config/theme/base.dart';
+import '../../core/resources/data_state.dart';
+import '../../injection_container.dart';
+import '../../models/post_models.dart';
+import '../../viewmodels/auth_view_model.dart';
+import '../../viewmodels/create_post_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
+import '../mixins/image_editor.dart';
+import '../mixins/image_picker.dart';
 
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
@@ -19,82 +34,177 @@ class CreatePostScreen extends StatefulWidget {
   State<CreatePostScreen> createState() => _CreatePostScreenState();
 }
 
-class _CreatePostScreenState extends State<CreatePostScreen> {
-  final TextEditingController _controller = TextEditingController(
-      text:
-          "Buddy found his new favorite spot in the garden today! He's been watching the butterflies for hours. 🦋🐶");
-  final String? _selectedImage =
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuABXukHTw8ZS_FB8rVuNl-YMgNO53FnfpppXWjeFLzA8NIcZbAnq0WEgRhIXcLcuv0Y5E2G26hdqLbyezpZ09q04xvsCHbj2k5WQN_xDldOrKVIZPKQP1bcpfvJ6cNE0AYxcFWk_C-cTiIE_yS0dM2OYrAUIxrRJiD994SKLNEsTPX6796Fdgi1YiDYPL1LMeL2OBSas1pQk2AKSJ3zEn2s7lwQWKhQQSa6zfPAKjizT_0R4opGSkfRG_gPUCP-rjo2QeyK8fDpecpG";
+class _CreatePostScreenState extends State<CreatePostScreen>
+    with ImagePickerMixin, ImageEditorMixin {
+  late final CreatePostViewModel _viewModel;
+  final TextEditingController _controller = TextEditingController();
+  final List<XFile> _selectedImages = [];
+  final Map<int, bool> _compressingImages = {};
+  final Map<int, double> _compressionProgress = {};
   int _selectedChipIndex = 0;
 
   final List<String> _chips = [
-    ViewConstants.cuteMoment,
-    ViewConstants.funny,
-    ViewConstants.question,
-    ViewConstants.lostAndFound,
-    ViewConstants.memorial
+    PostTopic.funnyAndCute.getLocalizedString(),
+    PostTopic.healthUpdate.getLocalizedString(),
+    PostTopic.diet.getLocalizedString(),
+    PostTopic.helpAndSupport.getLocalizedString(),
+    PostTopic.training.getLocalizedString(),
+    PostTopic.lostAndFound.getLocalizedString(),
+    PostTopic.adoptionAndRescue.getLocalizedString(),
+    PostTopic.memorial.getLocalizedString(),
+    PostTopic.petProducts.getLocalizedString(),
+    PostTopic.recommendations.getLocalizedString(),
+    PostTopic.others.getLocalizedString(),
   ];
 
-  late final theme = context.read<ThemeProvider>().baseTheme;
+  PostTopic _getTopicFromChipIndex(int index) {
+    final topics = [
+      PostTopic.funnyAndCute,
+      PostTopic.healthUpdate,
+      PostTopic.diet,
+      PostTopic.helpAndSupport,
+      PostTopic.training,
+      PostTopic.lostAndFound,
+      PostTopic.adoptionAndRescue,
+      PostTopic.memorial,
+      PostTopic.petProducts,
+      PostTopic.recommendations,
+      PostTopic.others,
+    ];
+    if (index >= 0 && index < topics.length) {
+      return topics[index];
+    }
+    return PostTopic.funnyAndCute;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel = sl<CreatePostViewModel>();
+    _controller.addListener(() {
+      setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handlePost(BuildContext context) async {
+    final content = _controller.text.trim();
+    final hasImages = _selectedImages.isNotEmpty;
+
+    if (content.isEmpty && !hasImages) return;
+
+    final topic = _getTopicFromChipIndex(_selectedChipIndex);
+    final originalImagePaths =
+        _selectedImages.map((image) => image.path).toList();
+    final result = await _viewModel.createPost(
+      content: content,
+      topic: topic,
+      originalImagePaths: originalImagePaths,
+    );
+
+    if (result is DataSuccess && mounted) {
+      _viewModel.reset();
+      AppRouter.pop(context, result.data);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: theme.surface,
-      body: SafeArea(
-        child: Column(
-          children: [
-            CustomAppBar(
-              leftIcon: Icon(
-                Icons.close,
-                size: 26.d,
-                color: theme.subText,
-              ),
-              rightAction: CustomButton(
-                text: ViewConstants.postAction,
-                onPressed: () {},
-                width: null,
-                height: 32.h,
-                padding:
-                    EdgeInsets.symmetric(horizontal: AppConstants.gap20Px.w),
-                borderRadius: BorderRadius.circular(AppConstants.radiusMax),
-                textStyle: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: AppConstants.font14Px.f,
+    final theme = context.read<ThemeProvider>().baseTheme;
+    return ChangeNotifierProvider.value(
+      value: _viewModel,
+      child: Scaffold(
+        backgroundColor: theme.surface,
+        body: SafeArea(
+          child: Column(
+            children: [
+              CustomAppBar(
+                leftIcon: Icon(
+                  Icons.close,
+                  size: 26.d,
+                  color: theme.subText,
+                ),
+                onLeftTap: () => AppRouter.pop(context),
+                rightAction: Consumer<CreatePostViewModel>(
+                  builder: (context, viewModel, child) {
+                    final isCompressing =
+                        _compressingImages.values.any((value) => value);
+                    final content = _controller.text.trim();
+                    final hasImages = _selectedImages.isNotEmpty;
+                    final canPost = content.isNotEmpty || hasImages;
+                    return CustomButton(
+                      text: ViewConstants.postAction,
+                      onPressed:
+                          (viewModel.isCreating || isCompressing || !canPost)
+                              ? null
+                              : () => _handlePost(context),
+                      width: null,
+                      height: 32.h,
+                      padding: EdgeInsets.symmetric(
+                          horizontal: AppConstants.gap20Px.w),
+                      borderRadius:
+                          BorderRadius.circular(AppConstants.radiusMax),
+                      textStyle: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: AppConstants.font14Px.f,
+                      ),
+                    );
+                  },
                 ),
               ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: EdgeInsets.all(AppConstants.gap20Px.w),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildAvatar(context),
-                      SizedBox(width: AppConstants.gap12Px.w),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            _buildTextField(context),
-                            if (_selectedImage != null)
-                              _buildImagePreview(context),
-                          ],
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: EdgeInsets.all(AppConstants.gap20Px.w),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildAvatar(context, theme),
+                        SizedBox(width: AppConstants.gap12Px.w),
+                        Expanded(
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              return Column(
+                                children: [
+                                  _buildTextField(context, theme),
+                                  if (_selectedImages.isNotEmpty)
+                                    _buildImageGrid(
+                                        context, theme, constraints.maxWidth),
+                                ],
+                              );
+                            },
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            _buildBottomArea(context),
-          ],
+              _buildBottomArea(context, theme),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildAvatar(BuildContext context) {
+  Widget _buildAvatar(BuildContext context, BaseTheme theme) {
+    final authViewModel = context.read<AuthViewModel>();
+    final appUser = authViewModel.appUser;
+    final photoUrl = appUser?.photoUrl;
+    final userName = appUser?.name ?? ViewConstants.unknown.tr();
+
+    final initials = userName
+        .split(' ')
+        .map((n) => n.isNotEmpty ? n[0].toUpperCase() : '')
+        .take(2)
+        .join();
+
     return Container(
       width: 40.w,
       height: 40.h,
@@ -103,28 +213,80 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         border: Border.all(color: theme.dividerColor),
       ),
       child: ClipOval(
-        child: Image.network(
-          "https://lh3.googleusercontent.com/aida-public/AB6AXuB-HFQ01rURx3tn-gVtgp5eAEgBLMLWGRpjOkRg4JMfYv9bAhESVA5XlH_zqYojuURuw18T7r0UYE2pU6TUK1lPtLnUlmLt2v3l3ioqZyZSSPhp9EmLNyI4mnTaRolIiz1Fbnv6m6b04ZxDG4Jyh47p8nrmOFL_8IpZUFmgZmHfQ7_2LIRIpxdHXQFIH6KMbfZthBGdUJJwwQdaZnFqfpcXl7EaRge0ZhNEVsQnWhaw4OWlXt3SUf6eifhiTnvKVsakQWIb4Tv-PzSe",
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) =>
-              Icon(Icons.person, color: theme.subText),
-        ),
+        child: photoUrl != null
+            ? CachedNetworkImage(
+                imageUrl: photoUrl,
+                width: 40.w,
+                height: 40.h,
+                fit: BoxFit.cover,
+                placeholder: (context, url) => Container(
+                  width: 40.w,
+                  height: 40.h,
+                  color: theme.dividerColor,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: theme.primary,
+                    ),
+                  ),
+                ),
+                errorWidget: (context, url, error) => Container(
+                  width: 40.w,
+                  height: 40.h,
+                  decoration: BoxDecoration(
+                    color: theme.dividerColor,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Text(
+                      initials,
+                      style: TextStyle(
+                        color: theme.primaryText,
+                        fontWeight: FontWeight.bold,
+                        fontSize: AppConstants.font14Px.f,
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            : Container(
+                width: 40.w,
+                height: 40.h,
+                decoration: BoxDecoration(
+                  color: theme.dividerColor,
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: Text(
+                    initials,
+                    style: TextStyle(
+                      color: theme.primaryText,
+                      fontWeight: FontWeight.bold,
+                      fontSize: AppConstants.font14Px.f,
+                    ),
+                  ),
+                ),
+              ),
       ),
     );
   }
 
-  Widget _buildTextField(BuildContext context) {
+  Widget _buildTextField(BuildContext context, BaseTheme theme) {
     return TextField(
       controller: _controller,
       autofocus: true,
       maxLines: null,
       style: TextStyle(
-        fontSize: AppConstants.font18Px.f,
+        fontSize: AppConstants.font16Px.f,
         color: theme.primaryText,
         height: 1.4,
       ),
       decoration: InputDecoration(
         hintText: ViewConstants.shareYourStoryHint.tr(),
+        hintStyle: TextStyle(
+          fontSize: AppConstants.font16Px.f,
+          color: theme.inputHint,
+        ),
         border: InputBorder.none,
         focusedBorder: InputBorder.none,
         enabledBorder: InputBorder.none,
@@ -135,51 +297,239 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     );
   }
 
-  Widget _buildImagePreview(BuildContext context) {
+  Widget _buildImageGrid(
+      BuildContext context, BaseTheme theme, double availableWidth) {
     return Container(
       margin: EdgeInsets.only(top: AppConstants.gap16Px.h),
-      width: double.infinity,
-      child: AspectRatio(
-        aspectRatio: 4 / 3,
-        child: Stack(
+      child: _buildImageLayout(context, theme, availableWidth),
+    );
+  }
+
+  Widget _buildImageLayout(
+      BuildContext context, BaseTheme theme, double availableWidth) {
+    final imageSize = availableWidth;
+    final halfSize = (availableWidth - 1.d) / 2;
+
+    if (_selectedImages.length == 1) {
+      return Container(
+        width: imageSize,
+        height: imageSize,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppConstants.radius10Px),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppConstants.radius10Px),
+          child: _buildImageItem(context, theme, 0, imageSize, imageSize),
+        ),
+      );
+    }
+
+    if (_selectedImages.length == 2) {
+      return Container(
+        width: imageSize,
+        height: imageSize,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppConstants.radius10Px),
+        ),
+        child: Row(
           children: [
-            Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppConstants.radius12Px),
-                border: Border.all(color: theme.dividerColor),
-                image: DecorationImage(
-                  image: NetworkImage(
-                      "https://lh3.googleusercontent.com/aida-public/AB6AXuABXukHTw8ZS_FB8rVuNl-YMgNO53FnfpppXWjeFLzA8NIcZbAnq0WEgRhIXcLcuv0Y5E2G26hdqLbyezpZ09q04xvsCHbj2k5WQN_xDldOrKVIZPKQP1bcpfvJ6cNE0AYxcFWk_C-cTiIE_yS0dM2OYrAUIxrRJiD994SKLNEsTPX6796Fdgi1YiDYPL1LMeL2OBSas1pQk2AKSJ3zEn2s7lwQWKhQQSa6zfPAKjizT_0R4opGSkfRG_gPUCP-rjo2QeyK8fDpecpG"),
-                  fit: BoxFit.cover,
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(AppConstants.radius10Px),
+                  bottomLeft: Radius.circular(AppConstants.radius10Px),
                 ),
+                child: _buildImageItem(context, theme, 0, halfSize, imageSize),
               ),
             ),
-            Positioned(
-              top: 8.h,
-              right: 8.w,
-              child: GestureDetector(
-                onTap: () {},
-                child: Container(
-                  padding: EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withAlpha(128),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.close,
-                    color: Colors.white,
-                    size: 20.d,
-                  ),
+            Container(width: 1.d, color: theme.surface),
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.only(
+                  topRight: Radius.circular(AppConstants.radius10Px),
+                  bottomRight: Radius.circular(AppConstants.radius10Px),
                 ),
+                child: _buildImageItem(context, theme, 1, halfSize, imageSize),
               ),
             ),
           ],
         ),
-      ),
+      );
+    }
+
+    if (_selectedImages.length == 3) {
+      return Container(
+        width: imageSize,
+        height: imageSize,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppConstants.radius10Px),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(AppConstants.radius10Px),
+                      ),
+                      child: _buildImageItem(
+                          context, theme, 0, halfSize, halfSize),
+                    ),
+                  ),
+                  Container(height: 1.d, color: theme.surface),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.only(
+                        bottomLeft: Radius.circular(AppConstants.radius10Px),
+                      ),
+                      child: _buildImageItem(
+                          context, theme, 1, halfSize, halfSize),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(width: 1.d, color: theme.surface),
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.only(
+                  topRight: Radius.circular(AppConstants.radius10Px),
+                  bottomRight: Radius.circular(AppConstants.radius10Px),
+                ),
+                child: _buildImageItem(context, theme, 2, halfSize, imageSize),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_selectedImages.length == 4) {
+      return Container(
+        width: imageSize,
+        height: imageSize,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppConstants.radius10Px),
+        ),
+        child: Column(
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(AppConstants.radius10Px),
+                      ),
+                      child: _buildImageItem(
+                          context, theme, 0, halfSize, halfSize),
+                    ),
+                  ),
+                  Container(width: 1.d, color: theme.surface),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.only(
+                        topRight: Radius.circular(AppConstants.radius10Px),
+                      ),
+                      child: _buildImageItem(
+                          context, theme, 1, halfSize, halfSize),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(height: 1.d, color: theme.surface),
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.only(
+                        bottomLeft: Radius.circular(AppConstants.radius10Px),
+                      ),
+                      child: _buildImageItem(
+                          context, theme, 2, halfSize, halfSize),
+                    ),
+                  ),
+                  Container(width: 1.d, color: theme.surface),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.only(
+                        bottomRight: Radius.circular(AppConstants.radius10Px),
+                      ),
+                      child: _buildImageItem(
+                          context, theme, 3, halfSize, halfSize),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
+  Widget _buildImageItem(BuildContext context, BaseTheme theme, int index,
+      double width, double height) {
+    final image = _selectedImages[index];
+    final isCompressing = _compressingImages[index] ?? false;
+    final progress = _compressionProgress[index] ?? 0.0;
+
+    return Stack(
+      children: [
+        Image.file(
+          File(image.path),
+          fit: BoxFit.cover,
+          width: width,
+          height: height,
+        ),
+        if (isCompressing)
+          Container(
+            width: width,
+            height: height,
+            color: Colors.black.withAlpha(128),
+            child: Center(
+              child: SizedBox(
+                width: 60.d,
+                height: 60.d,
+                child: CircularProgressIndicator(
+                  value: progress,
+                  strokeWidth: 1,
+                  color: theme.white,
+                  backgroundColor: theme.white.withAlpha(51),
+                ),
+              ),
+            ),
+          ),
+        Positioned(
+          top: 8.h,
+          right: 8.w,
+          child: GestureDetector(
+            onTap: () => _removeImage(index),
+            child: Container(
+              padding: EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: Colors.black.withAlpha(128),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.close,
+                color: Colors.white,
+                size: 20.d,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _buildBottomArea(BuildContext context) {
+  Widget _buildBottomArea(BuildContext context, BaseTheme theme) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -190,11 +540,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             vertical: AppConstants.gap16Px.h,
           ),
           decoration: BoxDecoration(
-            color: theme.themeData.brightness == Brightness.dark
-                ? theme.surface
-                : Color(0xFFF9FAFB),
+            color: theme.background,
             border: Border(
               top: BorderSide(color: theme.dividerColor),
+              bottom: BorderSide(color: theme.dividerColor),
             ),
           ),
           child: Row(
@@ -233,17 +582,24 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           child: Row(
             children: [
               IconButton(
-                onPressed: () {},
-                icon:
-                    Icon(Icons.photo_camera, size: 28.d, color: theme.primary),
+                onPressed: _selectedImages.length >= 4 ? null : _openCamera,
+                icon: Icon(Icons.photo_camera,
+                    size: 28.d,
+                    color: _selectedImages.length >= 4
+                        ? theme.primary.withAlpha(100)
+                        : theme.primary),
                 style: IconButton.styleFrom(
                   backgroundColor: Colors.transparent,
                   hoverColor: theme.primary.withAlpha(13),
                 ),
               ),
               IconButton(
-                onPressed: () {},
-                icon: Icon(Icons.image, size: 28.d, color: theme.primary),
+                onPressed: _selectedImages.length >= 4 ? null : _openGallery,
+                icon: Icon(Icons.image,
+                    size: 28.d,
+                    color: _selectedImages.length >= 4
+                        ? theme.primary.withAlpha(100)
+                        : theme.primary),
                 style: IconButton.styleFrom(
                   backgroundColor: Colors.transparent,
                 ),
@@ -253,5 +609,121 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         ),
       ],
     );
+  }
+
+  void _openCamera() async {
+    await AppRouter.push(
+      context,
+      CameraView(
+        onImageCaptured: (XFile image) async {
+          await _handleImageSelected(image);
+        },
+      ),
+    );
+  }
+
+  void _openGallery() async {
+    await pickImageFromGallery(
+      onImagePicked: (XFile image) async {
+        await _handleImageSelected(image);
+      },
+    );
+  }
+
+  Future<void> _handleImageSelected(XFile image) async {
+    if (_selectedImages.length >= 4) return;
+
+    final index = _selectedImages.length;
+
+    if (mounted) {
+      setState(() {
+        _selectedImages.add(image);
+        _compressingImages[index] = true;
+        _compressionProgress[index] = 0.0;
+      });
+    }
+
+    final stopwatch = Stopwatch()..start();
+    StreamSubscription? progressSubscription;
+    bool compressionCompleted = false;
+
+    progressSubscription = Stream.periodic(
+      const Duration(milliseconds: 50),
+      (i) {
+        final elapsed = stopwatch.elapsedMilliseconds;
+        final targetDuration = 2000;
+        if (elapsed < targetDuration) {
+          return elapsed / targetDuration;
+        }
+        return 1.0;
+      },
+    ).listen((progress) {
+      if (mounted && !compressionCompleted) {
+        setState(() {
+          _compressionProgress[index] = progress;
+        });
+      }
+    });
+
+    try {
+      final originalFile = File(image.path);
+      final compressedFile = await compressImage(originalFile);
+      compressionCompleted = true;
+
+      await progressSubscription.cancel();
+      stopwatch.stop();
+
+      final elapsed = stopwatch.elapsedMilliseconds;
+      final remainingTime = 2000 - elapsed;
+
+      if (mounted) {
+        setState(() {
+          _compressionProgress[index] = 1.0;
+        });
+      }
+
+      if (remainingTime > 0) {
+        await Future.delayed(Duration(milliseconds: remainingTime + 200));
+      } else {
+        await Future.delayed(const Duration(milliseconds: 200));
+      }
+
+      if (mounted) {
+        _viewModel.storeCompressedImage(image.path, compressedFile.path);
+        setState(() {
+          _compressingImages[index] = false;
+          _compressionProgress[index] = 0.0;
+        });
+      }
+    } catch (e) {
+      compressionCompleted = true;
+      await progressSubscription.cancel();
+      stopwatch.stop();
+
+      if (mounted) {
+        setState(() {
+          _compressingImages[index] = false;
+          _compressionProgress[index] = 0.0;
+        });
+      }
+    }
+  }
+
+  void _removeImage(int index) {
+    final removedImage = _selectedImages[index];
+    _viewModel.removeCompressedImage(removedImage.path);
+
+    setState(() {
+      _selectedImages.removeAt(index);
+      _compressingImages.remove(index);
+      _compressionProgress.remove(index);
+
+      for (int i = index; i < _selectedImages.length; i++) {
+        if (_compressingImages.containsKey(i + 1)) {
+          _compressingImages[i] = _compressingImages.remove(i + 1)!;
+          _compressionProgress[i] = _compressionProgress.remove(i + 1)!;
+        }
+      }
+    });
   }
 }

@@ -1,0 +1,216 @@
+import 'package:flutter/foundation.dart';
+import '../../core/resources/data_state.dart';
+import '../../data/repositories/remote/posts/post_repository.dart';
+import '../../models/post_models.dart';
+import 'auth_view_model.dart';
+
+class CommunityFeedViewModel extends ChangeNotifier {
+  final PostRepository _postRepository;
+  final AuthViewModel _authViewModel;
+
+  List<Post> _posts = [];
+  final Set<int> _likedPosts = {};
+  bool _isLoading = false;
+  bool _isLoadingMore = false;
+  bool _hasMore = true;
+  String? _errorMessage;
+  PostTopic? _selectedTopic;
+
+  CommunityFeedViewModel(this._postRepository, this._authViewModel);
+
+  List<Post> get posts => _posts;
+  Set<int> get likedPosts => _likedPosts;
+  bool get isLoading => _isLoading;
+  bool get isLoadingMore => _isLoadingMore;
+  bool get hasMore => _hasMore;
+  String? get errorMessage => _errorMessage;
+  PostTopic? get selectedTopic => _selectedTopic;
+
+  bool isPostLiked(int? postId) {
+    return postId != null && _likedPosts.contains(postId);
+  }
+
+  static const int _initialLimit = 50;
+  static const int _loadMoreLimit = 50;
+  static const int _loadMoreThreshold = 30;
+
+  Future<void> loadPosts({PostTopic? topic, bool refresh = false}) async {
+    if (refresh) {
+      _posts.clear();
+      _hasMore = true;
+    }
+
+    if (_isLoading || (!_hasMore && !refresh)) return;
+
+    _isLoading = true;
+    _errorMessage = null;
+    _selectedTopic = topic;
+    notifyListeners();
+
+    final offset = refresh ? 0 : _posts.length;
+    final limit = refresh ? _initialLimit : _loadMoreLimit;
+
+    final result = await _postRepository.getPosts(
+      limit: limit,
+      offset: offset,
+      topic: topic,
+    );
+
+    if (result is DataSuccess) {
+      final newPosts = result.data ?? [];
+      if (refresh) {
+        _posts = newPosts;
+        _likedPosts.clear();
+        _likedPosts.addAll(
+          newPosts
+              .where((post) => post.isLikedByMe && post.id != null)
+              .map((post) => post.id!),
+        );
+      } else {
+        _posts.addAll(newPosts);
+        _likedPosts.addAll(
+          newPosts
+              .where((post) => post.isLikedByMe && post.id != null)
+              .map((post) => post.id!),
+        );
+      }
+      _hasMore = newPosts.length == limit;
+    } else if (result is DataFailed) {
+      _errorMessage = result.error;
+    }
+
+    _isLoading = false;
+    notifyListeners();
+  }
+
+  Future<void> loadNewPosts({PostTopic? topic}) async {
+    if (_isLoading) return;
+
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    final result = await _postRepository.getPosts(
+      limit: _initialLimit,
+      offset: 0,
+      topic: topic,
+    );
+
+    if (result is DataSuccess) {
+      final newPosts = result.data ?? [];
+      final existingPostIds = _posts.map((post) => post.id).toSet();
+
+      final postsToAdd = newPosts
+          .where(
+              (post) => post.id != null && !existingPostIds.contains(post.id))
+          .toList();
+
+      if (postsToAdd.isNotEmpty) {
+        _posts.insertAll(0, postsToAdd);
+        _likedPosts.addAll(
+          postsToAdd
+              .where((post) => post.isLikedByMe && post.id != null)
+              .map((post) => post.id!),
+        );
+      }
+    } else if (result is DataFailed) {
+      _errorMessage = result.error;
+    }
+
+    _isLoading = false;
+    notifyListeners();
+  }
+
+  Future<void> loadMoreIfNeeded(int currentIndex) async {
+    final remainingPosts = _posts.length - currentIndex;
+    if (remainingPosts <= _loadMoreThreshold && _hasMore && !_isLoadingMore) {
+      _isLoadingMore = true;
+      notifyListeners();
+
+      final result = await _postRepository.getPosts(
+        limit: _loadMoreLimit,
+        offset: _posts.length,
+        topic: _selectedTopic,
+      );
+
+      if (result is DataSuccess) {
+        final newPosts = result.data ?? [];
+        _posts.addAll(newPosts);
+        _likedPosts.addAll(
+          newPosts
+              .where((post) => post.isLikedByMe && post.id != null)
+              .map((post) => post.id!),
+        );
+        _hasMore = newPosts.length == _loadMoreLimit;
+      }
+
+      _isLoadingMore = false;
+      notifyListeners();
+    }
+  }
+
+  void addPostAtTop(Post post) {
+    _posts.insert(0, post);
+    notifyListeners();
+  }
+
+  Future<bool> deletePost(int postId) async {
+    final result = await _postRepository.deletePost(postId);
+
+    if (result is DataSuccess) {
+      _posts.removeWhere((post) => post.id == postId);
+      notifyListeners();
+      return true;
+    }
+
+    return false;
+  }
+
+  Future<void> toggleLike(int postId) async {
+    final appUser = _authViewModel.appUser;
+    if (appUser?.id == null) return;
+
+    final postIndex = _posts.indexWhere((post) => post.id == postId);
+    if (postIndex == -1) return;
+
+    final post = _posts[postIndex];
+    final isLiked = post.isLikedByMe;
+    final oldLikesCount = post.likesCount;
+
+    if (isLiked) {
+      _likedPosts.remove(postId);
+      _posts[postIndex] = post.copyWith(
+        likesCount: (oldLikesCount - 1).clamp(0, double.infinity).toInt(),
+        isLikedByMe: false,
+      );
+    } else {
+      _likedPosts.add(postId);
+      _posts[postIndex] = post.copyWith(
+        likesCount: oldLikesCount + 1,
+        isLikedByMe: true,
+      );
+    }
+    notifyListeners();
+
+    final result = isLiked
+        ? await _postRepository.unlikePost(postId, appUser!.id!)
+        : await _postRepository.likePost(postId, appUser!.id!);
+
+    if (result is DataFailed) {
+      if (isLiked) {
+        _likedPosts.add(postId);
+        _posts[postIndex] = post.copyWith(
+          likesCount: oldLikesCount,
+          isLikedByMe: true,
+        );
+      } else {
+        _likedPosts.remove(postId);
+        _posts[postIndex] = post.copyWith(
+          likesCount: oldLikesCount,
+          isLikedByMe: false,
+        );
+      }
+      notifyListeners();
+    }
+  }
+}

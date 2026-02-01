@@ -1,20 +1,109 @@
+import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/constants/view_constants.dart';
+import '../../../../core/resources/data_state.dart';
+import '../../../../core/resources/error_handler.dart';
 import '../../../../core/services/supabase_auth_service.dart';
+import '../../../../models/auth_models.dart';
 
 class AuthRepository {
   final SupabaseAuthService _authService;
+  final SupabaseClient _supabase;
 
-  AuthRepository(this._authService);
+  AuthRepository(this._authService, this._supabase);
 
   User? get currentUser => _authService.currentUser;
 
   Stream<AuthState> get authStateChanges => _authService.authStateChanges;
 
-  Future<AuthResponse> signInWithGoogle() {
-    return _authService.signInWithGoogle();
+  Future<DataState<AppUser>> getUserByAuthId(String authId) async {
+    return await ErrorHandler.onNetworkRequest<AppUser>(
+      fetch: () async {
+        final response = await _supabase
+            .from(AppConstants.usersTable)
+            .select()
+            .eq('auth_id', authId)
+            .maybeSingle();
+        if (response == null) {
+          throw ViewConstants.userNotFound;
+        }
+        return AppUser.fromJson(response);
+      },
+    );
   }
 
-  Future<void> signOut() {
-    return _authService.signOut();
+  Future<DataState<AuthResponse>> signInWithGoogle() async {
+    final result = await ErrorHandler.onNetworkRequest<AuthResponse>(
+      fetch: () async => await _authService.signInWithGoogle(),
+    );
+
+    if (result is DataSuccess) {
+      final authUser = _authService.currentUser;
+      if (authUser != null) {
+        await _createOrUpdateUser(authUser);
+      }
+    }
+
+    return result;
+  }
+
+  Future<DataState<void>> signOut() async {
+    return await ErrorHandler.onNetworkRequest<void>(
+      fetch: () async => await _authService.signOut(),
+    );
+  }
+
+  Future<void> _createOrUpdateUser(User authUser) async {
+    final existingUserResult = await getUserByAuthId(authUser.id);
+    final userExists = existingUserResult is DataSuccess;
+
+    final name = authUser.userMetadata?['full_name'] ??
+        authUser.userMetadata?['name'] ??
+        authUser.email?.split('@').first ??
+        'User';
+    final email = authUser.email ?? '';
+    final photoUrl = authUser.userMetadata?['avatar_url'] ??
+        authUser.userMetadata?['picture'];
+    final now = DateTime.now();
+
+    AppUser appUser;
+    if (userExists &&
+        existingUserResult is DataSuccess &&
+        existingUserResult.data != null) {
+      appUser = existingUserResult.data!.copyWith(
+        name: name,
+        email: email,
+        photoUrl: photoUrl,
+        lastActiveAt: now,
+      );
+    } else {
+      appUser = AppUser(
+        authId: authUser.id,
+        name: name,
+        email: email,
+        photoUrl: photoUrl,
+        createdAt: now,
+        lastActiveAt: now,
+      );
+    }
+
+    final userData = appUser.toJson();
+
+    if (userExists) {
+      await ErrorHandler.onNetworkRequest<void>(
+        fetch: () async {
+          await _supabase
+              .from(AppConstants.usersTable)
+              .update(userData)
+              .eq('auth_id', authUser.id);
+        },
+      );
+    } else {
+      await ErrorHandler.onNetworkRequest<void>(
+        fetch: () async {
+          await _supabase.from(AppConstants.usersTable).insert(userData);
+        },
+      );
+    }
   }
 }

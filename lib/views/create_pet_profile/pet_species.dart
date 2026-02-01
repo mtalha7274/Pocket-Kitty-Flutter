@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:keyboard_actions/keyboard_actions.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
-import 'package:pet_assistant/config/router/app_routes.dart';
+import 'pet_breed.dart';
 import 'package:pet_assistant/config/theme/fonts.dart';
 import 'package:pet_assistant/widgets/custom_button.dart';
 import 'package:pet_assistant/widgets/create_pet_profile_widgets/progress_bar.dart';
@@ -151,8 +151,7 @@ class _CreatePetProfileSpeciesState extends State<CreatePetProfileSpecies> {
               child: CustomButton(
                 text: ViewConstants.next,
                 onPressed: _selectedSpecies != null
-                    ? () => AppRouter.pushNamed(
-                        context, AppRoutes.createPetProfileStep3.path)
+                    ? () => AppRouter.push(context, const CreatePetProfileBreed())
                     : null,
               ),
             ),

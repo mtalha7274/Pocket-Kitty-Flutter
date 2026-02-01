@@ -1,5 +1,8 @@
+import 'dart:async';
+import 'dart:io';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
@@ -9,35 +12,93 @@ import 'package:pet_assistant/widgets/custom_app_bar.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
 import 'package:provider/provider.dart';
 
-import '../../config/theme/fonts.dart';
+import '../../config/theme/base.dart';
+import '../../core/resources/data_state.dart';
+import '../../data/repositories/remote/posts/post_repository.dart';
+import '../../data/repositories/remote/storage/storage_repository.dart';
+import '../../injection_container.dart';
+import '../../viewmodels/auth_view_model.dart';
+import '../../viewmodels/comments_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
+import '../../widgets/custom_button.dart';
 import '../../widgets/custom_drag_handle.dart';
+import '../../widgets/community_feed_widgets/comment_card.dart';
+import '../mixins/image_editor.dart';
+import '../mixins/image_picker.dart';
 
 class CommentsScreen extends StatefulWidget {
-  const CommentsScreen({super.key});
+  final int postId;
+
+  const CommentsScreen({
+    super.key,
+    required this.postId,
+  });
 
   @override
   State<CommentsScreen> createState() => _CommentsScreenState();
 }
 
-class _CommentsScreenState extends State<CommentsScreen> {
-  late final theme = context.read<ThemeProvider>().baseTheme;
-  bool _isLoadingMore = true;
+class _CommentsScreenState extends State<CommentsScreen>
+    with ImagePickerMixin, ImageEditorMixin {
+  late final CommentsViewModel _viewModel;
+  final TextEditingController _commentController = TextEditingController();
+  ScrollController? _scrollController;
+  bool _hasText = false;
+  XFile? _selectedImage;
+  bool _isCompressing = false;
+  double _compressionProgress = 0.0;
+  String? _compressedImagePath;
 
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(seconds: 2), () {
-      if (mounted) {
-        setState(() {
-          _isLoadingMore = false;
-        });
-      }
+    final authViewModel = context.read<AuthViewModel>();
+    _viewModel = CommentsViewModel(
+      sl<PostRepository>(),
+      authViewModel,
+      sl<StorageRepository>(),
+      widget.postId,
+    );
+    _commentController.addListener(_onTextChanged);
+    _loadInitialComments();
+  }
+
+  void _onTextChanged() {
+    setState(() {
+      _hasText = _commentController.text.trim().isNotEmpty;
     });
+  }
+
+  bool get _canPost => _hasText || _selectedImage != null;
+
+  @override
+  void dispose() {
+    _scrollController?.removeListener(_onScroll);
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  void _loadInitialComments() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _viewModel.loadComments(refresh: true);
+    });
+  }
+
+  void _onScroll() {
+    if (_scrollController != null &&
+        _scrollController!.hasClients &&
+        _scrollController!.position.pixels >=
+            _scrollController!.position.maxScrollExtent * 0.9) {
+      final comments = _viewModel.comments;
+      if (comments.isNotEmpty) {
+        _viewModel.loadMoreIfNeeded(comments.length - 30);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.watch<ThemeProvider>().baseTheme;
     return NotificationListener<DraggableScrollableNotification>(
       onNotification: (notification) {
         if (notification.extent <= 0.0) {
@@ -52,6 +113,8 @@ class _CommentsScreenState extends State<CommentsScreen> {
         snap: true,
         expand: false,
         builder: (context, scrollController) {
+          _scrollController = scrollController;
+          _scrollController?.addListener(_onScroll);
           return ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
             child: Scaffold(
@@ -62,98 +125,37 @@ class _CommentsScreenState extends State<CommentsScreen> {
                     CustomDragHandle(),
                     CustomAppBar(title: ViewConstants.comments),
                     Expanded(
-                      child: ListView.separated(
-                        controller: scrollController,
-                        padding: EdgeInsets.zero,
-                        itemCount: 4 + (_isLoadingMore ? 1 : 0),
-                        separatorBuilder: (context, index) => Divider(
-                          height: 1,
-                          thickness: 1,
-                          color: theme.dividerColor.withAlpha(102),
-                        ),
-                        itemBuilder: (context, index) {
-                          if (index == 4) {
-                            return Padding(
-                              padding: EdgeInsets.symmetric(
-                                  vertical: AppConstants.gap12Px.h),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  SizedBox(
-                                    width: 14.w,
-                                    height: 14.w,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: theme.subText,
-                                    ),
-                                  ),
-                                  SizedBox(width: AppConstants.gap8Px.w),
-                                  TranslatedText(
-                                    ViewConstants.loadingMore,
-                                    style: TextStyle(
-                                      fontSize: AppConstants.font12Px.f,
-                                      color: theme.subText,
-                                    ),
-                                  ),
-                                ],
+                      child: AnimatedBuilder(
+                        animation: _viewModel,
+                        builder: (context, child) {
+                          if (_viewModel.isLoading &&
+                              _viewModel.comments.isEmpty) {
+                            return Center(
+                              child: CircularProgressIndicator(
+                                color: theme.primary,
                               ),
                             );
                           }
 
-                          switch (index) {
-                            case 0:
-                              return _buildCommentItem(
-                                context,
-                                initials: "DL",
-                                name: "David Lee",
-                                time: "1h",
-                                comment:
-                                    "Haha yes! My husky loves sleeping in small boxes like a cat. 😹",
-                                likeCount: "12",
-                                avatarColor: Colors.blue.shade100,
-                                avatarTextColor: Colors.blue.shade600,
-                              );
-                            case 1:
-                              return _buildCommentItem(
-                                context,
-                                imageUrl:
-                                    "https://lh3.googleusercontent.com/aida-public/AB6AXuDNKoT0xzaBypUvDyIUj8f5sg1i6aCVi-rMqiT_ooLLxHUB-FPQMd9Gh21hoPe8xtiacnXkkzj4LdHuU_kwoRgXi3H28EZVhcZzO5cidaXedhMaH2JEcXLiomoD-MdyBKmHn9K3csq9fbzjYsvLG4nuK5kcyRgVDUC08TBodvzzNhEmGN3vqG4I9ebdBuRc6IXpXxaeGObxFDg2VuNj6eTVH7mcv7UjhcdDgHXxpHmBiSeI8QZLwt7S9s5wTumlFRxYC37-C2fJE54e",
-                                name: "Emma Watson",
-                                time: "45m",
-                                comment:
-                                    "Look at that guilty face though! He knows exactly what he's doing.",
-                                likeCount: "5",
-                              );
-                            case 2:
-                              return _buildCommentItem(
-                                context,
-                                initials: "JP",
-                                name: "James P.",
-                                time: "30m",
-                                comment:
-                                    "Laundry day is basically \"new bed day\" in our house.",
-                                likeCount: "2",
-                                avatarColor: Colors.green.shade100,
-                                avatarTextColor: Colors.green.shade600,
-                              );
-                            case 3:
-                              return _buildCommentItem(
-                                context,
-                                initials: "K",
-                                name: "Katie",
-                                time: "15m",
-                                comment: "So cute!! 😍",
-                                likeCount: "1",
-                                avatarColor: Colors.purple.shade100,
-                                avatarTextColor: Colors.purple.shade600,
-                              );
-                            default:
-                              return const SizedBox.shrink();
+                          if (_viewModel.comments.isEmpty &&
+                              !_viewModel.isLoading) {
+                            return Center(
+                              child: TranslatedText(
+                                ViewConstants.noPosts,
+                                style: theme.themeData.textTheme.bodyMedium
+                                    ?.copyWith(
+                                  color: theme.subText,
+                                ),
+                              ),
+                            );
                           }
+
+                          return _buildCommentsList(
+                              theme, _viewModel, scrollController);
                         },
                       ),
                     ),
-                    _buildBottomInput(context)
+                    _buildBottomInput(context, theme),
                   ],
                 ),
               ),
@@ -164,106 +166,122 @@ class _CommentsScreenState extends State<CommentsScreen> {
     );
   }
 
-  Widget _buildCommentItem(
-    BuildContext context, {
-    String? initials,
-    String? imageUrl,
-    required String name,
-    required String time,
-    required String comment,
-    required String likeCount,
-    Color? avatarColor,
-    Color? avatarTextColor,
-  }) {
-    return Padding(
-      padding: EdgeInsets.all(AppConstants.gap16Px.w),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 36.w,
-            height: 36.w,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: avatarColor ?? Colors.grey.shade200,
-              image: imageUrl != null
-                  ? DecorationImage(
-                      image: NetworkImage(imageUrl),
-                      fit: BoxFit.cover,
-                    )
-                  : null,
-            ),
-            alignment: Alignment.center,
-            child: initials != null
-                ? Text(
-                    initials,
-                    style: TextStyle(
-                      color: avatarTextColor ?? Colors.grey.shade600,
-                      fontWeight: FontWeight.bold,
-                      fontSize: AppConstants.font12Px.f,
-                    ),
-                  )
-                : null,
-          ),
-          SizedBox(width: AppConstants.gap12Px.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildCommentsList(
+    BaseTheme theme,
+    CommentsViewModel viewModel,
+    ScrollController scrollController,
+  ) {
+    final comments = viewModel.comments;
+    final authors = viewModel.authors;
+
+    return ListView.separated(
+      controller: scrollController,
+      padding: EdgeInsets.zero,
+      itemCount: comments.length + (viewModel.isLoadingMore ? 1 : 0),
+      separatorBuilder: (context, index) {
+        if (index >= comments.length) return SizedBox.shrink();
+        return Divider(
+          height: 1,
+          thickness: 1,
+          color: theme.dividerColor.withAlpha(102),
+        );
+      },
+      itemBuilder: (context, index) {
+        if (index >= comments.length) {
+          return Padding(
+            padding: EdgeInsets.symmetric(vertical: AppConstants.gap12Px.h),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      name,
-                      style: TextStyle(
-                        fontSize: AppConstants.font14Px.f,
-                        fontWeight: FontWeight.bold,
-                        color: theme.primaryText,
-                      ),
-                    ),
-                    SizedBox(width: AppConstants.gap6Px.w),
-                    Text(
-                      "• $time",
-                      style: TextStyle(
-                        fontSize: AppConstants.font12Px.f,
-                        color: theme.subText,
-                      ),
-                    ),
-                  ],
+                SizedBox(
+                  width: 14.w,
+                  height: 14.w,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: theme.subText,
+                  ),
                 ),
-                SizedBox(height: AppConstants.gap4Px.h),
-                Text(
-                  comment,
-                  style: AppFonts.text,
+                SizedBox(width: AppConstants.gap8Px.w),
+                TranslatedText(
+                  ViewConstants.loadingMore,
+                  style: TextStyle(
+                    fontSize: AppConstants.font12Px.f,
+                    color: theme.subText,
+                  ),
                 ),
-                SizedBox(height: AppConstants.gap8Px.h),
-                Row(
-                  children: [
-                    TranslatedText(
-                      ViewConstants.reply,
-                      style: TextStyle(
-                        fontSize: AppConstants.font12Px.f,
+              ],
+            ),
+          );
+        }
+
+        final comment = comments[index];
+        final author = authors[comment.authorId];
+        final authorName =
+            author?['name'] as String? ?? ViewConstants.unknown.tr();
+        final authorPhotoUrl = author?['photo_url'] as String?;
+
+        return CommentCard(
+          comment: comment,
+          authorName: authorName,
+          authorPhotoUrl: authorPhotoUrl,
+          onLikeTap: comment.id != null
+              ? () => _viewModel.toggleLike(comment.id!)
+              : null,
+        );
+      },
+    );
+  }
+
+  Widget _buildBottomInput(BuildContext context, BaseTheme theme) {
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: theme.dividerColor),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_selectedImage != null) _buildImagePreview(context, theme),
+          _buildTextField(context, theme),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: AppConstants.gap8Px.w),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IconButton(
+                  onPressed: _selectedImage != null ? null : _openGallery,
+                  icon: Icon(
+                    Icons.image,
+                    size: 24.d,
+                    color: _selectedImage != null
+                        ? theme.primary.withAlpha(100)
+                        : theme.primary,
+                  ),
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                  ),
+                ),
+                AnimatedBuilder(
+                  animation: _viewModel,
+                  builder: (context, child) {
+                    return CustomButton(
+                      text: ViewConstants.postAction,
+                      onPressed: _viewModel.isCreating || !_canPost
+                          ? null
+                          : () => _handleComment(context),
+                      width: null,
+                      height: 32.h,
+                      padding: EdgeInsets.symmetric(
+                          horizontal: AppConstants.gap20Px.w),
+                      borderRadius:
+                          BorderRadius.circular(AppConstants.radiusMax),
+                      textStyle: TextStyle(
                         fontWeight: FontWeight.w600,
-                        color: theme.subText,
+                        fontSize: AppConstants.font14Px.f,
                       ),
-                    ),
-                    SizedBox(width: AppConstants.gap16Px.w),
-                    Icon(
-                      Icons.pets,
-                      size: AppConstants.font14Px.d,
-                      color: theme.subText.withAlpha(150),
-                    ),
-                    SizedBox(width: AppConstants.gap6Px.w),
-                    Text(
-                      likeCount,
-                      style: TextStyle(
-                        fontSize: AppConstants.font12Px.f,
-                        fontWeight: FontWeight.w500,
-                        color: theme.subText.withAlpha(150),
-                      ),
-                    ),
-                  ],
+                    );
+                  },
                 ),
               ],
             ),
@@ -273,75 +291,223 @@ class _CommentsScreenState extends State<CommentsScreen> {
     );
   }
 
-  Widget _buildBottomInput(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
-      decoration: BoxDecoration(
-        color: theme.surface,
-        border: Border(
-          top: BorderSide(
+  Widget _buildTextField(BuildContext context, BaseTheme theme) {
+    return TextField(
+      controller: _commentController,
+      onTapOutside: (event) {
+        FocusScope.of(context).unfocus();
+      },
+      minLines: 1,
+      maxLines: 3,
+      decoration: InputDecoration(
+        hintText: ViewConstants.addCommentPlaceholder.tr(),
+        hintStyle: TextStyle(
+          color: theme.inputHint,
+          fontSize: AppConstants.font14Px.f,
+        ),
+        border: InputBorder.none,
+        isDense: true,
+        contentPadding: EdgeInsets.symmetric(
+            horizontal: AppConstants.gap16Px.w,
+            vertical: AppConstants.gap12Px.h),
+      ),
+      style: TextStyle(
+        color: theme.primaryText,
+        fontSize: AppConstants.font14Px.f,
+      ),
+    );
+  }
+
+  Widget _buildImagePreview(BuildContext context, BaseTheme theme) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.start,
+      children: [
+        Container(
+          margin: EdgeInsets.symmetric(
+            horizontal: AppConstants.gap16Px.w,
+            vertical: AppConstants.gap8Px.h,
+          ),
+          width: 100.d,
+          height: 100.d,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppConstants.radius10Px),
             color: theme.dividerColor,
           ),
-        ),
-      ),
-      alignment: Alignment.topCenter,
-      child: Row(
-        children: [
-          Icon(
-            Icons.image_outlined,
-            size: AppConstants.font24Px.d,
-            color: theme.subText.withAlpha(150),
-          ),
-          SizedBox(width: AppConstants.gap12Px.w),
-          Expanded(
-            child: Container(
-              height: 56.h,
-              padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
-              decoration: BoxDecoration(
-                color: theme.inputBackground,
-                borderRadius: BorderRadius.circular(AppConstants.radiusMax),
+          child: Stack(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppConstants.radius10Px),
+                child: _selectedImage != null
+                    ? Image.file(
+                        File(_selectedImage!.path),
+                        width: 100.d,
+                        height: 100.d,
+                        fit: BoxFit.cover,
+                      )
+                    : SizedBox.shrink(),
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      onTapOutside: (event) {
-                        FocusScope.of(context).unfocus();
-                      },
-                      decoration: InputDecoration(
-                        hintText: ViewConstants.addCommentPlaceholder.tr(),
-                        hintStyle: TextStyle(
-                          color: theme.subText.withAlpha(150),
-                          fontSize: AppConstants.font14Px.f,
-                        ),
-                        border: InputBorder.none,
-                        isDense: true,
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                      style: TextStyle(
-                        color: theme.primaryText,
-                        fontSize: AppConstants.font14Px.f,
+              if (_isCompressing)
+                Container(
+                  width: 100.d,
+                  height: 100.d,
+                  decoration: BoxDecoration(
+                    borderRadius:
+                        BorderRadius.circular(AppConstants.radius10Px),
+                    color: Colors.black.withAlpha(128),
+                  ),
+                  child: Center(
+                    child: SizedBox(
+                      width: 40.d,
+                      height: 40.d,
+                      child: CircularProgressIndicator(
+                        value: _compressionProgress,
+                        strokeWidth: 1,
+                        color: theme.white,
+                        backgroundColor: theme.white.withAlpha(51),
                       ),
                     ),
                   ),
-                  Container(
-                    padding: EdgeInsets.all(AppConstants.gap6Px.w),
+                ),
+              Positioned(
+                top: 4.h,
+                right: 4.w,
+                child: GestureDetector(
+                  onTap: _removeImage,
+                  child: Container(
+                    padding: EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: theme.primary.withAlpha(25),
+                      color: Colors.black.withAlpha(128),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      Icons.send,
-                      size: AppConstants.font16Px.d,
-                      color: theme.primary,
+                      Icons.close,
+                      color: Colors.white,
+                      size: 16.d,
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
+  }
+
+  void _removeImage() {
+    setState(() {
+      _selectedImage = null;
+      _compressedImagePath = null;
+      _isCompressing = false;
+      _compressionProgress = 0.0;
+    });
+  }
+
+  Future<void> _openGallery() async {
+    await pickImageFromGallery(
+      onImagePicked: (XFile image) async {
+        await _handleImageSelected(image);
+      },
+    );
+  }
+
+  Future<void> _handleImageSelected(XFile image) async {
+    if (_selectedImage != null) return;
+
+    if (mounted) {
+      setState(() {
+        _selectedImage = image;
+        _isCompressing = true;
+        _compressionProgress = 0.0;
+      });
+    }
+
+    final stopwatch = Stopwatch()..start();
+    StreamSubscription? progressSubscription;
+    bool compressionCompleted = false;
+
+    progressSubscription = Stream.periodic(
+      const Duration(milliseconds: 50),
+      (i) {
+        final elapsed = stopwatch.elapsedMilliseconds;
+        final targetDuration = 2000;
+        if (elapsed < targetDuration) {
+          return elapsed / targetDuration;
+        }
+        return 1.0;
+      },
+    ).listen((progress) {
+      if (mounted && !compressionCompleted) {
+        setState(() {
+          _compressionProgress = progress;
+        });
+      }
+    });
+
+    try {
+      final originalFile = File(image.path);
+      final compressedFile = await compressImage(originalFile);
+      compressionCompleted = true;
+
+      await progressSubscription.cancel();
+      stopwatch.stop();
+
+      final elapsed = stopwatch.elapsedMilliseconds;
+      final remainingTime = 2000 - elapsed;
+
+      if (mounted) {
+        setState(() {
+          _compressionProgress = 1.0;
+        });
+      }
+
+      if (remainingTime > 0) {
+        await Future.delayed(Duration(milliseconds: remainingTime + 200));
+      } else {
+        await Future.delayed(const Duration(milliseconds: 200));
+      }
+
+      if (mounted) {
+        setState(() {
+          _compressedImagePath = compressedFile.path;
+          _isCompressing = false;
+          _compressionProgress = 0.0;
+        });
+      }
+    } catch (e) {
+      compressionCompleted = true;
+      await progressSubscription.cancel();
+      stopwatch.stop();
+
+      if (mounted) {
+        setState(() {
+          _isCompressing = false;
+          _compressionProgress = 0.0;
+        });
+      }
+    }
+  }
+
+  Future<void> _handleComment(BuildContext context) async {
+    final content = _commentController.text.trim();
+    if (content.isEmpty && _selectedImage == null) return;
+
+    FocusScope.of(context).unfocus();
+
+    final imagePath = _compressedImagePath ?? _selectedImage?.path;
+    final result = await _viewModel.createComment(
+      content: content,
+      imagePath: imagePath,
+    );
+
+    if (result is DataSuccess && mounted) {
+      _commentController.clear();
+      setState(() {
+        _selectedImage = null;
+        _compressedImagePath = null;
+        _isCompressing = false;
+        _compressionProgress = 0.0;
+      });
+    }
   }
 }

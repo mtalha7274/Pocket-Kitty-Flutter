@@ -17,9 +17,9 @@ mixin ImageEditorMixin {
       var result = await FlutterImageCompress.compressAndGetFile(
         file.absolute.path,
         targetPath,
-        quality: 70,
-        minWidth: 1280,
-        minHeight: 1280,
+        quality: 60,
+        minWidth: 1080,
+        minHeight: 1080,
         format: CompressFormat.webp,
       );
 

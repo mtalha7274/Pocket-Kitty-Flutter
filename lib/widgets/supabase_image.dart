@@ -149,11 +149,6 @@ class _SupabaseImageState extends State<SupabaseImage>
             width: widget.width,
             height: widget.height ?? 200.h,
             color: theme.dividerColor,
-            child: Center(
-              child: CircularProgressIndicator(
-                color: theme.primary,
-              ),
-            ),
           );
     }
 

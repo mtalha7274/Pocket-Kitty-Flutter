@@ -146,17 +146,17 @@ class _AuthScreenState extends State<AuthScreen> {
             children: [
               if (isLoading)
                 SizedBox(
-                  width: 20.w,
-                  height: 20.h,
+                  width: 20.d,
+                  height: 20.d,
                   child: CircularProgressIndicator(
-                    strokeWidth: 2,
+                    strokeWidth: 1,
                     valueColor:
                         AlwaysStoppedAnimation<Color>(theme.primaryText),
                   ),
                 )
               else
                 _buildGoogleIcon(),
-              if (!isLoading) Gap(AppConstants.gap12Px.w),
+              Gap(AppConstants.gap12Px.w),
               TranslatedText(
                 ViewConstants.continueWithGoogle,
                 style: TextStyle(
@@ -223,16 +223,16 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Widget _buildGoogleIcon() {
     return SizedBox(
-      width: 20.w,
-      height: 20.h,
+      width: 20.d,
+      height: 20.d,
       child: Image.asset(AppAssets.google),
     );
   }
 
   Widget _buildAppleIcon() {
     return SizedBox(
-      width: 20.w,
-      height: 20.h,
+      width: 20.d,
+      height: 20.d,
       child: Image.asset(AppAssets.apple, color: Colors.white),
     );
   }

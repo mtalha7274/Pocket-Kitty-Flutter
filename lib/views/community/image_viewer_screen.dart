@@ -15,13 +15,69 @@ import '../../widgets/custom_app_bar.dart';
 import '../../widgets/supabase_image.dart';
 import '../../widgets/translated_text.dart';
 
-class ImageViewerScreen extends StatelessWidget {
+class ImageViewerScreen extends StatefulWidget {
   final String imageReference;
 
   const ImageViewerScreen({
     super.key,
     required this.imageReference,
   });
+
+  @override
+  State<ImageViewerScreen> createState() => _ImageViewerScreenState();
+}
+
+class _ImageViewerScreenState extends State<ImageViewerScreen>
+    with SingleTickerProviderStateMixin {
+  final TransformationController _transformationController =
+      TransformationController();
+  late AnimationController _animationController;
+  late Animation<Matrix4> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _animationController = AnimationController(
+      duration: const Duration(milliseconds: 300),
+      vsync: this,
+    );
+    _animation = Matrix4Tween(
+      begin: _transformationController.value,
+      end: Matrix4.identity(),
+    ).animate(
+      CurvedAnimation(
+        parent: _animationController,
+        curve: Curves.easeInOut,
+      ),
+    );
+    _animation.addListener(() {
+      _transformationController.value = _animation.value;
+    });
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    _transformationController.dispose();
+    super.dispose();
+  }
+
+  void _handleDoubleTap() {
+    if (_transformationController.value.isIdentity()) {
+      return;
+    }
+
+    _animation = Matrix4Tween(
+      begin: _transformationController.value,
+      end: Matrix4.identity(),
+    ).animate(
+      CurvedAnimation(
+        parent: _animationController,
+        curve: Curves.easeInOut,
+      ),
+    );
+    _animationController.forward(from: 0);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,15 +98,19 @@ class ImageViewerScreen extends StatelessWidget {
               showBottomBorder: false,
             ),
             Expanded(
-              child: InteractiveViewer(
-                minScale: 1.0,
-                maxScale: 4.0,
-                panEnabled: true,
-                scaleEnabled: true,
-                child: SupabaseImage(
-                  imageReference: imageReference,
-                  bucket: AppConstants.communityStorageBucket,
-                  fit: BoxFit.contain,
+              child: GestureDetector(
+                onDoubleTap: _handleDoubleTap,
+                child: InteractiveViewer(
+                  transformationController: _transformationController,
+                  minScale: 1.0,
+                  maxScale: 4.0,
+                  panEnabled: true,
+                  scaleEnabled: true,
+                  child: SupabaseImage(
+                    imageReference: widget.imageReference,
+                    bucket: AppConstants.communityStorageBucket,
+                    fit: BoxFit.contain,
+                  ),
                 ),
               ),
             ),
@@ -98,12 +158,12 @@ class ImageViewerScreen extends StatelessWidget {
       );
 
       final cachedFile = await cacheManager.getFileFromCache(
-        'supabase_$imageReference',
+        'supabase_${widget.imageReference}',
       );
 
       if (cachedFile != null && cachedFile.file.existsSync()) {
         final imageBytes = await cachedFile.file.readAsBytes();
-        final fileName = imageReference.split('/').last;
+        final fileName = widget.imageReference.split('/').last;
         final result = await ImageGallerySaverPlus.saveImage(
           imageBytes,
           quality: 100,

@@ -196,12 +196,14 @@ class _PostCardState extends State<PostCard>
               ],
             ),
           ),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
-            child: _buildExpandableText(context, theme),
-          ),
+          if (widget.post.content.isNotEmpty)
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
+              child: _buildExpandableText(context, theme),
+            ),
           if (imageReferences.isNotEmpty) ...[
-            SizedBox(height: AppConstants.gap12Px.h),
+            if (widget.post.content.isNotEmpty)
+              SizedBox(height: AppConstants.gap12Px.h),
             _buildImageGrid(context, theme, imageReferences),
           ],
           Padding(
@@ -232,9 +234,24 @@ class _PostCardState extends State<PostCard>
     return currentUser?.id != null && widget.post.authorId == currentUser!.id;
   }
 
+  void _toggleExpansion() {
+    setState(() {
+      _isExpanded = !_isExpanded;
+      if (_isExpanded) {
+        _animationController.forward();
+      } else {
+        _animationController.reverse();
+      }
+    });
+  }
+
   Widget _buildExpandableText(BuildContext context, BaseTheme theme) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        if (widget.post.content.isEmpty) {
+          return const SizedBox.shrink();
+        }
+
         final textPainter = TextPainter(
           text: TextSpan(
             text: widget.post.content,
@@ -253,27 +270,56 @@ class _PostCardState extends State<PostCard>
           );
         }
 
-        final firstThreeLinesHeight = textPainter.size.height;
-        final endPosition = textPainter.getPositionForOffset(
-          Offset(constraints.maxWidth, firstThreeLinesHeight),
-        );
-        final visibleTextEnd = endPosition.offset;
-        final visibleText = widget.post.content.substring(
-          0,
-          visibleTextEnd < widget.post.content.length
-              ? visibleTextEnd
-              : widget.post.content.length,
-        );
-        final hiddenText = widget.post.content.substring(visibleText.length);
+        int start = 0;
+        int end = widget.post.content.length;
+        int bestFit = 0;
+
+        while (start <= end) {
+          final mid = (start + end) ~/ 2;
+          final testText = widget.post.content.substring(0, mid);
+          final testPainter = TextPainter(
+            text: TextSpan(
+              text: testText,
+              style: AppFonts.text,
+            ),
+            maxLines: 3,
+            textDirection: ui.TextDirection.ltr,
+          );
+          testPainter.layout(maxWidth: constraints.maxWidth);
+
+          if (!testPainter.didExceedMaxLines) {
+            bestFit = mid;
+            start = mid + 1;
+          } else {
+            end = mid - 1;
+          }
+        }
+
+        while (bestFit > 0 &&
+            bestFit < widget.post.content.length &&
+            widget.post.content[bestFit - 1] != ' ' &&
+            widget.post.content[bestFit - 1] != '\n') {
+          bestFit--;
+        }
+
+        if (bestFit == 0) {
+          bestFit = widget.post.content.length;
+        }
+
+        final visibleText = widget.post.content.substring(0, bestFit).trim();
+        final hiddenText = widget.post.content.substring(bestFit).trim();
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              visibleText,
-              style: AppFonts.text,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
+            GestureDetector(
+              onTap: _toggleExpansion,
+              behavior: HitTestBehavior.opaque,
+              child: Text(
+                visibleText,
+                style: AppFonts.text,
+                maxLines: 3,
+              ),
             ),
             ClipRect(
               child: SizeTransition(
@@ -283,11 +329,15 @@ class _PostCardState extends State<PostCard>
                   opacity: _sizeAnimation,
                   child: Padding(
                     padding: EdgeInsets.only(top: AppConstants.gap4Px.h),
-                    child: SizedBox(
-                      width: constraints.maxWidth,
-                      child: Text(
-                        hiddenText.trim(),
-                        style: AppFonts.text,
+                    child: GestureDetector(
+                      onTap: _toggleExpansion,
+                      behavior: HitTestBehavior.opaque,
+                      child: SizedBox(
+                        width: constraints.maxWidth,
+                        child: Text(
+                          hiddenText.trim(),
+                          style: AppFonts.text,
+                        ),
                       ),
                     ),
                   ),
@@ -295,16 +345,7 @@ class _PostCardState extends State<PostCard>
               ),
             ),
             GestureDetector(
-              onTap: () {
-                setState(() {
-                  _isExpanded = !_isExpanded;
-                  if (_isExpanded) {
-                    _animationController.forward();
-                  } else {
-                    _animationController.reverse();
-                  }
-                });
-              },
+              onTap: _toggleExpansion,
               child: Padding(
                 padding: EdgeInsets.only(top: AppConstants.gap4Px.h),
                 child: TranslatedText(

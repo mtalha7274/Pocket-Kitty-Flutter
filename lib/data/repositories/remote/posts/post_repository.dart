@@ -139,6 +139,22 @@ class PostRepository {
     );
   }
 
+  Future<DataState<PostComment>> updateComment(
+      int commentId, Map<String, dynamic> updates) async {
+    return await ErrorHandler.onNetworkRequest<PostComment>(
+      fetch: () async {
+        final response = await _supabase
+            .from(AppConstants.postCommentsTable)
+            .update(updates)
+            .eq('id', commentId)
+            .select()
+            .single();
+
+        return PostComment.fromJson(response);
+      },
+    );
+  }
+
   Future<DataState<void>> likePost(int postId, int userId) async {
     return await ErrorHandler.onNetworkRequest<void>(
       fetch: () async {

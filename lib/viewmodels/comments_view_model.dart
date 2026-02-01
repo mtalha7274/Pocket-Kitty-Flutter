@@ -1,6 +1,9 @@
+import 'dart:io';
 import 'package:flutter/foundation.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/resources/data_state.dart';
 import '../../data/repositories/remote/posts/post_repository.dart';
+import '../../data/repositories/remote/storage/storage_repository.dart';
 import '../../models/post_models.dart';
 import '../core/constants/view_constants.dart';
 import 'auth_view_model.dart';
@@ -8,6 +11,7 @@ import 'auth_view_model.dart';
 class CommentsViewModel extends ChangeNotifier {
   final PostRepository _postRepository;
   final AuthViewModel _authViewModel;
+  final StorageRepository _storageRepository;
   final int postId;
 
   List<PostComment> _comments = [];
@@ -18,7 +22,12 @@ class CommentsViewModel extends ChangeNotifier {
   bool _hasMore = true;
   String? _errorMessage;
 
-  CommentsViewModel(this._postRepository, this._authViewModel, this.postId);
+  CommentsViewModel(
+    this._postRepository,
+    this._authViewModel,
+    this._storageRepository,
+    this.postId,
+  );
 
   List<PostComment> get comments => _comments;
   Map<int, Map<String, dynamic>> get authors => _authors;
@@ -116,6 +125,7 @@ class CommentsViewModel extends ChangeNotifier {
 
   Future<DataState<PostComment>> createComment({
     required String content,
+    String? imagePath,
   }) async {
     _isCreating = true;
     _errorMessage = null;
@@ -139,22 +149,67 @@ class CommentsViewModel extends ChangeNotifier {
 
     final result = await _postRepository.createComment(comment);
 
-    _isCreating = false;
+    if (result is DataFailed) {
+      _isCreating = false;
+      _errorMessage = result.error;
+      notifyListeners();
+      return result;
+    }
 
-    if (result is DataSuccess) {
+    if (result is DataSuccess && imagePath != null) {
+      final newComment = result.data!;
+      final commentId = newComment.id;
+
+      if (commentId != null) {
+        final file = File(imagePath);
+        if (await file.exists()) {
+          final timestamp = DateTime.now().millisecondsSinceEpoch;
+          final fileName = '$timestamp.webp';
+          final filePath = 'comments/$commentId/$fileName';
+
+          final uploadResult = await _storageRepository.uploadImage(
+            bucket: AppConstants.communityStorageBucket,
+            filePath: filePath,
+            file: file,
+          );
+
+          if (uploadResult is DataSuccess) {
+            final updateResult = await _postRepository.updateComment(
+              commentId,
+              {
+                'media_urls': [filePath]
+              },
+            );
+
+            if (updateResult is DataSuccess && updateResult.data != null) {
+              _comments.insert(0, updateResult.data!);
+            } else {
+              _comments.insert(0, newComment);
+            }
+          } else {
+            _comments.insert(0, newComment);
+          }
+        } else {
+          _comments.insert(0, newComment);
+        }
+      } else {
+        _comments.insert(0, newComment);
+      }
+    } else if (result is DataSuccess) {
       final newComment = result.data!;
       _comments.insert(0, newComment);
+    }
 
+    if (result is DataSuccess) {
       final authorData = {
         'id': appUser.id,
         'name': appUser.name,
         'photo_url': appUser.photoUrl,
       };
       _authors[appUser.id!] = authorData;
-    } else if (result is DataFailed) {
-      _errorMessage = result.error;
     }
 
+    _isCreating = false;
     notifyListeners();
     return result;
   }

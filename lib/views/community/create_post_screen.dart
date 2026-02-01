@@ -44,12 +44,38 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   int _selectedChipIndex = 0;
 
   final List<String> _chips = [
-    ViewConstants.cuteMoment,
-    ViewConstants.funny,
-    ViewConstants.question,
-    ViewConstants.lostAndFound,
-    ViewConstants.memorial
+    PostTopic.funnyAndCute.getLocalizedString(),
+    PostTopic.healthUpdate.getLocalizedString(),
+    PostTopic.diet.getLocalizedString(),
+    PostTopic.helpAndSupport.getLocalizedString(),
+    PostTopic.training.getLocalizedString(),
+    PostTopic.lostAndFound.getLocalizedString(),
+    PostTopic.adoptionAndRescue.getLocalizedString(),
+    PostTopic.memorial.getLocalizedString(),
+    PostTopic.petProducts.getLocalizedString(),
+    PostTopic.recommendations.getLocalizedString(),
+    PostTopic.others.getLocalizedString(),
   ];
+
+  PostTopic _getTopicFromChipIndex(int index) {
+    final topics = [
+      PostTopic.funnyAndCute,
+      PostTopic.healthUpdate,
+      PostTopic.diet,
+      PostTopic.helpAndSupport,
+      PostTopic.training,
+      PostTopic.lostAndFound,
+      PostTopic.adoptionAndRescue,
+      PostTopic.memorial,
+      PostTopic.petProducts,
+      PostTopic.recommendations,
+      PostTopic.others,
+    ];
+    if (index >= 0 && index < topics.length) {
+      return topics[index];
+    }
+    return PostTopic.funnyAndCute;
+  }
 
   @override
   void initState() {
@@ -64,23 +90,6 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   void dispose() {
     _controller.dispose();
     super.dispose();
-  }
-
-  PostTopic _getTopicFromChipIndex(int index) {
-    switch (index) {
-      case 0:
-        return PostTopic.funnyMoment;
-      case 1:
-        return PostTopic.funnyMoment;
-      case 2:
-        return PostTopic.funnyMoment;
-      case 3:
-        return PostTopic.lostAndFound;
-      case 4:
-        return PostTopic.memorial;
-      default:
-        return PostTopic.funnyMoment;
-    }
   }
 
   Future<void> _handlePost(BuildContext context) async {

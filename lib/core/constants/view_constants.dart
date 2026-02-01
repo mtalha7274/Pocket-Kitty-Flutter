@@ -155,6 +155,17 @@ class ViewConstants {
   static const String imageSaved = "imageSaved";
   static const String errorSavingImage = "errorSavingImage";
 
+  // Post Topics
+  static const String funnyAndCute = "funnyAndCute";
+  static const String healthUpdate = "healthUpdate";
+  static const String diet = "diet";
+  static const String helpAndSupport = "helpAndSupport";
+  static const String training = "training";
+  static const String adoptionAndRescue = "adoptionAndRescue";
+  static const String petProducts = "petProducts";
+  static const String recommendations = "recommendations";
+  static const String otherTopics = "otherTopics";
+
   // Time Utils
   static const String justNow = "justNow";
   static const String minutesAgo = "minutesAgo";

@@ -83,6 +83,44 @@ class CommunityFeedViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> loadNewPosts({PostTopic? topic}) async {
+    if (_isLoading) return;
+
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    final result = await _postRepository.getPosts(
+      limit: _initialLimit,
+      offset: 0,
+      topic: topic,
+    );
+
+    if (result is DataSuccess) {
+      final newPosts = result.data ?? [];
+      final existingPostIds = _posts.map((post) => post.id).toSet();
+
+      final postsToAdd = newPosts
+          .where(
+              (post) => post.id != null && !existingPostIds.contains(post.id))
+          .toList();
+
+      if (postsToAdd.isNotEmpty) {
+        _posts.insertAll(0, postsToAdd);
+        _likedPosts.addAll(
+          postsToAdd
+              .where((post) => post.isLikedByMe && post.id != null)
+              .map((post) => post.id!),
+        );
+      }
+    } else if (result is DataFailed) {
+      _errorMessage = result.error;
+    }
+
+    _isLoading = false;
+    notifyListeners();
+  }
+
   Future<void> loadMoreIfNeeded(int currentIndex) async {
     final remainingPosts = _posts.length - currentIndex;
     if (remainingPosts <= _loadMoreThreshold && _hasMore && !_isLoadingMore) {

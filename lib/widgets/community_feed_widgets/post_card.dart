@@ -8,7 +8,6 @@ import '../../config/theme/base.dart';
 import '../../config/theme/fonts.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_constants.dart';
-import '../../core/constants/community_view_constants.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
@@ -511,24 +510,33 @@ class _PostCardState extends State<PostCard>
 
   Color _getTopicColor(PostTopic topic) {
     switch (topic) {
-      case PostTopic.funnyMoment:
+      case PostTopic.funnyAndCute:
         return Colors.teal;
+      case PostTopic.healthUpdate:
+        return Colors.blue;
+      case PostTopic.diet:
+        return Colors.green;
+      case PostTopic.helpAndSupport:
+        return Colors.orange;
+      case PostTopic.training:
+        return Colors.purple;
       case PostTopic.lostAndFound:
         return Colors.red;
+      case PostTopic.adoptionAndRescue:
+        return Colors.pink;
       case PostTopic.memorial:
-        return Colors.purple;
+        return Colors.indigo;
+      case PostTopic.petProducts:
+        return Colors.cyan;
+      case PostTopic.recommendations:
+        return Colors.amber;
+      case PostTopic.others:
+        return Colors.grey;
     }
   }
 
   String _getTopicTranslationKey(PostTopic topic) {
-    switch (topic) {
-      case PostTopic.funnyMoment:
-        return CommunityViewConstants.funnyMoment;
-      case PostTopic.lostAndFound:
-        return CommunityViewConstants.lostAndFound;
-      case PostTopic.memorial:
-        return CommunityViewConstants.memorial;
-    }
+    return topic.getTranslationKey();
   }
 
   Widget _buildImageGrid(
@@ -722,29 +730,12 @@ class _PostCardState extends State<PostCard>
         );
       },
       child: SupabaseImage(
+        key: Key(imageReference),
         imageReference: imageReference,
         bucket: AppConstants.communityStorageBucket,
         fit: BoxFit.cover,
         width: width,
         height: height,
-        placeholder: Container(
-          width: width,
-          height: height,
-          color: theme.dividerColor,
-          child: Center(
-            child: CircularProgressIndicator(
-              color: theme.primary,
-            ),
-          ),
-        ),
-        errorWidget: Container(
-          width: width,
-          height: height,
-          color: theme.dividerColor,
-          child: Center(
-            child: Icon(Icons.broken_image, color: theme.subText),
-          ),
-        ),
       ),
     );
   }

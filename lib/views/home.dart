@@ -43,6 +43,10 @@ class _HomeState extends State<Home> {
 
   @override
   Widget build(BuildContext context) {
+    return ChangeNotifierProvider.value(
+      value: _communityFeedViewModel,
+      child: const CommunityFeedScreen(),
+    );
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,

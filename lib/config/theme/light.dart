@@ -5,7 +5,7 @@ import 'base.dart';
 
 class LightTheme implements BaseTheme {
   @override
-  final Color primary = const Color(0xFF48D1CC);
+  final Color primary = const Color(0xFF52C7C4);
   @override
   final Color onPrimary = const Color(0xFFFFFFFF);
   @override

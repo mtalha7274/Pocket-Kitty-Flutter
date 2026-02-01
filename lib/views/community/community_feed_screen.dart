@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:gap/gap.dart';
+import '../../config/theme/fonts.dart';
 import '../../widgets/custom_refresh_indicator.dart';
 import 'create_post_screen.dart';
 import 'package:provider/provider.dart';
 import '../../config/router/app_router.dart';
 import '../../config/theme/base.dart';
-import '../../core/constants/community_view_constants.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/extensions/int.dart';
+import '../../core/extensions/double.dart';
+import '../../core/constants/app_constants.dart';
 import '../../models/post_models.dart';
 import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
@@ -26,12 +29,42 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   final ScrollController _scrollController = ScrollController();
   int _selectedFilterIndex = 0;
   bool _hasLoadedInitialPosts = false;
+
   final List<String> _filters = [
-    CommunityViewConstants.allPosts,
-    CommunityViewConstants.funnyMoments,
-    CommunityViewConstants.lostAndFound,
-    CommunityViewConstants.memorial,
+    ViewConstants.allPosts,
+    PostTopic.funnyAndCute.getLocalizedString(),
+    PostTopic.healthUpdate.getLocalizedString(),
+    PostTopic.diet.getLocalizedString(),
+    PostTopic.helpAndSupport.getLocalizedString(),
+    PostTopic.training.getLocalizedString(),
+    PostTopic.lostAndFound.getLocalizedString(),
+    PostTopic.adoptionAndRescue.getLocalizedString(),
+    PostTopic.memorial.getLocalizedString(),
+    PostTopic.petProducts.getLocalizedString(),
+    PostTopic.recommendations.getLocalizedString(),
+    PostTopic.others.getLocalizedString(),
   ];
+
+  PostTopic? _getTopicFromFilter(int index) {
+    if (index == 0) return null;
+    final topics = [
+      PostTopic.funnyAndCute,
+      PostTopic.healthUpdate,
+      PostTopic.diet,
+      PostTopic.helpAndSupport,
+      PostTopic.training,
+      PostTopic.lostAndFound,
+      PostTopic.adoptionAndRescue,
+      PostTopic.memorial,
+      PostTopic.petProducts,
+      PostTopic.recommendations,
+      PostTopic.others,
+    ];
+    if (index > 0 && index <= topics.length) {
+      return topics[index - 1];
+    }
+    return null;
+  }
 
   @override
   void initState() {
@@ -78,24 +111,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     }
   }
 
-  PostTopic? _getTopicFromFilter(int index) {
-    switch (index) {
-      case 0:
-        return null;
-      case 1:
-        return PostTopic.funnyMoment;
-      case 2:
-        return PostTopic.lostAndFound;
-      case 3:
-        return PostTopic.memorial;
-      default:
-        return null;
-    }
-  }
-
   Future<void> _onRefresh(CommunityFeedViewModel viewModel) async {
     final topic = _getTopicFromFilter(_selectedFilterIndex);
-    await viewModel.loadPosts(topic: topic, refresh: false);
+    await viewModel.loadNewPosts(topic: topic);
   }
 
   @override
@@ -108,18 +126,54 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             bottom: false,
             child: Container(
               color: theme.surface,
-              child: CommunityFilterChips(
-                items: _filters,
-                selectedIndex: _selectedFilterIndex,
-                onSelected: (index) {
-                  setState(() => _selectedFilterIndex = index);
-                  final viewModel = context.read<CommunityFeedViewModel>();
-                  viewModel.loadPosts(
-                    topic: _getTopicFromFilter(index),
-                    refresh: true,
-                  );
-                },
-                height: 56.h,
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Gap(AppConstants.gap16Px.w),
+                      TranslatedText(
+                        ViewConstants.appTitle,
+                        style: AppFonts.title,
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        onPressed: () {},
+                        icon: Icon(
+                          Icons.notifications_outlined,
+                          color: theme.primaryText,
+                          size: 24.d,
+                        ),
+                        padding: EdgeInsets.zero,
+                        constraints: BoxConstraints(),
+                      ),
+                      IconButton(
+                        onPressed: () {},
+                        icon: Icon(
+                          Icons.person_outline,
+                          color: theme.primaryText,
+                          size: 24.d,
+                        ),
+                        padding: EdgeInsets.zero,
+                        constraints: BoxConstraints(),
+                      ),
+                      Gap(AppConstants.gap8Px.w),
+                    ],
+                  ),
+                  CommunityFilterChips(
+                    items: _filters,
+                    selectedIndex: _selectedFilterIndex,
+                    onSelected: (index) {
+                      setState(() => _selectedFilterIndex = index);
+                      final viewModel = context.read<CommunityFeedViewModel>();
+                      viewModel.loadPosts(
+                        topic: _getTopicFromFilter(index),
+                        refresh: true,
+                      );
+                    },
+                    height: 56.h,
+                  ),
+                ],
               ),
             ),
           ),
@@ -178,7 +232,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       child: ListView.separated(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.zero,
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
         itemCount: posts.length + (viewModel.isLoadingMore ? 1 : 0),
         itemBuilder: (context, index) {
           if (index >= posts.length) {

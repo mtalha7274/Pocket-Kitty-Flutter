@@ -1,30 +1,104 @@
+import 'package:easy_localization/easy_localization.dart';
+import '../core/constants/view_constants.dart';
+
 enum PostTopic {
-  funnyMoment,
+  funnyAndCute,
+  healthUpdate,
+  diet,
+  helpAndSupport,
+  training,
+  lostAndFound,
+  adoptionAndRescue,
   memorial,
-  lostAndFound;
+  petProducts,
+  recommendations,
+  others;
 
   String get value {
     switch (this) {
-      case PostTopic.funnyMoment:
-        return 'FUNNY_MOMENT';
-      case PostTopic.memorial:
-        return 'MEMORIAL';
+      case PostTopic.funnyAndCute:
+        return 'FUNNY_AND_CUTE';
+      case PostTopic.healthUpdate:
+        return 'HEALTH_UPDATE';
+      case PostTopic.diet:
+        return 'DIET';
+      case PostTopic.helpAndSupport:
+        return 'HELP_AND_SUPPORT';
+      case PostTopic.training:
+        return 'TRAINING';
       case PostTopic.lostAndFound:
         return 'LOST_AND_FOUND';
+      case PostTopic.adoptionAndRescue:
+        return 'ADOPTION_AND_RESCUE';
+      case PostTopic.memorial:
+        return 'MEMORIAL';
+      case PostTopic.petProducts:
+        return 'PET_PRODUCTS';
+      case PostTopic.recommendations:
+        return 'RECOMMENDATIONS';
+      case PostTopic.others:
+        return 'OTHERS';
     }
   }
 
   static PostTopic fromString(String value) {
     switch (value.toUpperCase()) {
-      case 'FUNNY_MOMENT':
-        return PostTopic.funnyMoment;
-      case 'MEMORIAL':
-        return PostTopic.memorial;
+      case 'FUNNY_AND_CUTE':
+        return PostTopic.funnyAndCute;
+      case 'HEALTH_UPDATE':
+        return PostTopic.healthUpdate;
+      case 'DIET':
+        return PostTopic.diet;
+      case 'HELP_AND_SUPPORT':
+        return PostTopic.helpAndSupport;
+      case 'TRAINING':
+        return PostTopic.training;
       case 'LOST_AND_FOUND':
         return PostTopic.lostAndFound;
+      case 'ADOPTION_AND_RESCUE':
+        return PostTopic.adoptionAndRescue;
+      case 'MEMORIAL':
+        return PostTopic.memorial;
+      case 'PET_PRODUCTS':
+        return PostTopic.petProducts;
+      case 'RECOMMENDATIONS':
+        return PostTopic.recommendations;
+      case 'OTHERS':
+        return PostTopic.others;
       default:
-        return PostTopic.funnyMoment;
+        return PostTopic.funnyAndCute;
     }
+  }
+
+  String getTranslationKey() {
+    switch (this) {
+      case PostTopic.funnyAndCute:
+        return ViewConstants.funnyAndCute;
+      case PostTopic.healthUpdate:
+        return ViewConstants.healthUpdate;
+      case PostTopic.diet:
+        return ViewConstants.diet;
+      case PostTopic.helpAndSupport:
+        return ViewConstants.helpAndSupport;
+      case PostTopic.training:
+        return ViewConstants.training;
+      case PostTopic.lostAndFound:
+        return ViewConstants.lostAndFound;
+      case PostTopic.adoptionAndRescue:
+        return ViewConstants.adoptionAndRescue;
+      case PostTopic.memorial:
+        return ViewConstants.memorial;
+      case PostTopic.petProducts:
+        return ViewConstants.petProducts;
+      case PostTopic.recommendations:
+        return ViewConstants.recommendations;
+      case PostTopic.others:
+        return ViewConstants.otherTopics;
+    }
+  }
+
+  String getLocalizedString() {
+    return getTranslationKey().tr();
   }
 }
 
@@ -118,7 +192,7 @@ class Post {
       mediaUrls: json['media_urls'] != null
           ? List<String>.from(json['media_urls'] as List)
           : null,
-      topic: PostTopic.fromString(json['topic'] as String? ?? 'FUNNY_MOMENT'),
+      topic: PostTopic.fromString(json['topic'] as String? ?? 'FUNNY_AND_CUTE'),
       status: json['status'] != null
           ? PostStatus.fromString(json['status'] as String)
           : null,

@@ -17,6 +17,7 @@ import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/community_view_widgets.dart';
 import '../../widgets/translated_text.dart';
 import '../../widgets/community_feed_widgets/post_card.dart';
+import '../../widgets/post_skeleton.dart';
 import '../../viewmodels/auth_view_model.dart';
 
 class CommunityFeedScreen extends StatefulWidget {
@@ -198,9 +199,16 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 if (_isInitialLoad ||
                     isAuthLoading ||
                     (viewModel.isLoading && viewModel.posts.isEmpty)) {
-                  return Center(
-                    child: CircularProgressIndicator(
-                      color: theme.primary,
+                  return CustomRefreshIndicator(
+                    onRefresh: () => _onRefresh(viewModel),
+                    child: ListView.builder(
+                      padding: EdgeInsets.only(
+                        bottom: MediaQuery.paddingOf(context).bottom,
+                      ),
+                      itemCount: 2,
+                      itemBuilder: (context, index) => SkeletonPostCard(
+                        showDivider: index < 1,
+                      ),
                     ),
                   );
                 }

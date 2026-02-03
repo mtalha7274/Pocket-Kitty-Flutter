@@ -30,6 +30,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   final ScrollController _scrollController = ScrollController();
   int _selectedFilterIndex = 0;
   bool _hasLoadedInitialPosts = false;
+  bool _isInitialLoad = true;
 
   final List<String> _filters = [
     ViewConstants.allPosts,
@@ -73,6 +74,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     _scrollController.addListener(_onScroll);
     final authViewModel = context.read<AuthViewModel>();
     authViewModel.addListener(_onAuthStateChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkAndLoadPosts();
+    });
   }
 
   @override
@@ -95,9 +99,15 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     if (authViewModel.authLoadingState == LoadingState.fetched &&
         !_hasLoadedInitialPosts &&
         mounted) {
-      _hasLoadedInitialPosts = true;
       final viewModel = context.read<CommunityFeedViewModel>();
-      viewModel.loadPosts(refresh: true);
+      viewModel.loadPosts(refresh: true).whenComplete(() {
+        if (mounted) {
+          setState(() {
+            _isInitialLoad = false;
+            _hasLoadedInitialPosts = true;
+          });
+        }
+      });
     }
   }
 
@@ -181,7 +191,13 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           Expanded(
             child: Consumer<CommunityFeedViewModel>(
               builder: (context, viewModel, child) {
-                if (viewModel.isLoading && viewModel.posts.isEmpty) {
+                final authViewModel = context.watch<AuthViewModel>();
+                final isAuthLoading =
+                    authViewModel.authLoadingState == LoadingState.fetching;
+
+                if (_isInitialLoad ||
+                    isAuthLoading ||
+                    (viewModel.isLoading && viewModel.posts.isEmpty)) {
                   return Center(
                     child: CircularProgressIndicator(
                       color: theme.primary,

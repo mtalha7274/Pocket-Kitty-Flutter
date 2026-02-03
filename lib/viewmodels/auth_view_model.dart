@@ -12,7 +12,7 @@ class AuthViewModel extends ChangeNotifier {
   User? _user;
   AppUser? _appUser;
   String? _errorMessage;
-  LoadingState _authLoadingState = LoadingState.fetching;
+  LoadingState _authLoadingState = LoadingState.idle;
 
   AuthChangeEvent? _lastProcessedEvent;
 

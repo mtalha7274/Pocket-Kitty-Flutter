@@ -7,7 +7,7 @@ import '../../core/utils/helpers.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/constants/view_constants.dart';
-import '../../core/utils/ui.dart';
+import '../../core/utils/ui_utils.dart';
 import '../../main.dart';
 
 mixin ImagePickerMixin {

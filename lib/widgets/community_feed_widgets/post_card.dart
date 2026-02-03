@@ -12,7 +12,7 @@ import '../../core/constants/view_constants.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
 import '../../core/utils/time_utils.dart';
-import '../../core/utils/ui.dart';
+import '../../core/utils/ui_utils.dart';
 import '../../models/post_models.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/community_feed_view_model.dart';
@@ -105,56 +105,18 @@ class _PostCardState extends State<PostCard>
                           width: 40.w,
                           height: 40.h,
                           fit: BoxFit.cover,
+                          filterQuality: FilterQuality.none,
                           placeholder: (context, url) => Container(
                             width: 40.w,
                             height: 40.h,
                             color: theme.dividerColor,
-                            child: Center(
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: theme.primary,
-                              ),
-                            ),
                           ),
-                          errorWidget: (context, url, error) => Container(
-                            width: 40.w,
-                            height: 40.h,
-                            decoration: BoxDecoration(
-                              color: theme.dividerColor,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Center(
-                              child: Text(
-                                initials,
-                                style: TextStyle(
-                                  color: theme.primaryText,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: AppConstants.font14Px.f,
-                                ),
-                              ),
-                            ),
-                          ),
+                          errorWidget: (context, url, error) =>
+                              _noImagePlaceholder(theme, initials),
                         ),
                       )
                     else
-                      Container(
-                        width: 40.w,
-                        height: 40.h,
-                        decoration: BoxDecoration(
-                          color: theme.dividerColor,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Center(
-                          child: Text(
-                            initials,
-                            style: TextStyle(
-                              color: theme.primaryText,
-                              fontWeight: FontWeight.bold,
-                              fontSize: AppConstants.font14Px.f,
-                            ),
-                          ),
-                        ),
-                      ),
+                      _noImagePlaceholder(theme, initials),
                     SizedBox(width: AppConstants.gap12Px.w),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -223,6 +185,27 @@ class _PostCardState extends State<PostCard>
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Container _noImagePlaceholder(BaseTheme theme, String initials) {
+    return Container(
+      width: 40.w,
+      height: 40.h,
+      decoration: BoxDecoration(
+        color: theme.dividerColor,
+        shape: BoxShape.circle,
+      ),
+      child: Center(
+        child: Text(
+          initials,
+          style: TextStyle(
+            color: theme.primaryText,
+            fontWeight: FontWeight.bold,
+            fontSize: AppConstants.font14Px.f,
+          ),
+        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import '../../config/theme/fonts.dart';
+import '../../core/utils/enums.dart';
 import '../../widgets/custom_refresh_indicator.dart';
 import 'create_post_screen.dart';
 import 'package:provider/provider.dart';
@@ -91,7 +92,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
 
   void _checkAndLoadPosts() {
     final authViewModel = context.read<AuthViewModel>();
-    if (authViewModel.authLoadingState == AuthLoadingState.fetched &&
+    if (authViewModel.authLoadingState == LoadingState.fetched &&
         !_hasLoadedInitialPosts &&
         mounted) {
       _hasLoadedInitialPosts = true;

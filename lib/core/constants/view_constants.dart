@@ -7,6 +7,7 @@ class ViewConstants {
   static const String cameraAccessDenied = 'cameraAccessDenied';
   static const String googleSignInError = 'googleSignInError';
   static const String userNotFound = 'userNotFound';
+  static const String somethingWentWrong = 'somethingWentWrong';
 
   // Info Messages
   static const String noEmailAppAvailable = "noEmailAppAvailable";

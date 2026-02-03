@@ -8,7 +8,7 @@ import '../../main.dart';
 import '../../viewmodels/providers/info_provider.dart';
 import '../constants/app_constants.dart';
 import '../constants/view_constants.dart';
-import 'ui.dart';
+import 'ui_utils.dart';
 
 KeyboardActionsConfig keyboardActionbuildConfig(
     BuildContext context, List<FocusNode> nodes) {

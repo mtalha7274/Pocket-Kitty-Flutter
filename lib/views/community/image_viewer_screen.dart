@@ -9,7 +9,7 @@ import '../../core/constants/view_constants.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
 import '../../core/utils/helpers.dart';
-import '../../core/utils/ui.dart';
+import '../../core/utils/ui_utils.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/supabase_image.dart';

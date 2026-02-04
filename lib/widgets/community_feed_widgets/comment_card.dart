@@ -239,6 +239,11 @@ class CommentCard extends StatelessWidget {
             imageReference: imageReference,
             bucket: AppConstants.communityStorageBucket,
             fit: BoxFit.contain,
+            placeholder: Container(
+              width: double.infinity,
+              height: MediaQuery.of(context).size.height,
+              color: theme.dividerColor,
+            ),
           ),
         ),
       ),

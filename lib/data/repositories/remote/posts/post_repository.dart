@@ -113,6 +113,7 @@ class PostRepository {
             .from(AppConstants.postCommentsView)
             .select()
             .eq('post_id', postId)
+            .not('parent_id', 'is', null)
             .order('created_at', ascending: false)
             .range(offset, offset + limit - 1);
 

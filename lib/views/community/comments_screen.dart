@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:gap/gap.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
@@ -119,45 +120,43 @@ class _CommentsScreenState extends State<CommentsScreen>
             borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
             child: Scaffold(
               backgroundColor: theme.surface,
-              body: SafeArea(
-                child: Column(
-                  children: [
-                    CustomDragHandle(),
-                    CustomAppBar(title: ViewConstants.comments),
-                    Expanded(
-                      child: AnimatedBuilder(
-                        animation: _viewModel,
-                        builder: (context, child) {
-                          if (_viewModel.isLoading &&
-                              _viewModel.comments.isEmpty) {
-                            return Center(
-                              child: CircularProgressIndicator(
-                                color: theme.primary,
-                              ),
-                            );
-                          }
+              body: Column(
+                children: [
+                  CustomDragHandle(),
+                  CustomAppBar(title: ViewConstants.comments),
+                  Expanded(
+                    child: AnimatedBuilder(
+                      animation: _viewModel,
+                      builder: (context, child) {
+                        if (_viewModel.isLoading &&
+                            _viewModel.comments.isEmpty) {
+                          return Center(
+                            child: CircularProgressIndicator(
+                              color: theme.primary,
+                            ),
+                          );
+                        }
 
-                          if (_viewModel.comments.isEmpty &&
-                              !_viewModel.isLoading) {
-                            return Center(
-                              child: TranslatedText(
-                                ViewConstants.noPosts,
-                                style: theme.themeData.textTheme.bodyMedium
-                                    ?.copyWith(
-                                  color: theme.subText,
-                                ),
+                        if (_viewModel.comments.isEmpty &&
+                            !_viewModel.isLoading) {
+                          return Center(
+                            child: TranslatedText(
+                              ViewConstants.noPosts,
+                              style: theme.themeData.textTheme.bodyMedium
+                                  ?.copyWith(
+                                color: theme.subText,
                               ),
-                            );
-                          }
+                            ),
+                          );
+                        }
 
-                          return _buildCommentsList(
-                              theme, _viewModel, scrollController);
-                        },
-                      ),
+                        return _buildCommentsList(
+                            theme, _viewModel, scrollController);
+                      },
                     ),
-                    _buildBottomInput(context, theme),
-                  ],
-                ),
+                  ),
+                  _buildBottomInput(context, theme),
+                ],
               ),
             ),
           );
@@ -244,47 +243,51 @@ class _CommentsScreenState extends State<CommentsScreen>
         children: [
           if (_selectedImage != null) _buildImagePreview(context, theme),
           _buildTextField(context, theme),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: AppConstants.gap8Px.w),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                IconButton(
-                  onPressed: _selectedImage != null ? null : _openGallery,
-                  icon: Icon(
-                    Icons.image,
-                    size: 24.d,
-                    color: _selectedImage != null
-                        ? theme.primary.withAlpha(100)
-                        : theme.primary,
-                  ),
-                  style: IconButton.styleFrom(
-                    backgroundColor: Colors.transparent,
-                  ),
-                ),
-                AnimatedBuilder(
-                  animation: _viewModel,
-                  builder: (context, child) {
-                    return CustomButton(
-                      text: ViewConstants.postAction,
-                      onPressed: _viewModel.isCreating || !_canPost
-                          ? null
-                          : () => _handleComment(context),
-                      width: null,
-                      height: 32.h,
-                      padding: EdgeInsets.symmetric(
-                          horizontal: AppConstants.gap20Px.w),
-                      borderRadius:
-                          BorderRadius.circular(AppConstants.radiusMax),
-                      textStyle: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: AppConstants.font14Px.f,
-                      ),
-                    );
-                  },
-                ),
-              ],
+          _buildGalleryAndPostButton(theme),
+          Gap(MediaQuery.paddingOf(context).bottom / 2)
+        ],
+      ),
+    );
+  }
+
+  Container _buildGalleryAndPostButton(BaseTheme theme) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: AppConstants.gap8Px.w),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          IconButton(
+            onPressed: _selectedImage != null ? null : _openGallery,
+            icon: Icon(
+              Icons.image,
+              size: 24.d,
+              color: _selectedImage != null
+                  ? theme.primary.withAlpha(100)
+                  : theme.primary,
             ),
+            style: IconButton.styleFrom(
+              backgroundColor: Colors.transparent,
+            ),
+          ),
+          AnimatedBuilder(
+            animation: _viewModel,
+            builder: (context, child) {
+              return CustomButton(
+                text: ViewConstants.postAction,
+                onPressed: _viewModel.isCreating || !_canPost
+                    ? null
+                    : () => _handleComment(context),
+                width: null,
+                height: 32.h,
+                padding:
+                    EdgeInsets.symmetric(horizontal: AppConstants.gap20Px.w),
+                borderRadius: BorderRadius.circular(AppConstants.radiusMax),
+                textStyle: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: AppConstants.font14Px.f,
+                ),
+              );
+            },
           ),
         ],
       ),

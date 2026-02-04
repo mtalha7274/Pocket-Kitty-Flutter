@@ -296,6 +296,7 @@ class PostComment {
   final DateTime updatedAt;
   final int likesCount;
   final bool isLikedByMe;
+  final int replyCount;
 
   PostComment({
     this.id,
@@ -310,6 +311,7 @@ class PostComment {
     required this.updatedAt,
     this.likesCount = 0,
     this.isLikedByMe = false,
+    this.replyCount = 0,
   });
 
   Map<String, dynamic> toJson() {
@@ -341,6 +343,7 @@ class PostComment {
       updatedAt: DateTime.parse(json['updated_at'] as String).toLocal(),
       likesCount: json['likes_count'] as int? ?? 0,
       isLikedByMe: json['is_liked_by_me'] as bool? ?? false,
+      replyCount: json['reply_count'] as int? ?? 0,
     );
   }
 
@@ -357,6 +360,7 @@ class PostComment {
     DateTime? updatedAt,
     int? likesCount,
     bool? isLikedByMe,
+    int? replyCount,
   }) {
     return PostComment(
       id: id ?? this.id,
@@ -371,6 +375,7 @@ class PostComment {
       updatedAt: updatedAt ?? this.updatedAt,
       likesCount: likesCount ?? this.likesCount,
       isLikedByMe: isLikedByMe ?? this.isLikedByMe,
+      replyCount: replyCount ?? this.replyCount,
     );
   }
 }

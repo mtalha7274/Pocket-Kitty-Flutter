@@ -27,6 +27,8 @@ class AuthViewModel extends ChangeNotifier {
   bool get isLoading => _authLoadingState == LoadingState.fetching;
 
   void _init() async {
+    await _loadAppUser();
+
     _authRepository.authStateChanges.listen((data) async {
       final AuthChangeEvent event = data.event;
       final Session? session = data.session;
@@ -39,14 +41,9 @@ class AuthViewModel extends ChangeNotifier {
         printLog('[AUTH] $event');
         switch (event) {
           case AuthChangeEvent.initialSession:
-            _authLoadingState = LoadingState.fetching;
-            notifyListeners();
-            await _loadAppUser();
             break;
           case AuthChangeEvent.signedIn:
           case AuthChangeEvent.userUpdated:
-            _authLoadingState = LoadingState.fetching;
-            notifyListeners();
             await _createOrUpdateAppUser();
             break;
           case AuthChangeEvent.tokenRefreshed:
@@ -86,6 +83,9 @@ class AuthViewModel extends ChangeNotifier {
   Future<void> _fetchAppUser({
     required Future<DataState<AppUser>> Function() fetchUser,
   }) async {
+    _authLoadingState = LoadingState.fetching;
+    notifyListeners();
+
     if (_user == null) {
       _appUser = null;
       _authLoadingState = LoadingState.fetched;

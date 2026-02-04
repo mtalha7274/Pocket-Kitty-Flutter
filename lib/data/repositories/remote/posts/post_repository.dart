@@ -1,3 +1,4 @@
+import 'package:pet_assistant/core/utils/helpers.dart';
 import 'package:pet_assistant/main.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -116,7 +117,7 @@ class PostRepository {
             .from(AppConstants.postCommentsView)
             .select()
             .eq('post_id', postId)
-            .not('parent_id', 'is', null);
+            .filter('parent_id', 'is', null);
 
         if (lastCreatedAt != null) {
           query = query.lt('created_at', lastCreatedAt.toIso8601String());
@@ -124,6 +125,8 @@ class PostRepository {
 
         final response =
             await query.order('created_at', ascending: false).limit(limit);
+
+        printLog("response: $response");
 
         final List<PostComment> comments = (response as List)
             .map((json) => PostComment.fromJson(json as Map<String, dynamic>))

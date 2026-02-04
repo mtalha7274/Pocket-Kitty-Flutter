@@ -30,9 +30,9 @@ class CommunityFeedViewModel extends ChangeNotifier {
     return postId != null && _likedPosts.contains(postId);
   }
 
-  static const int _initialLimit = 50;
-  static const int _loadMoreLimit = 50;
-  static const int _loadMoreThreshold = 30;
+  static const int _initialLimit = 20;
+  static const int _loadMoreLimit = 20;
+  static const int _loadMoreThreshold = 10;
 
   Future<void> loadPosts({PostTopic? topic, bool refresh = false}) async {
     if (refresh) {
@@ -47,12 +47,16 @@ class CommunityFeedViewModel extends ChangeNotifier {
     _selectedTopic = topic;
     notifyListeners();
 
-    final offset = refresh ? 0 : _posts.length;
     final limit = refresh ? _initialLimit : _loadMoreLimit;
+    final lastCreatedAt = refresh
+        ? null
+        : _posts.isNotEmpty
+            ? _posts.last.createdAt
+            : null;
 
     final result = await _postRepository.getPosts(
       limit: limit,
-      offset: offset,
+      lastCreatedAt: lastCreatedAt,
       topic: topic,
     );
 
@@ -92,7 +96,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
 
     final result = await _postRepository.getPosts(
       limit: _initialLimit,
-      offset: 0,
+      lastCreatedAt: null,
       topic: topic,
     );
 
@@ -127,9 +131,11 @@ class CommunityFeedViewModel extends ChangeNotifier {
       _isLoadingMore = true;
       notifyListeners();
 
+      final lastCreatedAt = _posts.isNotEmpty ? _posts.last.createdAt : null;
+
       final result = await _postRepository.getPosts(
         limit: _loadMoreLimit,
-        offset: _posts.length,
+        lastCreatedAt: lastCreatedAt,
         topic: _selectedTopic,
       );
 

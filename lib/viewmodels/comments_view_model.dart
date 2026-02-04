@@ -37,9 +37,9 @@ class CommentsViewModel extends ChangeNotifier {
   bool get hasMore => _hasMore;
   String? get errorMessage => _errorMessage;
 
-  static const int _initialLimit = 50;
-  static const int _loadMoreLimit = 50;
-  static const int _loadMoreThreshold = 30;
+  static const int _initialLimit = 25;
+  static const int _loadMoreLimit = 25;
+  static const int _loadMoreThreshold = 15;
 
   Future<void> loadComments({bool refresh = false}) async {
     if (refresh) {
@@ -54,13 +54,17 @@ class CommentsViewModel extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
 
-    final offset = refresh ? 0 : _comments.length;
     final limit = refresh ? _initialLimit : _loadMoreLimit;
+    final lastCreatedAt = refresh
+        ? null
+        : _comments.isNotEmpty
+            ? _comments.last.createdAt
+            : null;
 
     final result = await _postRepository.getComments(
       postId: postId,
       limit: limit,
-      offset: offset,
+      lastCreatedAt: lastCreatedAt,
     );
 
     if (result is DataSuccess) {
@@ -96,10 +100,13 @@ class CommentsViewModel extends ChangeNotifier {
       _isLoadingMore = true;
       notifyListeners();
 
+      final lastCreatedAt =
+          _comments.isNotEmpty ? _comments.last.createdAt : null;
+
       final result = await _postRepository.getComments(
         postId: postId,
         limit: _loadMoreLimit,
-        offset: _comments.length,
+        lastCreatedAt: lastCreatedAt,
       );
 
       if (result is DataSuccess) {

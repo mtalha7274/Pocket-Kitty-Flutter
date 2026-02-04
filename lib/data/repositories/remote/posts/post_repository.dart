@@ -19,7 +19,7 @@ class PostRepository {
 
   Future<DataState<List<Post>>> getPosts({
     required int limit,
-    required int offset,
+    DateTime? lastCreatedAt,
     PostTopic? topic,
   }) async {
     return await ErrorHandler.onNetworkRequest<List<Post>>(
@@ -30,9 +30,12 @@ class PostRepository {
           query = query.eq('topic', topic.value);
         }
 
-        final response = await query
-            .order('created_at', ascending: false)
-            .range(offset, offset + limit - 1);
+        if (lastCreatedAt != null) {
+          query = query.lt('created_at', lastCreatedAt.toIso8601String());
+        }
+
+        final response =
+            await query.order('created_at', ascending: false).limit(limit);
 
         final List<Post> posts = (response as List)
             .map((json) => Post.fromJson(json as Map<String, dynamic>))
@@ -105,17 +108,22 @@ class PostRepository {
   Future<DataState<List<PostComment>>> getComments({
     required int postId,
     required int limit,
-    required int offset,
+    DateTime? lastCreatedAt,
   }) async {
     return await ErrorHandler.onNetworkRequest<List<PostComment>>(
       fetch: () async {
-        final response = await _supabase
+        var query = _supabase
             .from(AppConstants.postCommentsView)
             .select()
             .eq('post_id', postId)
-            .not('parent_id', 'is', null)
-            .order('created_at', ascending: false)
-            .range(offset, offset + limit - 1);
+            .not('parent_id', 'is', null);
+
+        if (lastCreatedAt != null) {
+          query = query.lt('created_at', lastCreatedAt.toIso8601String());
+        }
+
+        final response =
+            await query.order('created_at', ascending: false).limit(limit);
 
         final List<PostComment> comments = (response as List)
             .map((json) => PostComment.fromJson(json as Map<String, dynamic>))

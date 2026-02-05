@@ -1,3 +1,5 @@
+import '../core/utils/helpers.dart';
+
 enum UserTier {
   free,
   premium;
@@ -76,9 +78,31 @@ class AppUserLocation {
       city: json['city'] as String,
       country: json['countries']['country'] as String,
       countryCode: json['countries']['iso2'] as String,
-      lat: json['lat'] as double?,
-      lng: json['lng'] as double?,
+      lat: jsonToDouble(json['lat']),
+      lng: jsonToDouble(json['lng']),
     );
+  }
+
+  factory AppUserLocation.fromStorageJson(Map<String, dynamic> json) {
+    return AppUserLocation(
+      id: json['id'] as int?,
+      city: json['city'] as String,
+      country: json['country'] as String,
+      countryCode: json['countryCode'] as String,
+      lat: jsonToDouble(json['lat']),
+      lng: jsonToDouble(json['lng']),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      if (id != null) 'id': id,
+      'city': city,
+      'country': country,
+      'countryCode': countryCode,
+      if (lat != null) 'lat': lat,
+      if (lng != null) 'lng': lng,
+    };
   }
 
   AppUserLocation copyWith({

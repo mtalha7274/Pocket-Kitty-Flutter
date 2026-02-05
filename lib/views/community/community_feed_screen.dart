@@ -20,6 +20,7 @@ import '../../widgets/community_feed_widgets/post_card.dart';
 import '../../widgets/post_skeleton.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../models/auth_models.dart';
+import '../../core/utils/helpers.dart';
 import 'location_search_screen.dart';
 
 class CommunityFeedScreen extends StatefulWidget {
@@ -285,8 +286,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               ),
               Gap(AppConstants.gap4Px.w),
               TranslatedText(
-                authViewModel.appUser?.location?.city ??
-                    ViewConstants.worldwide,
+                formatLocation(authViewModel.appUser?.location).isEmpty
+                    ? ViewConstants.worldwide
+                    : formatLocation(authViewModel.appUser?.location),
                 style: AppFonts.text.copyWith(fontWeight: FontWeight.w600),
               ),
             ],

@@ -7,7 +7,11 @@ import '../../core/constants/app_constants.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
+import '../../core/utils/helpers.dart';
+import '../../injection_container.dart';
 import '../../models/auth_models.dart';
+import '../../viewmodels/auth_view_model.dart';
+import '../../viewmodels/location_search_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/translated_text.dart';
@@ -23,16 +27,13 @@ class LocationSearchScreen extends StatefulWidget {
 class _LocationSearchScreenState extends State<LocationSearchScreen> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
-  List<AppUserLocation> _filteredLocations = [];
-  List<AppUserLocation> _nearbyCities = [];
-  List<AppUserLocation> _recentSearches = [];
-  bool _isSearching = false;
+  late final LocationSearchViewModel _viewModel;
 
   @override
   void initState() {
     super.initState();
+    _viewModel = sl<LocationSearchViewModel>();
     _searchController.addListener(_onSearchChanged);
-    _loadInitialData();
   }
 
   @override
@@ -44,212 +45,70 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
   }
 
   void _onSearchChanged() {
-    setState(() {
-      final query = _searchController.text.toLowerCase().trim();
-      _isSearching = query.isNotEmpty;
-      if (query.isEmpty) {
-        _filteredLocations = [];
-      } else {
-        _filteredLocations = _allLocations
-            .where((location) =>
-                location.city.toLowerCase().contains(query) ||
-                location.country.toLowerCase().contains(query))
-            .toList();
-      }
-    });
-  }
-
-  List<AppUserLocation> _allLocations = [];
-
-  Future<void> _loadInitialData() async {
-    _allLocations = [
-      AppUserLocation(
-        id: 1,
-        city: 'New York',
-        country: 'United States',
-        countryCode: 'US',
-        lat: 40.7128,
-        lng: -74.0060,
-      ),
-      AppUserLocation(
-        id: 2,
-        city: 'London',
-        country: 'United Kingdom',
-        countryCode: 'GB',
-        lat: 51.5074,
-        lng: -0.1278,
-      ),
-      AppUserLocation(
-        id: 3,
-        city: 'Tokyo',
-        country: 'Japan',
-        countryCode: 'JP',
-        lat: 35.6762,
-        lng: 139.6503,
-      ),
-      AppUserLocation(
-        id: 4,
-        city: 'Paris',
-        country: 'France',
-        countryCode: 'FR',
-        lat: 48.8566,
-        lng: 2.3522,
-      ),
-      AppUserLocation(
-        id: 5,
-        city: 'Sydney',
-        country: 'Australia',
-        countryCode: 'AU',
-        lat: -33.8688,
-        lng: 151.2093,
-      ),
-      AppUserLocation(
-        id: 6,
-        city: 'Toronto',
-        country: 'Canada',
-        countryCode: 'CA',
-        lat: 43.6532,
-        lng: -79.3832,
-      ),
-      AppUserLocation(
-        id: 7,
-        city: 'Berlin',
-        country: 'Germany',
-        countryCode: 'DE',
-        lat: 52.5200,
-        lng: 13.4050,
-      ),
-      AppUserLocation(
-        id: 8,
-        city: 'Mumbai',
-        country: 'India',
-        countryCode: 'IN',
-        lat: 19.0760,
-        lng: 72.8777,
-      ),
-      AppUserLocation(
-        id: 9,
-        city: 'São Paulo',
-        country: 'Brazil',
-        countryCode: 'BR',
-        lat: -23.5505,
-        lng: -46.6333,
-      ),
-      AppUserLocation(
-        id: 10,
-        city: 'Dubai',
-        country: 'United Arab Emirates',
-        countryCode: 'AE',
-        lat: 25.2048,
-        lng: 55.2708,
-      ),
-      AppUserLocation(
-        id: 11,
-        city: 'Los Angeles',
-        country: 'United States',
-        countryCode: 'US',
-        lat: 34.0522,
-        lng: -118.2437,
-      ),
-      AppUserLocation(
-        id: 12,
-        city: 'Santa Monica',
-        country: 'United States',
-        countryCode: 'US',
-        lat: 34.0195,
-        lng: -118.4912,
-      ),
-      AppUserLocation(
-        id: 13,
-        city: 'Pasadena',
-        country: 'United States',
-        countryCode: 'US',
-        lat: 34.1478,
-        lng: -118.1445,
-      ),
-      AppUserLocation(
-        id: 14,
-        city: 'Austin',
-        country: 'United States',
-        countryCode: 'US',
-        lat: 30.2672,
-        lng: -97.7431,
-      ),
-      AppUserLocation(
-        id: 15,
-        city: 'Portland',
-        country: 'United States',
-        countryCode: 'US',
-        lat: 45.5152,
-        lng: -122.6784,
-      ),
-    ];
-
-    setState(() {
-      _nearbyCities = [
-        _allLocations[10],
-        _allLocations[11],
-        _allLocations[12],
-      ];
-      _recentSearches = [
-        _allLocations[0],
-        _allLocations[13],
-        _allLocations[14],
-      ];
-    });
+    final query = _searchController.text;
+    if (query.isEmpty) {
+      _viewModel.clearSearch();
+    } else {
+      _viewModel.searchLocations(query);
+    }
   }
 
   void _selectLocation(AppUserLocation location) {
-    if (!_recentSearches.contains(location)) {
-      setState(() {
-        _recentSearches.insert(0, location);
-        if (_recentSearches.length > 10) {
-          _recentSearches.removeLast();
-        }
-      });
-    }
+    _viewModel.addToRecentSearches(location);
+    final authViewModel = context.read<AuthViewModel>();
+    authViewModel
+        .updateAppUser(authViewModel.appUser!.copyWith(location: location));
     AppRouter.pop(context, location);
   }
 
   void _removeRecentSearch(AppUserLocation location) {
-    setState(() {
-      _recentSearches.remove(location);
-    });
+    _viewModel.removeRecentSearch(location);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
 
-    return Scaffold(
-      backgroundColor: theme.surface,
-      body: SafeArea(
-        child: Column(
-          children: [
-            CustomAppBar(
-              title: ViewConstants.searchLocation,
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.only(
-                  bottom: MediaQuery.paddingOf(context).bottom,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildSearchBar(theme),
-                    if (!_isSearching) ...[
-                      Gap(AppConstants.gap24Px.h),
-                      _buildNearbyCities(theme),
-                      Gap(AppConstants.gap32Px.h),
-                      _buildRecentSearches(theme),
-                    ] else
-                      _buildSearchResults(theme),
-                  ],
+    return ChangeNotifierProvider.value(
+      value: _viewModel,
+      child: Scaffold(
+        backgroundColor: theme.surface,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              CustomAppBar(
+                title: ViewConstants.searchLocation,
+              ),
+              _buildSearchBar(theme),
+              Expanded(
+                child: Consumer<LocationSearchViewModel>(
+                  builder: (context, viewModel, child) {
+                    return SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (viewModel.isLoading)
+                            Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(AppConstants.gap24Px.w),
+                                child: CircularProgressIndicator(
+                                  color: theme.primary,
+                                ),
+                              ),
+                            )
+                          else if (!viewModel.isSearching) ...[
+                            _buildRecentSearches(theme, viewModel),
+                          ] else
+                            _buildSearchResults(theme, viewModel),
+                        ],
+                      ),
+                    );
+                  },
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -257,9 +116,10 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
 
   Widget _buildSearchBar(BaseTheme theme) {
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: AppConstants.gap16Px.w,
-        vertical: AppConstants.gap16Px.h,
+      padding: EdgeInsets.only(
+        left: AppConstants.gap16Px.w,
+        right: AppConstants.gap16Px.w,
+        top: AppConstants.gap16Px.h,
       ),
       child: TextField(
         controller: _searchController,
@@ -280,19 +140,24 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
             color: theme.subText,
             size: 20.d,
           ),
-          suffixIcon: _searchController.text.isNotEmpty
-              ? IconButton(
-                  icon: Icon(
-                    Icons.clear,
-                    color: theme.iconColor,
-                    size: 18.d,
-                  ),
-                  onPressed: () {
-                    _searchController.clear();
-                    _searchFocusNode.unfocus();
-                  },
-                )
-              : null,
+          suffixIcon: Consumer<LocationSearchViewModel>(
+            builder: (context, viewModel, child) {
+              if (_searchController.text.isEmpty)
+                return const SizedBox.shrink();
+              return IconButton(
+                icon: Icon(
+                  Icons.clear,
+                  color: theme.iconColor,
+                  size: 18.d,
+                ),
+                onPressed: () {
+                  _searchController.clear();
+                  _searchFocusNode.unfocus();
+                  viewModel.clearSearch();
+                },
+              );
+            },
+          ),
           filled: true,
           fillColor: theme.inputBackground,
           border: OutlineInputBorder(
@@ -330,50 +195,16 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
     );
   }
 
-  Widget _buildNearbyCities(BaseTheme theme) {
-    if (_nearbyCities.isEmpty) return const SizedBox.shrink();
+  Widget _buildRecentSearches(
+      BaseTheme theme, LocationSearchViewModel viewModel) {
+    if (viewModel.recentSearches.isEmpty) return const SizedBox.shrink();
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TranslatedText(
-            ViewConstants.nearbyCities,
-            style: TextStyle(
-              color: theme.subText,
-              fontSize: AppConstants.font12Px.f,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.5,
-            ),
-          ),
-          Gap(AppConstants.gap16Px.h),
-          Column(
-            spacing: AppConstants.gap24Px.h,
-            children: List.generate(_nearbyCities.length, (index) {
-              final location = _nearbyCities[index];
-              final distances = ['2.4', '5.8', '12.1'];
-              return _buildLocationItem(
-                theme,
-                location,
-                distance: distances[index],
-                showDistance: true,
-              );
-            }),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRecentSearches(BaseTheme theme) {
-    if (_recentSearches.isEmpty) return const SizedBox.shrink();
-
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+          Gap(AppConstants.gap24Px.h),
           TranslatedText(
             ViewConstants.recentSearches,
             style: TextStyle(
@@ -385,9 +216,9 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
           ),
           Gap(AppConstants.gap8Px.h),
           Column(
-            spacing: AppConstants.gap8Px.h,
-            children: List.generate(_recentSearches.length, (index) {
-              final location = _recentSearches[index];
+            spacing: AppConstants.gap4Px.h,
+            children: List.generate(viewModel.recentSearches.length, (index) {
+              final location = viewModel.recentSearches[index];
               return _buildRecentSearchItem(theme, location);
             }),
           ),
@@ -396,27 +227,14 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
     );
   }
 
-  Widget _buildSearchResults(BaseTheme theme) {
-    if (_filteredLocations.isEmpty) {
-      return Padding(
-        padding: EdgeInsets.all(AppConstants.gap16Px.w),
-        child: Center(
-          child: TranslatedText(
-            ViewConstants.noLocationsFound,
-            style: TextStyle(
-              color: theme.subText,
-              fontSize: AppConstants.font16Px.f,
-            ),
-          ),
-        ),
-      );
-    }
-
+  Widget _buildSearchResults(
+      BaseTheme theme, LocationSearchViewModel viewModel) {
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
+      padding: EdgeInsets.symmetric(
+          horizontal: AppConstants.gap16Px.w, vertical: AppConstants.gap24Px.h),
       child: Column(
-        children: List.generate(_filteredLocations.length, (index) {
-          final location = _filteredLocations[index];
+        children: List.generate(viewModel.filteredLocations.length, (index) {
+          final location = viewModel.filteredLocations[index];
           return _buildLocationItem(theme, location);
         }),
       ),
@@ -435,6 +253,7 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
       child: Container(
         padding: EdgeInsets.symmetric(
           horizontal: AppConstants.gap12Px.w,
+          vertical: AppConstants.gap12Px.h,
         ),
         child: Row(
           children: [
@@ -449,7 +268,7 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    location.city,
+                    formatLocation(location),
                     style: TextStyle(
                       color: theme.primaryText,
                       fontSize: AppConstants.font14Px.f,
@@ -493,7 +312,7 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
             Gap(AppConstants.gap12Px.w),
             Expanded(
               child: Text(
-                location.city,
+                formatLocation(location),
                 style: TextStyle(
                   color: theme.primaryText,
                   fontSize: AppConstants.font14Px.f,

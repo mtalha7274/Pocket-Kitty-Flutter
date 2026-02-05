@@ -50,6 +50,7 @@ class AppConstants {
   static const String theme = 'theme';
   static const String language = 'language';
   static const String skippedVersion = 'skippedVersion';
+  static const String recentLocationSearches = 'recentLocationSearches';
 
   // App Links
   static const String countryUrl = "http://ip-api.com";
@@ -73,6 +74,7 @@ class AppConstants {
   static const String postCommentsTable = 'post_comments';
   static const String postLikesTable = 'post_likes';
   static const String commentLikesTable = 'comment_likes';
+  static const String locationsTable = 'locations';
 
   // Supabase Views
   static const String postsFeedView = 'posts_feed';

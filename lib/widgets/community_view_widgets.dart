@@ -4,7 +4,6 @@ import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/viewmodels/providers/theme_provider.dart';
-import 'package:pet_assistant/widgets/translated_text.dart';
 import 'package:provider/provider.dart';
 
 class CommunityFilterChips extends StatelessWidget {
@@ -80,7 +79,7 @@ class CommunityFilterChips extends StatelessWidget {
                   : null,
             ),
             child: Center(
-              child: TranslatedText(
+              child: Text(
                 label,
                 style: theme.themeData.textTheme.bodySmall?.copyWith(
                   color: isSelected ? Colors.white : theme.subText,

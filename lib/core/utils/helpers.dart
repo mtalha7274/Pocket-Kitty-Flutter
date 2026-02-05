@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/config.dart';
 import '../../main.dart';
+import '../../models/auth_models.dart';
 import '../../viewmodels/providers/info_provider.dart';
 import '../constants/app_constants.dart';
 import '../constants/view_constants.dart';
@@ -63,4 +64,17 @@ String getCallerFunctionName() {
   final callerLine = traceLines.length > 2 ? traceLines[2] : '';
   final match = RegExp(r'#\d+\s+([^\s]+)').firstMatch(callerLine);
   return match?.group(1) ?? 'unknown_function';
+}
+
+double? jsonToDouble(dynamic value) {
+  if (value == null) return null;
+  if (value is double) return value;
+  if (value is int) return value.toDouble();
+  if (value is num) return value.toDouble();
+  return null;
+}
+
+String formatLocation(AppUserLocation? location) {
+  if (location == null) return '';
+  return '${location.city}, ${location.country}';
 }

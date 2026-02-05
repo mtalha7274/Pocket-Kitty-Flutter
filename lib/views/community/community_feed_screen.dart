@@ -19,6 +19,8 @@ import '../../widgets/translated_text.dart';
 import '../../widgets/community_feed_widgets/post_card.dart';
 import '../../widgets/post_skeleton.dart';
 import '../../viewmodels/auth_view_model.dart';
+import '../../models/auth_models.dart';
+import 'location_search_screen.dart';
 
 class CommunityFeedScreen extends StatefulWidget {
   const CommunityFeedScreen({super.key});
@@ -253,30 +255,42 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
 
   Widget _locationSelection(BaseTheme theme) {
     return Consumer<AuthViewModel>(builder: (context, authViewModel, _) {
-      return Container(
-        height: 44.h,
-        width: double.infinity,
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: theme.dividerColor),
+      return InkWell(
+        onTap: () async {
+          final selectedLocation = await AppRouter.push<AppUserLocation>(
+            context,
+            const LocationSearchScreen(),
+          );
+          if (selectedLocation != null && mounted) {
+            // TODO: Update user location in auth view model
+          }
+        },
+        child: Container(
+          height: 44.h,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: theme.dividerColor),
+            ),
           ),
-        ),
-        padding: EdgeInsets.symmetric(horizontal: AppConstants.gap20Px.w),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.location_on_outlined,
-              color: theme.primaryText,
-              size: 20.d,
-            ),
-            Gap(AppConstants.gap4Px.w),
-            TranslatedText(
-              authViewModel.appUser?.location?.city ?? ViewConstants.worldwide,
-              style: AppFonts.text.copyWith(fontWeight: FontWeight.w600),
-            ),
-          ],
+          padding: EdgeInsets.symmetric(horizontal: AppConstants.gap20Px.w),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.location_on_outlined,
+                color: theme.primaryText,
+                size: 20.d,
+              ),
+              Gap(AppConstants.gap4Px.w),
+              TranslatedText(
+                authViewModel.appUser?.location?.city ??
+                    ViewConstants.worldwide,
+                style: AppFonts.text.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
         ),
       );
     });

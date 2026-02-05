@@ -156,6 +156,13 @@ class ViewConstants {
   static const String imageSaved = "imageSaved";
   static const String errorSavingImage = "errorSavingImage";
   static const String worldwide = "worldwide";
+  static const String searchLocation = "searchLocation";
+  static const String searchLocationHint = "searchLocationHint";
+  static const String noLocationsFound = "noLocationsFound";
+  static const String useCurrentLocation = "useCurrentLocation";
+  static const String nearbyCities = "nearbyCities";
+  static const String recentSearches = "recentSearches";
+  static const String milesAway = "milesAway";
 
   // Post Topics
   static const String funnyAndCute = "funnyAndCute";

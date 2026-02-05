@@ -155,3 +155,10 @@ recommendations,Recommendations
 otherTopics,Others
 somethingWentWrong,Something went wrong. Please try again.
 worldwide,Worldwide
+searchLocation,Select Location
+searchLocationHint,Search city
+noLocationsFound,No locations found
+useCurrentLocation,Use current location
+nearbyCities,Nearby Cities
+recentSearches,Recent Searches
+milesAway,{} miles away

@@ -155,6 +155,7 @@ class ViewConstants {
   static const String saveImage = "saveImage";
   static const String imageSaved = "imageSaved";
   static const String errorSavingImage = "errorSavingImage";
+  static const String worldwide = "worldwide";
 
   // Post Topics
   static const String funnyAndCute = "funnyAndCute";

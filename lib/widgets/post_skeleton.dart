@@ -48,11 +48,6 @@ class SkeletonPostCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SkeletonLoader(
-                width: 20,
-                height: 10,
-                borderRadius: 2,
-              ),
             ],
           ),
         ),

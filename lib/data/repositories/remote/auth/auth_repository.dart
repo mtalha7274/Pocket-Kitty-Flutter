@@ -20,7 +20,7 @@ class AuthRepository {
       fetch: () async {
         final response = await _supabase
             .from(AppConstants.usersTable)
-            .select()
+            .select('*, locations(*, countries(*))')
             .eq('auth_id', authId)
             .single();
         return AppUser.fromJson(response);
@@ -36,6 +36,20 @@ class AuthRepository {
   Future<DataState<void>> signOut() async {
     return await ErrorHandler.onNetworkRequest<void>(
       fetch: () async => await _authService.signOut(),
+    );
+  }
+
+  Future<DataState<AppUser>> updateUser(AppUser appUser) async {
+    return await ErrorHandler.onNetworkRequest<AppUser>(
+      fetch: () async {
+        final response = await _supabase
+            .from(AppConstants.usersTable)
+            .update(appUser.toJson())
+            .eq('auth_id', appUser.authId)
+            .select()
+            .single();
+        return AppUser.fromJson(response);
+      },
     );
   }
 
@@ -74,17 +88,7 @@ class AuthRepository {
     final userData = appUser.toJson();
 
     if (userExists) {
-      return await ErrorHandler.onNetworkRequest<AppUser>(
-        fetch: () async {
-          final response = await _supabase
-              .from(AppConstants.usersTable)
-              .update(userData)
-              .eq('auth_id', authUser.id)
-              .select()
-              .single();
-          return AppUser.fromJson(response);
-        },
-      );
+      return await updateUser(appUser);
     } else {
       return await ErrorHandler.onNetworkRequest<AppUser>(
         fetch: () async {

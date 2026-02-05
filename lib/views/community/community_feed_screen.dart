@@ -131,6 +131,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
+
     return Scaffold(
       body: Column(
         children: [
@@ -183,8 +184,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                         refresh: true,
                       );
                     },
-                    height: 56.h,
+                    height: 44.h,
                   ),
+                  _locationSelection(theme),
                 ],
               ),
             ),
@@ -247,6 +249,37 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
+  }
+
+  Widget _locationSelection(BaseTheme theme) {
+    return Consumer<AuthViewModel>(builder: (context, authViewModel, _) {
+      return Container(
+        height: 44.h,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: theme.dividerColor),
+          ),
+        ),
+        padding: EdgeInsets.symmetric(horizontal: AppConstants.gap20Px.w),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.location_on_outlined,
+              color: theme.primaryText,
+              size: 20.d,
+            ),
+            Gap(AppConstants.gap4Px.w),
+            TranslatedText(
+              authViewModel.appUser?.location?.city ?? ViewConstants.worldwide,
+              style: AppFonts.text.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      );
+    });
   }
 
   Widget _buildFeed(BaseTheme theme, CommunityFeedViewModel viewModel) {

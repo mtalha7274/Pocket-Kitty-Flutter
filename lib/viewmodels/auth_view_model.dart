@@ -126,4 +126,11 @@ class AuthViewModel extends ChangeNotifier {
   Future<void> signOut() async {
     await _authRepository.signOut();
   }
+
+  Future<void> updateAppUser(AppUser appUser) async {
+    _appUser = appUser;
+    notifyListeners();
+
+    _authRepository.updateUser(appUser);
+  }
 }

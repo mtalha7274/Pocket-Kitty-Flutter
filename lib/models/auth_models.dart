@@ -53,6 +53,53 @@ enum AccountStatus {
   }
 }
 
+class AppUserLocation {
+  final int? id;
+  final String city;
+  final String country;
+  final String countryCode;
+  final double? lat;
+  final double? lng;
+
+  AppUserLocation({
+    this.id,
+    required this.city,
+    required this.country,
+    required this.countryCode,
+    this.lat,
+    this.lng,
+  });
+
+  factory AppUserLocation.fromJson(Map<String, dynamic> json) {
+    return AppUserLocation(
+      id: json['id'] as int?,
+      city: json['city'] as String,
+      country: json['countries']['country'] as String,
+      countryCode: json['countries']['iso2'] as String,
+      lat: json['lat'] as double?,
+      lng: json['lng'] as double?,
+    );
+  }
+
+  AppUserLocation copyWith({
+    int? id,
+    String? city,
+    String? country,
+    String? countryCode,
+    double? lat,
+    double? lng,
+  }) {
+    return AppUserLocation(
+      id: id ?? this.id,
+      city: city ?? this.city,
+      country: country ?? this.country,
+      countryCode: countryCode ?? this.countryCode,
+      lat: lat ?? this.lat,
+      lng: lng ?? this.lng,
+    );
+  }
+}
+
 class AppUser {
   final int? id;
   final String authId;
@@ -63,6 +110,7 @@ class AppUser {
   final AccountStatus accountStatus;
   final DateTime createdAt;
   final DateTime? lastActiveAt;
+  final AppUserLocation? location;
 
   AppUser({
     this.id,
@@ -74,6 +122,7 @@ class AppUser {
     this.accountStatus = AccountStatus.active,
     required this.createdAt,
     this.lastActiveAt,
+    this.location,
   });
 
   Map<String, dynamic> toJson() {
@@ -86,6 +135,7 @@ class AppUser {
       'account_status': accountStatus.value,
       if (lastActiveAt != null)
         'last_active_at': lastActiveAt!.toUtc().toIso8601String(),
+      if (location?.id != null) 'location_id': location!.id,
     };
   }
 
@@ -103,6 +153,9 @@ class AppUser {
       lastActiveAt: json['last_active_at'] != null
           ? DateTime.parse(json['last_active_at'] as String).toLocal()
           : null,
+      location: json['locations'] != null
+          ? AppUserLocation.fromJson(json['locations'])
+          : null,
     );
   }
 
@@ -116,6 +169,7 @@ class AppUser {
     AccountStatus? accountStatus,
     DateTime? createdAt,
     DateTime? lastActiveAt,
+    AppUserLocation? location,
   }) {
     return AppUser(
       id: id ?? this.id,
@@ -127,6 +181,7 @@ class AppUser {
       accountStatus: accountStatus ?? this.accountStatus,
       createdAt: createdAt ?? this.createdAt,
       lastActiveAt: lastActiveAt ?? this.lastActiveAt,
+      location: location ?? this.location,
     );
   }
 }

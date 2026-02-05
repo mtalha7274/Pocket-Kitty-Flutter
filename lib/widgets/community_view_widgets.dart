@@ -40,13 +40,8 @@ class CommunityFilterChips extends StatelessWidget {
       },
     );
 
-    return Container(
+    return SizedBox(
       height: height ?? 54.h,
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: theme.dividerColor),
-        ),
-      ),
       child: content,
     );
   }
@@ -64,9 +59,9 @@ class CommunityFilterChips extends StatelessWidget {
         GestureDetector(
           onTap: () => onSelected(index),
           child: Container(
+            height: 32.h,
             padding: EdgeInsets.symmetric(
-              horizontal: AppConstants.gap16Px.w,
-              vertical: AppConstants.gap6Px.h,
+              horizontal: AppConstants.gap8Px.w,
             ),
             decoration: BoxDecoration(
               color: isSelected ? theme.primary : theme.surface,

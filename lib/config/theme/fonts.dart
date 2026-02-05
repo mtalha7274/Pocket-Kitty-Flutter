@@ -22,10 +22,10 @@ class AppFonts {
     color: _theme?.subText,
   );
 
-  static TextStyle buttonText = TextStyle(
+  static TextStyle boldText = TextStyle(
     fontSize: AppConstants.font16Px.f,
     fontWeight: FontWeight.bold,
-    color: _theme?.onPrimary,
+    color: _theme?.primaryText,
   );
 
   static TextStyle inputHint = TextStyle(

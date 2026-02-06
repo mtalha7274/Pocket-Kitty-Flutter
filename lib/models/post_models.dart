@@ -152,6 +152,7 @@ class Post {
   final int likesCount;
   final int commentsCount;
   final bool isLikedByMe;
+  final int? locationId;
 
   Post({
     this.id,
@@ -168,6 +169,7 @@ class Post {
     this.authorName,
     this.authorPhotoUrl,
     this.isLikedByMe = false,
+    this.locationId,
   });
 
   Map<String, dynamic> toJson() {
@@ -179,6 +181,7 @@ class Post {
       if (status != null) 'status': status!.value,
       if (moderationNote != null) 'moderation_note': moderationNote,
       'updated_at': updatedAt.toUtc().toIso8601String(),
+      if (locationId != null) 'location_id': locationId,
     };
   }
 
@@ -204,6 +207,7 @@ class Post {
       likesCount: json['likes_count'] as int? ?? 0,
       commentsCount: json['comments_count'] as int? ?? 0,
       isLikedByMe: json['is_liked_by_me'] as bool? ?? false,
+      locationId: json['location_id'] as int?,
     );
   }
 
@@ -222,6 +226,7 @@ class Post {
     int? likesCount,
     int? commentsCount,
     bool? isLikedByMe,
+    int? locationId,
   }) {
     return Post(
       id: id ?? this.id,
@@ -238,6 +243,7 @@ class Post {
       likesCount: likesCount ?? this.likesCount,
       commentsCount: commentsCount ?? this.commentsCount,
       isLikedByMe: isLikedByMe ?? this.isLikedByMe,
+      locationId: locationId ?? this.locationId,
     );
   }
 }

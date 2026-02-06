@@ -57,6 +57,7 @@ class CreatePostViewModel extends ChangeNotifier {
       mediaUrls: null,
       status: Config.debug ? PostStatus.approved : PostStatus.pendingAi,
       updatedAt: now,
+      locationId: appUser.location?.id,
     );
 
     _progress = 0.3;

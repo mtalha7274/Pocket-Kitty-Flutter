@@ -19,6 +19,7 @@ import 'core/constants/app_constants.dart';
 import 'core/utils/device_orientation.dart';
 import 'injection_container.dart';
 import 'viewmodels/auth_view_model.dart';
+import 'viewmodels/community_feed_view_model.dart';
 import 'viewmodels/providers/language_provider.dart';
 import 'viewmodels/providers/info_provider.dart';
 import 'viewmodels/providers/theme_provider.dart';
@@ -121,6 +122,7 @@ class MainApp extends StatelessWidget {
       ChangeNotifierProvider<LanguageProvider>(create: (_) => sl()),
       ChangeNotifierProvider<InfoProvider>(create: (_) => sl(), lazy: false),
       ChangeNotifierProvider<AuthViewModel>(create: (_) => sl()),
+      ChangeNotifierProvider<CommunityFeedViewModel>(create: (_) => sl()),
     ], child: const BaseApp());
   }
 }

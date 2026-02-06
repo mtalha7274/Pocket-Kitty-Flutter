@@ -37,10 +37,11 @@ class CommunityFeedViewModel extends ChangeNotifier {
   LocationType? _locationType;
   LocationType? get locationType =>
       _locationType ?? _locationRepoLocal.getLocationType();
-  Future<void> setLocationType(LocationType locationType) async {
-    await _locationRepoLocal.saveLocationType(locationType);
+  void setLocationType(LocationType locationType) {
+    _locationRepoLocal.saveLocationType(locationType);
     _locationType = locationType;
     notifyListeners();
+    loadPosts(refresh: true);
   }
 
   bool isPostLiked(int? postId) {

@@ -28,7 +28,7 @@ class AuthViewModel extends ChangeNotifier {
   bool get isLoading => _authLoadingState == LoadingState.fetching;
 
   String? formattedLocation(LocationType? locationType) {
-    if (locationType == null) return null;
+    if (locationType == null || appUser?.location == null) return null;
     if (locationType == LocationType.city) {
       return "${appUser?.location?.city}, ${appUser?.location?.country}";
     } else if (locationType == LocationType.country) {

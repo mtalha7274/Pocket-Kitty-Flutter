@@ -14,12 +14,17 @@ class CustomDragHandle extends StatelessWidget {
     final theme = context.read<ThemeProvider>().baseTheme;
     return Padding(
       padding: EdgeInsets.symmetric(vertical: AppConstants.gap12Px.h),
-      child: Container(
-        height: 4.h,
-        width: 36.w,
-        decoration: BoxDecoration(
-            color: theme.dividerColor,
-            borderRadius: BorderRadius.all(Radius.circular(999))),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            height: 4.h,
+            width: 36.w,
+            decoration: BoxDecoration(
+                color: theme.dividerColor,
+                borderRadius: BorderRadius.all(Radius.circular(999))),
+          ),
+        ],
       ),
     );
   }

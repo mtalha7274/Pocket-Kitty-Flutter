@@ -162,3 +162,9 @@ useCurrentLocation,Use current location
 nearbyCities,Nearby Cities
 recentSearches,Recent Searches
 milesAway,{} miles away
+selectLocationSubtitle,See what's happening around you
+currentCity,Current City
+currentCountry,Current Country
+allPetStories,All pet stories
+changeLocation,Change Location
+searchForNewCity,Search for a new city

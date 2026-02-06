@@ -13,6 +13,7 @@ class AuthViewModel extends ChangeNotifier {
   AppUser? _appUser;
   String? _errorMessage;
   LoadingState _authLoadingState = LoadingState.idle;
+  bool _isFetchingAppUser = false;
 
   AuthChangeEvent? _lastProcessedEvent;
 
@@ -26,6 +27,17 @@ class AuthViewModel extends ChangeNotifier {
   LoadingState get authLoadingState => _authLoadingState;
   bool get isLoading => _authLoadingState == LoadingState.fetching;
 
+  String? formattedLocation(LocationType? locationType) {
+    if (locationType == null) return null;
+    if (locationType == LocationType.city) {
+      return "${appUser?.location?.city}, ${appUser?.location?.country}";
+    } else if (locationType == LocationType.country) {
+      return appUser?.location?.country;
+    } else {
+      return null;
+    }
+  }
+
   void _init() async {
     _authRepository.authStateChanges.listen((data) async {
       final AuthChangeEvent event = data.event;
@@ -33,6 +45,7 @@ class AuthViewModel extends ChangeNotifier {
       _user = session?.user;
 
       if (_lastProcessedEvent == event) return;
+      _lastProcessedEvent = event;
 
       try {
         printLog('[AUTH] $event');
@@ -55,8 +68,6 @@ class AuthViewModel extends ChangeNotifier {
           default:
             break;
         }
-
-        _lastProcessedEvent = event;
       } catch (e) {
         printLog('[AUTH] Error: $e');
         _authLoadingState = LoadingState.error;
@@ -83,26 +94,33 @@ class AuthViewModel extends ChangeNotifier {
     required Future<DataState<AppUser>> Function() fetchUser,
     Function()? onError,
   }) async {
+    if (_isFetchingAppUser) return;
+
+    _isFetchingAppUser = true;
     _authLoadingState = LoadingState.fetching;
     notifyListeners();
 
-    if (_user == null) {
-      _appUser = null;
-      _authLoadingState = LoadingState.fetched;
-      notifyListeners();
-      return;
-    }
+    try {
+      if (_user == null) {
+        _appUser = null;
+        _authLoadingState = LoadingState.fetched;
+        notifyListeners();
+        return;
+      }
 
-    final result = await fetchUser();
-    if (result is DataSuccess) {
-      _appUser = result.data;
-      _authLoadingState = LoadingState.fetched;
-      notifyListeners();
-    } else if (result is DataFailed) {
-      _appUser = null;
-      _authLoadingState = LoadingState.error;
-      _errorMessage = result.error;
-      onError?.call();
+      final result = await fetchUser();
+      if (result is DataSuccess) {
+        _appUser = result.data;
+        _authLoadingState = LoadingState.fetched;
+        notifyListeners();
+      } else if (result is DataFailed) {
+        _appUser = null;
+        _authLoadingState = LoadingState.error;
+        _errorMessage = result.error;
+        onError?.call();
+      }
+    } finally {
+      _isFetchingAppUser = false;
     }
   }
 

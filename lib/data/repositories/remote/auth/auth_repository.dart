@@ -94,7 +94,7 @@ class AuthRepository {
         fetch: () async {
           final response = await _supabase
               .from(AppConstants.usersTable)
-              .insert(userData)
+              .upsert(userData, onConflict: 'auth_id')
               .select()
               .single();
           return AppUser.fromJson(response);

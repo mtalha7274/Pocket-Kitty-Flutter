@@ -22,6 +22,8 @@ class PostRepository {
     required int limit,
     DateTime? lastCreatedAt,
     PostTopic? topic,
+    int? cityId,
+    int? countryId,
   }) async {
     return await ErrorHandler.onNetworkRequest<List<Post>>(
       fetch: () async {
@@ -29,6 +31,12 @@ class PostRepository {
 
         if (topic != null) {
           query = query.eq('topic', topic.value);
+        }
+
+        if (cityId != null) {
+          query = query.eq('location_id', cityId);
+        } else if (countryId != null) {
+          query = query.eq('country_id', countryId);
         }
 
         if (lastCreatedAt != null) {

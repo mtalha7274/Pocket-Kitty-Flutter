@@ -9,6 +9,7 @@ dynamic showModalSheet({
   bool showDragHandle = false,
   bool useSafeArea = true,
   bool isScrollControlled = false,
+  Color? barrierColor,
 }) async {
   final result = await showModalBottomSheet(
       useRootNavigator: true,
@@ -16,7 +17,8 @@ dynamic showModalSheet({
       useSafeArea: useSafeArea,
       showDragHandle: showDragHandle,
       isScrollControlled: isScrollControlled,
-      backgroundColor: backgroundColor,
+      backgroundColor: backgroundColor ?? Colors.transparent,
+      barrierColor: barrierColor ?? Colors.black.withOpacity(0.4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.only(
             topLeft: Radius.circular(20), topRight: Radius.circular(20)),

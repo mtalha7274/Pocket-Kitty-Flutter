@@ -1,12 +1,17 @@
 import 'package:flutter/foundation.dart';
+import 'package:provider/provider.dart';
 import '../../core/resources/data_state.dart';
 import '../../data/repositories/remote/posts/post_repository.dart';
 import '../../models/post_models.dart';
+import '../core/utils/enums.dart';
+import '../data/repositories/local/location/location_repo_local.dart';
+import '../main.dart';
+import '../models/auth_models.dart';
 import 'auth_view_model.dart';
 
 class CommunityFeedViewModel extends ChangeNotifier {
   final PostRepository _postRepository;
-  final AuthViewModel _authViewModel;
+  final LocationRepoLocal _locationRepoLocal;
 
   List<Post> _posts = [];
   final Set<int> _likedPosts = {};
@@ -16,7 +21,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
   String? _errorMessage;
   PostTopic? _selectedTopic;
 
-  CommunityFeedViewModel(this._postRepository, this._authViewModel);
+  CommunityFeedViewModel(this._postRepository, this._locationRepoLocal);
 
   List<Post> get posts => _posts;
   Set<int> get likedPosts => _likedPosts;
@@ -26,6 +31,18 @@ class CommunityFeedViewModel extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   PostTopic? get selectedTopic => _selectedTopic;
 
+  AppUser? get appUser =>
+      navigatorKey.currentContext?.read<AuthViewModel>().appUser;
+
+  LocationType? _locationType;
+  LocationType? get locationType =>
+      _locationType ?? _locationRepoLocal.getLocationType();
+  Future<void> setLocationType(LocationType locationType) async {
+    await _locationRepoLocal.saveLocationType(locationType);
+    _locationType = locationType;
+    notifyListeners();
+  }
+
   bool isPostLiked(int? postId) {
     return postId != null && _likedPosts.contains(postId);
   }
@@ -33,6 +50,22 @@ class CommunityFeedViewModel extends ChangeNotifier {
   static const int _initialLimit = 20;
   static const int _loadMoreLimit = 20;
   static const int _loadMoreThreshold = 10;
+
+  Future<DataState<List<Post>>> _getPosts({
+    required int limit,
+    DateTime? lastCreatedAt,
+    PostTopic? topic,
+  }) async {
+    return await _postRepository.getPosts(
+        limit: limit,
+        lastCreatedAt: lastCreatedAt,
+        topic: topic,
+        cityId:
+            locationType == LocationType.city ? appUser?.location?.id : null,
+        countryId: locationType == LocationType.country
+            ? appUser?.location?.countryId
+            : null);
+  }
 
   Future<void> loadPosts({PostTopic? topic, bool refresh = false}) async {
     if (refresh) {
@@ -54,7 +87,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
             ? _posts.last.createdAt
             : null;
 
-    final result = await _postRepository.getPosts(
+    final result = await _getPosts(
       limit: limit,
       lastCreatedAt: lastCreatedAt,
       topic: topic,
@@ -94,7 +127,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
 
-    final result = await _postRepository.getPosts(
+    final result = await _getPosts(
       limit: _initialLimit,
       lastCreatedAt: null,
       topic: topic,
@@ -133,7 +166,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
 
       final lastCreatedAt = _posts.isNotEmpty ? _posts.last.createdAt : null;
 
-      final result = await _postRepository.getPosts(
+      final result = await _getPosts(
         limit: _loadMoreLimit,
         lastCreatedAt: lastCreatedAt,
         topic: _selectedTopic,
@@ -173,7 +206,6 @@ class CommunityFeedViewModel extends ChangeNotifier {
   }
 
   Future<void> toggleLike(int postId) async {
-    final appUser = _authViewModel.appUser;
     if (appUser?.id == null) return;
 
     final postIndex = _posts.indexWhere((post) => post.id == postId);

@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import '../../config/theme/fonts.dart';
@@ -19,9 +20,8 @@ import '../../widgets/translated_text.dart';
 import '../../widgets/community_feed_widgets/post_card.dart';
 import '../../widgets/post_skeleton.dart';
 import '../../viewmodels/auth_view_model.dart';
-import '../../models/auth_models.dart';
-import '../../core/utils/helpers.dart';
-import 'location_search_screen.dart';
+import '../../core/utils/ui_utils.dart';
+import '../sheets/location_selection_sheet.dart';
 
 class CommunityFeedScreen extends StatefulWidget {
   const CommunityFeedScreen({super.key});
@@ -37,7 +37,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   bool _isInitialLoad = true;
 
   final List<String> _filters = [
-    ViewConstants.allPosts,
+    ViewConstants.allPosts.tr(),
     PostTopic.funnyAndCute.getLocalizedString(),
     PostTopic.healthUpdate.getLocalizedString(),
     PostTopic.diet.getLocalizedString(),
@@ -255,16 +255,17 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   }
 
   Widget _locationSelection(BaseTheme theme) {
-    return Consumer<AuthViewModel>(builder: (context, authViewModel, _) {
+    return Consumer<CommunityFeedViewModel>(builder: (context, viewModel, _) {
       return InkWell(
-        onTap: () async {
-          final selectedLocation = await AppRouter.push<AppUserLocation>(
-            context,
-            const LocationSearchScreen(),
+        onTap: () {
+          showModalSheet(
+            context: context,
+            content: LocationSelectionSheet(
+              communityFeedViewModel: viewModel,
+            ),
+            backgroundColor: Colors.transparent,
+            isScrollControlled: true,
           );
-          if (selectedLocation != null && mounted) {
-            // TODO: Update user location in auth view model
-          }
         },
         child: Container(
           height: 44.h,
@@ -285,10 +286,11 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 size: 20.d,
               ),
               Gap(AppConstants.gap4Px.w),
-              TranslatedText(
-                formatLocation(authViewModel.appUser?.location).isEmpty
-                    ? ViewConstants.worldwide
-                    : formatLocation(authViewModel.appUser?.location),
+              Text(
+                context
+                        .read<AuthViewModel>()
+                        .formattedLocation(viewModel.locationType) ??
+                    ViewConstants.worldwide.tr(),
                 style: AppFonts.text.copyWith(fontWeight: FontWeight.w600),
               ),
             ],

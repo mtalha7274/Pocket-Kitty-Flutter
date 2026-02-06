@@ -163,6 +163,12 @@ class ViewConstants {
   static const String nearbyCities = "nearbyCities";
   static const String recentSearches = "recentSearches";
   static const String milesAway = "milesAway";
+  static const String selectLocationSubtitle = "selectLocationSubtitle";
+  static const String currentCity = "currentCity";
+  static const String currentCountry = "currentCountry";
+  static const String allPetStories = "allPetStories";
+  static const String changeLocation = "changeLocation";
+  static const String searchForNewCity = "searchForNewCity";
 
   // Post Topics
   static const String funnyAndCute = "funnyAndCute";

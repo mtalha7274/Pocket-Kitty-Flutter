@@ -12,7 +12,9 @@ import 'data/managers/local/local_storage.dart';
 import 'data/managers/local/shared_preference.dart';
 import 'data/managers/remote/api_manager.dart';
 import 'data/managers/remote/dio_api_manager.dart';
+import 'data/repositories/local/auth/auth_repo_local.dart';
 import 'data/repositories/local/language.dart';
+import 'data/repositories/local/location/location_repo_local.dart';
 import 'data/repositories/local/theme.dart';
 import 'data/repositories/remote/settings/country.dart';
 import 'models/settings.dart';
@@ -71,6 +73,9 @@ Future<void> initializeDependencies() async {
   sl.registerSingleton<LanguageRepo>(LanguageRepo(sl<LocalStorageManager>()));
   sl.registerSingleton<CountryRepo>(
       CountryRepo(sl<ApiManager>(instanceName: AppConstants.countryUrl)));
+  sl.registerSingleton<AuthRepoLocal>(AuthRepoLocal(sl<LocalStorageManager>()));
+  sl.registerSingleton<LocationRepoLocal>(
+      LocationRepoLocal(sl<LocalStorageManager>()));
 
   // Supabase & Auth
   sl.registerLazySingleton(() => Supabase.instance.client);
@@ -89,10 +94,10 @@ Future<void> initializeDependencies() async {
   sl.registerFactory<InfoProvider>(
       () => InfoProvider(sl<CountryRepo>(), sl<LocalStorageManager>()));
   sl.registerFactory<AuthViewModel>(() => AuthViewModel(sl<AuthRepository>()));
-  sl.registerFactory<CommunityFeedViewModel>(
-      () => CommunityFeedViewModel(sl<PostRepository>(), sl<AuthViewModel>()));
-  sl.registerLazySingleton<CreatePostViewModel>(() => CreatePostViewModel(
-      sl<PostRepository>(), sl<AuthViewModel>(), sl<StorageRepository>()));
+  sl.registerFactory<CommunityFeedViewModel>(() =>
+      CommunityFeedViewModel(sl<PostRepository>(), sl<LocationRepoLocal>()));
+  sl.registerLazySingleton<CreatePostViewModel>(
+      () => CreatePostViewModel(sl<PostRepository>(), sl<StorageRepository>()));
   sl.registerFactory<LocationSearchViewModel>(() => LocationSearchViewModel(
       sl<LocationRepository>(), sl<LocalStorageManager>()));
 }

@@ -7,10 +7,11 @@ import '../../core/constants/app_constants.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
-import '../../core/utils/helpers.dart';
+import '../../core/utils/enums.dart';
 import '../../injection_container.dart';
 import '../../models/auth_models.dart';
 import '../../viewmodels/auth_view_model.dart';
+import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/location_search_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -28,6 +29,8 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   late final LocationSearchViewModel _viewModel;
+  late final authViewModel = context.read<AuthViewModel>();
+  late final communityFeedViewModel = context.read<CommunityFeedViewModel>();
 
   @override
   void initState() {
@@ -55,9 +58,9 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
 
   void _selectLocation(AppUserLocation location) {
     _viewModel.addToRecentSearches(location);
-    final authViewModel = context.read<AuthViewModel>();
     authViewModel
         .updateAppUser(authViewModel.appUser!.copyWith(location: location));
+    communityFeedViewModel.setLocationType(LocationType.city);
     AppRouter.pop(context, location);
   }
 
@@ -67,7 +70,7 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.watch<ThemeProvider>().baseTheme;
+    final theme = context.read<ThemeProvider>().baseTheme;
 
     return ChangeNotifierProvider.value(
       value: _viewModel,
@@ -268,7 +271,7 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    formatLocation(location),
+                    "${location.city}, ${location.country}",
                     style: TextStyle(
                       color: theme.primaryText,
                       fontSize: AppConstants.font14Px.f,
@@ -312,7 +315,7 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
             Gap(AppConstants.gap12Px.w),
             Expanded(
               child: Text(
-                formatLocation(location),
+                "${location.city}, ${location.country}",
                 style: TextStyle(
                   color: theme.primaryText,
                   fontSize: AppConstants.font14Px.f,

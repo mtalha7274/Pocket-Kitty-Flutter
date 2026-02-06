@@ -4,3 +4,9 @@ enum LoadingState {
   fetched,
   error,
 }
+
+enum LocationType {
+  city,
+  country,
+  worldwide,
+}

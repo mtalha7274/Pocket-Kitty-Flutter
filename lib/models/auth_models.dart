@@ -62,6 +62,7 @@ class AppUserLocation {
   final String countryCode;
   final double? lat;
   final double? lng;
+  final int? countryId;
 
   AppUserLocation({
     this.id,
@@ -70,6 +71,7 @@ class AppUserLocation {
     required this.countryCode,
     this.lat,
     this.lng,
+    this.countryId,
   });
 
   factory AppUserLocation.fromJson(Map<String, dynamic> json) {
@@ -80,6 +82,7 @@ class AppUserLocation {
       countryCode: json['countries']['iso2'] as String,
       lat: jsonToDouble(json['lat']),
       lng: jsonToDouble(json['lng']),
+      countryId: json['country_id'] as int?,
     );
   }
 
@@ -91,6 +94,7 @@ class AppUserLocation {
       countryCode: json['countryCode'] as String,
       lat: jsonToDouble(json['lat']),
       lng: jsonToDouble(json['lng']),
+      countryId: json['country_id'] as int?,
     );
   }
 
@@ -102,6 +106,7 @@ class AppUserLocation {
       'countryCode': countryCode,
       if (lat != null) 'lat': lat,
       if (lng != null) 'lng': lng,
+      if (countryId != null) 'country_id': countryId,
     };
   }
 
@@ -112,6 +117,7 @@ class AppUserLocation {
     String? countryCode,
     double? lat,
     double? lng,
+    int? countryId,
   }) {
     return AppUserLocation(
       id: id ?? this.id,
@@ -120,6 +126,7 @@ class AppUserLocation {
       countryCode: countryCode ?? this.countryCode,
       lat: lat ?? this.lat,
       lng: lng ?? this.lng,
+      countryId: countryId ?? this.countryId,
     );
   }
 }

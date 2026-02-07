@@ -41,7 +41,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
     _locationRepoLocal.saveLocationType(locationType);
     _locationType = locationType;
     notifyListeners();
-    loadPosts(refresh: true);
+    loadPosts(refresh: true, topic: _selectedTopic);
   }
 
   bool isPostLiked(int? postId) {

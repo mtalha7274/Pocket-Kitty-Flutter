@@ -86,7 +86,9 @@ class LocationSelectionSheet extends StatelessWidget {
                       subtitle: ViewConstants.currentCity,
                       isSelected: viewModel.locationType == LocationType.city,
                       onTap: () {
-                        viewModel.setLocationType(LocationType.city);
+                        if (viewModel.locationType != LocationType.city) {
+                          viewModel.setLocationType(LocationType.city);
+                        }
                         AppRouter.pop(context);
                       },
                     ),
@@ -99,7 +101,9 @@ class LocationSelectionSheet extends StatelessWidget {
                       isSelected:
                           viewModel.locationType == LocationType.country,
                       onTap: () {
-                        viewModel.setLocationType(LocationType.country);
+                        if (viewModel.locationType != LocationType.country) {
+                          viewModel.setLocationType(LocationType.country);
+                        }
                         AppRouter.pop(context);
                       },
                     ),
@@ -114,7 +118,9 @@ class LocationSelectionSheet extends StatelessWidget {
                         viewModel.locationType == LocationType.worldwide ||
                             viewModel.locationType == null,
                     onTap: () {
-                      viewModel.setLocationType(LocationType.worldwide);
+                      if (viewModel.locationType != LocationType.worldwide) {
+                        viewModel.setLocationType(LocationType.worldwide);
+                      }
                       AppRouter.pop(context);
                     },
                   ),

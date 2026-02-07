@@ -226,24 +226,22 @@ class CommentCard extends StatelessWidget {
         AppRouter.push(
           context,
           ImageViewerScreen(imageReference: imageReference),
-          transition: RouteTransition.fade,
         );
       },
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppConstants.radius10Px),
-          color: theme.dividerColor,
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppConstants.radius10Px),
-          child: SupabaseImage(
-            imageReference: imageReference,
-            bucket: AppConstants.communityStorageBucket,
-            fit: BoxFit.contain,
-            placeholder: Container(
-              width: double.infinity,
-              height: MediaQuery.of(context).size.height,
-              color: theme.dividerColor,
+      child: Hero(
+        tag: 'image_$imageReference',
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppConstants.radius10Px),
+            color: theme.dividerColor,
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppConstants.radius10Px),
+            child: SupabaseImage(
+              key: Key(imageReference),
+              imageReference: imageReference,
+              bucket: AppConstants.communityStorageBucket,
+              fit: BoxFit.contain,
             ),
           ),
         ),

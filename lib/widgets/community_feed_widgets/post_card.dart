@@ -713,13 +713,16 @@ class _PostCardState extends State<PostCard>
           transition: RouteTransition.fade,
         );
       },
-      child: SupabaseImage(
-        key: Key(imageReference),
-        imageReference: imageReference,
-        bucket: AppConstants.communityStorageBucket,
-        fit: BoxFit.cover,
-        width: width,
-        height: height,
+      child: Hero(
+        tag: 'image_$imageReference',
+        child: SupabaseImage(
+          key: Key(imageReference),
+          imageReference: imageReference,
+          bucket: AppConstants.communityStorageBucket,
+          fit: BoxFit.cover,
+          width: width,
+          height: height,
+        ),
       ),
     );
   }

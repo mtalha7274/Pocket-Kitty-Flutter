@@ -127,20 +127,28 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
               showBottomBorder: false,
             ),
             Expanded(
-              child: GestureDetector(
-                onDoubleTapDown: _handleDoubleTap,
-                child: InteractiveViewer(
-                  transformationController: _transformationController,
-                  minScale: 1.0,
-                  maxScale: 4.0,
-                  panEnabled: true,
-                  scaleEnabled: true,
-                  child: SupabaseImage(
-                    imageReference: widget.imageReference,
-                    bucket: AppConstants.communityStorageBucket,
-                    fit: BoxFit.contain,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  GestureDetector(
+                    onDoubleTapDown: _handleDoubleTap,
+                    child: InteractiveViewer(
+                      transformationController: _transformationController,
+                      minScale: 1.0,
+                      maxScale: 4.0,
+                      panEnabled: true,
+                      scaleEnabled: true,
+                      child: Hero(
+                        tag: 'image_${widget.imageReference}',
+                        child: SupabaseImage(
+                          key: Key(widget.imageReference),
+                          imageReference: widget.imageReference,
+                          bucket: AppConstants.communityStorageBucket,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           ],

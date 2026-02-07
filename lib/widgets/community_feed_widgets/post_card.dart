@@ -710,6 +710,7 @@ class _PostCardState extends State<PostCard>
         AppRouter.push(
           context,
           ImageViewerScreen(imageReference: imageReference),
+          transition: RouteTransition.fade,
         );
       },
       child: SupabaseImage(

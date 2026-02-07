@@ -6,14 +6,14 @@ import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/viewmodels/providers/theme_provider.dart';
 import 'package:provider/provider.dart';
 
-class CommunityFilterChips extends StatelessWidget {
+class TopicsTile extends StatelessWidget {
   final List<String> items;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
   final double? height;
   final EdgeInsets? padding;
 
-  const CommunityFilterChips({
+  const TopicsTile({
     super.key,
     required this.items,
     required this.selectedIndex,
@@ -56,7 +56,11 @@ class CommunityFilterChips extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         GestureDetector(
-          onTap: () => onSelected(index),
+          onTap: () {
+            if (!isSelected) {
+              onSelected(index);
+            }
+          },
           child: Container(
             height: 32.h,
             padding: EdgeInsets.symmetric(

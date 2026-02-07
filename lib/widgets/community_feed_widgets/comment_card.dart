@@ -226,6 +226,7 @@ class CommentCard extends StatelessWidget {
         AppRouter.push(
           context,
           ImageViewerScreen(imageReference: imageReference),
+          transition: RouteTransition.fade,
         );
       },
       child: Container(

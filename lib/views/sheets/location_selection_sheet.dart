@@ -144,6 +144,7 @@ class LocationSelectionSheet extends StatelessWidget {
                           await AppRouter.push<AppUserLocation>(
                         context,
                         const LocationSearchScreen(),
+                        transition: RouteTransition.bottomUp,
                       );
                       if (selectedLocation != null && context.mounted) {
                         authViewModel.updateAppUser(

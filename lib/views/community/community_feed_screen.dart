@@ -15,7 +15,7 @@ import '../../core/constants/app_constants.dart';
 import '../../models/post_models.dart';
 import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
-import '../../widgets/community_view_widgets.dart';
+import '../../widgets/community_feed_widgets/topics_tile.dart';
 import '../../widgets/translated_text.dart';
 import '../../widgets/community_feed_widgets/post_card.dart';
 import '../../widgets/post_skeleton.dart';
@@ -176,7 +176,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                       Gap(AppConstants.gap8Px.w),
                     ],
                   ),
-                  CommunityFilterChips(
+                  TopicsTile(
                     items: _filters,
                     selectedIndex: _selectedFilterIndex,
                     onSelected: (index) {

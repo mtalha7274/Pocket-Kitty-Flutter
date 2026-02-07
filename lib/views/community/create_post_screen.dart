@@ -10,7 +10,7 @@ import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
-import 'package:pet_assistant/widgets/community_view_widgets.dart';
+import 'package:pet_assistant/widgets/community_feed_widgets/topics_tile.dart';
 import 'package:pet_assistant/widgets/custom_app_bar.dart';
 import 'package:pet_assistant/widgets/custom_button.dart';
 import 'package:provider/provider.dart';
@@ -566,7 +566,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
             ],
           ),
         ),
-        CommunityFilterChips(
+        TopicsTile(
           items: _chips,
           selectedIndex: _selectedChipIndex,
           onSelected: (index) => setState(() => _selectedChipIndex = index),

@@ -58,9 +58,9 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
 
   void _selectLocation(AppUserLocation location) {
     _viewModel.addToRecentSearches(location);
+    communityFeedViewModel.setLocationType(LocationType.city);
     authViewModel
         .updateAppUser(authViewModel.appUser!.copyWith(location: location));
-    communityFeedViewModel.setLocationType(LocationType.city);
     AppRouter.pop(context, location);
   }
 

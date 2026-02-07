@@ -21,7 +21,7 @@ import '../../widgets/community_feed_widgets/post_card.dart';
 import '../../widgets/post_skeleton.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../core/utils/ui_utils.dart';
-import '../sheets/location_selection_sheet.dart';
+import '../sheets/location_type_selection_sheet.dart';
 
 class CommunityFeedScreen extends StatefulWidget {
   const CommunityFeedScreen({super.key});
@@ -260,7 +260,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         onTap: () {
           showModalSheet(
             context: context,
-            content: LocationSelectionSheet(
+            content: LocationTypeSelectionSheet(
               communityFeedViewModel: viewModel,
             ),
             backgroundColor: Colors.transparent,

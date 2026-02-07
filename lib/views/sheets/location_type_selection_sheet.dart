@@ -16,10 +16,10 @@ import '../../widgets/translated_text.dart';
 import 'package:provider/provider.dart';
 import '../community/location_search_screen.dart';
 
-class LocationSelectionSheet extends StatelessWidget {
+class LocationTypeSelectionSheet extends StatelessWidget {
   final CommunityFeedViewModel? communityFeedViewModel;
 
-  const LocationSelectionSheet({
+  const LocationTypeSelectionSheet({
     super.key,
     this.communityFeedViewModel,
   });

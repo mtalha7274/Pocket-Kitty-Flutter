@@ -137,6 +137,10 @@ class ViewConstants {
   // Comments
   static const String comments = "comments";
   static const String reply = "reply";
+  static const String viewOneReply = "viewOneReply";
+  static const String viewReplies = "viewReplies";
+  static const String viewMoreReplies = "viewMoreReplies";
+  static const String replyingTo = "replyingTo";
   static const String loadingMore = "loadingMore";
   static const String addCommentPlaceholder = "addCommentPlaceholder";
   static const String signInToApp = "signInToApp";

@@ -118,6 +118,10 @@ question,Question
 funny,Funny
 comments,Comments
 reply,Reply
+viewOneReply,View 1 reply
+viewReplies,View {} replies
+viewMoreReplies,View more replies
+replyingTo,Replying to {}
 loadingMore,Loading more...
 addCommentPlaceholder,Add a comment...
 signInToApp,Sign In to {}

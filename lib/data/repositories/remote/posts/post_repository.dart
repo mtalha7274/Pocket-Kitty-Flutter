@@ -1,4 +1,3 @@
-import 'package:pet_assistant/core/utils/helpers.dart';
 import 'package:pet_assistant/main.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -134,7 +133,32 @@ class PostRepository {
         final response =
             await query.order('created_at', ascending: false).limit(limit);
 
-        printLog("response: $response");
+        final List<PostComment> comments = (response as List)
+            .map((json) => PostComment.fromJson(json as Map<String, dynamic>))
+            .toList();
+        return comments;
+      },
+    );
+  }
+
+  Future<DataState<List<PostComment>>> getReplies({
+    required int parentId,
+    required int limit,
+    DateTime? lastCreatedAt,
+  }) async {
+    return await ErrorHandler.onNetworkRequest<List<PostComment>>(
+      fetch: () async {
+        var query = _supabase
+            .from(AppConstants.postCommentsView)
+            .select()
+            .eq('parent_id', parentId);
+
+        if (lastCreatedAt != null) {
+          query = query.lt('created_at', lastCreatedAt.toIso8601String());
+        }
+
+        final response =
+            await query.order('created_at', ascending: false).limit(limit);
 
         final List<PostComment> comments = (response as List)
             .map((json) => PostComment.fromJson(json as Map<String, dynamic>))

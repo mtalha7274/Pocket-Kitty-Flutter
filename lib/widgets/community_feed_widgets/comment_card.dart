@@ -50,7 +50,8 @@ class CommentCard extends StatelessWidget {
     final likesCount = comment.likesCount;
 
     return Padding(
-      padding: EdgeInsets.all(AppConstants.gap16Px.w),
+      padding: EdgeInsets.symmetric(
+          vertical: AppConstants.gap12Px.h, horizontal: AppConstants.gap16Px.w),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

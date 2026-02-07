@@ -16,6 +16,9 @@ class CommentsViewModel extends ChangeNotifier {
 
   List<PostComment> _comments = [];
   final Map<int, Map<String, dynamic>> _authors = {};
+  final Map<int, List<PostComment>> _replies = {};
+  final Set<int> _loadingReplies = {};
+  final Map<int, bool> _repliesHasMore = {};
   bool _isLoading = false;
   bool _isLoadingMore = false;
   bool _isCreating = false;
@@ -40,11 +43,32 @@ class CommentsViewModel extends ChangeNotifier {
   static const int _initialLimit = 25;
   static const int _loadMoreLimit = 25;
   static const int _loadMoreThreshold = 15;
+  static const int _repliesLimit = 10;
+
+  List<PostComment> getRepliesForComment(int commentId) {
+    return _replies[commentId] ?? [];
+  }
+
+  bool isLoadingRepliesFor(int commentId) {
+    return _loadingReplies.contains(commentId);
+  }
+
+  bool hasMoreRepliesFor(PostComment comment) {
+    if (comment.id == null || comment.repliesCount == 0) return false;
+    final loaded = _replies[comment.id]?.length ?? 0;
+    if (_repliesHasMore.containsKey(comment.id)) {
+      return _repliesHasMore[comment.id]!;
+    }
+    return comment.repliesCount > loaded;
+  }
 
   Future<void> loadComments({bool refresh = false}) async {
     if (refresh) {
       _comments.clear();
       _authors.clear();
+      _replies.clear();
+      _loadingReplies.clear();
+      _repliesHasMore.clear();
       _hasMore = true;
     }
 
@@ -130,9 +154,71 @@ class CommentsViewModel extends ChangeNotifier {
     }
   }
 
+  Future<void> loadReplies(int parentCommentId) async {
+    if (_loadingReplies.contains(parentCommentId)) return;
+    _loadingReplies.add(parentCommentId);
+    notifyListeners();
+
+    final existingReplies = _replies[parentCommentId] ?? [];
+    DateTime? lastCreatedAt;
+    if (existingReplies.isNotEmpty) {
+      lastCreatedAt = existingReplies.last.createdAt;
+    }
+
+    final result = await _postRepository.getReplies(
+      parentId: parentCommentId,
+      limit: _repliesLimit,
+      lastCreatedAt: lastCreatedAt,
+    );
+
+    if (result is DataSuccess) {
+      final newReplies = result.data ?? [];
+      final existingIds = existingReplies.map((r) => r.id).toSet();
+      final uniqueNewReplies =
+          newReplies.where((r) => !existingIds.contains(r.id)).toList();
+
+      if (!_replies.containsKey(parentCommentId)) {
+        _replies[parentCommentId] = [];
+      }
+      _replies[parentCommentId]!.addAll(uniqueNewReplies);
+      _repliesHasMore[parentCommentId] = newReplies.length == _repliesLimit;
+
+      final authorIds =
+          uniqueNewReplies.map((r) => r.authorId).toSet().toList();
+      if (authorIds.isNotEmpty) {
+        final authorsResult = await _postRepository.getAuthorsByIds(authorIds);
+        if (authorsResult is DataSuccess) {
+          _authors.addAll(authorsResult.data ?? {});
+        }
+      }
+    }
+
+    _loadingReplies.remove(parentCommentId);
+    notifyListeners();
+  }
+
+  void _insertNewComment(PostComment comment, int? parentId) {
+    if (parentId != null) {
+      if (!_replies.containsKey(parentId)) {
+        _replies[parentId] = [];
+      }
+      _replies[parentId]!.insert(0, comment);
+
+      final parentIndex = _comments.indexWhere((c) => c.id == parentId);
+      if (parentIndex != -1) {
+        _comments[parentIndex] = _comments[parentIndex].copyWith(
+          repliesCount: _comments[parentIndex].repliesCount + 1,
+        );
+      }
+    } else {
+      _comments.insert(0, comment);
+    }
+  }
+
   Future<DataState<PostComment>> createComment({
     required String content,
     String? imagePath,
+    int? parentId,
   }) async {
     _isCreating = true;
     _errorMessage = null;
@@ -151,6 +237,7 @@ class CommentsViewModel extends ChangeNotifier {
       postId: postId,
       authorId: appUser.id!,
       content: content,
+      parentId: parentId,
       updatedAt: now,
     );
 
@@ -189,22 +276,22 @@ class CommentsViewModel extends ChangeNotifier {
             );
 
             if (updateResult is DataSuccess && updateResult.data != null) {
-              _comments.insert(0, updateResult.data!);
+              _insertNewComment(updateResult.data!, parentId);
             } else {
-              _comments.insert(0, newComment);
+              _insertNewComment(newComment, parentId);
             }
           } else {
-            _comments.insert(0, newComment);
+            _insertNewComment(newComment, parentId);
           }
         } else {
-          _comments.insert(0, newComment);
+          _insertNewComment(newComment, parentId);
         }
       } else {
-        _comments.insert(0, newComment);
+        _insertNewComment(newComment, parentId);
       }
     } else if (result is DataSuccess) {
       final newComment = result.data!;
-      _comments.insert(0, newComment);
+      _insertNewComment(newComment, parentId);
     }
 
     if (result is DataSuccess) {
@@ -262,6 +349,46 @@ class CommentsViewModel extends ChangeNotifier {
           isLikedByMe: false,
         );
       }
+      notifyListeners();
+    }
+  }
+
+  Future<void> toggleReplyLike(int parentCommentId, int replyId) async {
+    final appUser = _authViewModel.appUser;
+    if (appUser?.id == null) return;
+
+    final replies = _replies[parentCommentId];
+    if (replies == null) return;
+
+    final replyIndex = replies.indexWhere((r) => r.id == replyId);
+    if (replyIndex == -1) return;
+
+    final reply = replies[replyIndex];
+    final isLiked = reply.isLikedByMe;
+    final oldLikesCount = reply.likesCount;
+
+    if (isLiked) {
+      replies[replyIndex] = reply.copyWith(
+        likesCount: (oldLikesCount - 1).clamp(0, double.infinity).toInt(),
+        isLikedByMe: false,
+      );
+    } else {
+      replies[replyIndex] = reply.copyWith(
+        likesCount: oldLikesCount + 1,
+        isLikedByMe: true,
+      );
+    }
+    notifyListeners();
+
+    final result = isLiked
+        ? await _postRepository.unlikeComment(replyId, appUser!.id!)
+        : await _postRepository.likeComment(replyId, appUser!.id!);
+
+    if (result is DataFailed) {
+      replies[replyIndex] = reply.copyWith(
+        likesCount: oldLikesCount,
+        isLikedByMe: isLiked,
+      );
       notifyListeners();
     }
   }

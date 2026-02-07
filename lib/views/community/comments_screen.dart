@@ -18,6 +18,7 @@ import '../../core/resources/data_state.dart';
 import '../../data/repositories/remote/posts/post_repository.dart';
 import '../../data/repositories/remote/storage/storage_repository.dart';
 import '../../injection_container.dart';
+import '../../models/post_models.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/comments_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
@@ -43,12 +44,15 @@ class _CommentsScreenState extends State<CommentsScreen>
     with ImagePickerMixin, ImageEditorMixin {
   late final CommentsViewModel _viewModel;
   final TextEditingController _commentController = TextEditingController();
+  final FocusNode _commentFocusNode = FocusNode();
   ScrollController? _scrollController;
   bool _hasText = false;
   XFile? _selectedImage;
   bool _isCompressing = false;
   double _compressionProgress = 0.0;
   String? _compressedImagePath;
+  int? _replyingToCommentId;
+  String? _replyingToAuthorName;
 
   @override
   void initState() {
@@ -76,6 +80,7 @@ class _CommentsScreenState extends State<CommentsScreen>
   void dispose() {
     _scrollController?.removeListener(_onScroll);
     _commentController.dispose();
+    _commentFocusNode.dispose();
     super.dispose();
   }
 
@@ -95,6 +100,21 @@ class _CommentsScreenState extends State<CommentsScreen>
         _viewModel.loadMoreIfNeeded(comments.length - 30);
       }
     }
+  }
+
+  void _startReply(int commentId, String authorName) {
+    setState(() {
+      _replyingToCommentId = commentId;
+      _replyingToAuthorName = authorName;
+    });
+    _commentFocusNode.requestFocus();
+  }
+
+  void _cancelReply() {
+    setState(() {
+      _replyingToCommentId = null;
+      _replyingToAuthorName = null;
+    });
   }
 
   @override
@@ -171,20 +191,11 @@ class _CommentsScreenState extends State<CommentsScreen>
     ScrollController scrollController,
   ) {
     final comments = viewModel.comments;
-    final authors = viewModel.authors;
 
-    return ListView.separated(
+    return ListView.builder(
       controller: scrollController,
-      padding: EdgeInsets.zero,
+      padding: EdgeInsets.symmetric(vertical: AppConstants.gap12Px.h),
       itemCount: comments.length + (viewModel.isLoadingMore ? 1 : 0),
-      separatorBuilder: (context, index) {
-        if (index >= comments.length) return SizedBox.shrink();
-        return Divider(
-          height: 1,
-          thickness: 1,
-          color: theme.dividerColor.withAlpha(102),
-        );
-      },
       itemBuilder: (context, index) {
         if (index >= comments.length) {
           return Padding(
@@ -213,21 +224,136 @@ class _CommentsScreenState extends State<CommentsScreen>
           );
         }
 
-        final comment = comments[index];
-        final author = authors[comment.authorId];
-        final authorName =
-            author?['name'] as String? ?? ViewConstants.unknown.tr();
-        final authorPhotoUrl = author?['photo_url'] as String?;
+        return _buildCommentItem(theme, comments[index]);
+      },
+    );
+  }
 
-        return CommentCard(
+  Widget _buildCommentItem(BaseTheme theme, PostComment comment) {
+    final author = _viewModel.authors[comment.authorId];
+    final authorName = author?['name'] as String? ?? ViewConstants.unknown.tr();
+    final authorPhotoUrl = author?['photo_url'] as String?;
+
+    final replies = comment.id != null
+        ? _viewModel.getRepliesForComment(comment.id!)
+        : <PostComment>[];
+    final isLoadingReplies =
+        comment.id != null && _viewModel.isLoadingRepliesFor(comment.id!);
+    final hasMoreReplies = _viewModel.hasMoreRepliesFor(comment);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CommentCard(
           comment: comment,
           authorName: authorName,
           authorPhotoUrl: authorPhotoUrl,
           onLikeTap: comment.id != null
               ? () => _viewModel.toggleLike(comment.id!)
               : null,
-        );
-      },
+          onReplyTap: comment.id != null
+              ? () => _startReply(comment.id!, authorName)
+              : null,
+        ),
+        if (replies.isNotEmpty)
+          ...replies.map((reply) {
+            final replyAuthor = _viewModel.authors[reply.authorId];
+            final replyAuthorName =
+                replyAuthor?['name'] as String? ?? ViewConstants.unknown.tr();
+            final replyAuthorPhotoUrl = replyAuthor?['photo_url'] as String?;
+            return Padding(
+              padding: EdgeInsets.only(left: 40.w),
+              child: CommentCard(
+                comment: reply,
+                authorName: replyAuthorName,
+                authorPhotoUrl: replyAuthorPhotoUrl,
+                onLikeTap: reply.id != null
+                    ? () => _viewModel.toggleReplyLike(comment.id!, reply.id!)
+                    : null,
+              ),
+            );
+          }),
+        if (isLoadingReplies)
+          Container(
+            padding: EdgeInsets.only(left: 56.w),
+            height: 24.h,
+            alignment: Alignment.centerLeft,
+            child: SizedBox(
+              width: 16.w,
+              height: 16.w,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: theme.subText,
+              ),
+            ),
+          ),
+        if (!isLoadingReplies && hasMoreReplies)
+          _buildViewRepliesButton(theme, comment),
+      ],
+    );
+  }
+
+  Widget _buildViewRepliesButton(BaseTheme theme, PostComment comment) {
+    final replies = _viewModel.getRepliesForComment(comment.id!);
+    final remainingCount = comment.repliesCount - replies.length;
+    final text = replies.isEmpty
+        ? (remainingCount == 1
+            ? ViewConstants.viewOneReply.tr()
+            : ViewConstants.viewReplies.tr(args: [remainingCount.toString()]))
+        : ViewConstants.viewMoreReplies.tr();
+
+    return GestureDetector(
+      onTap: () => _viewModel.loadReplies(comment.id!),
+      child: Container(
+        padding: EdgeInsets.only(left: 56.w),
+        height: 24.h,
+        alignment: Alignment.centerLeft,
+        child: Row(
+          children: [
+            Container(
+              width: 24.w,
+              height: 1,
+              color: theme.subText.withAlpha(128),
+            ),
+            SizedBox(width: AppConstants.gap8Px.w),
+            Text(
+              text,
+              style: TextStyle(
+                fontSize: AppConstants.font12Px.f,
+                fontWeight: FontWeight.w600,
+                color: theme.subText,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildReplyIndicator(BaseTheme theme) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: AppConstants.gap16Px.w,
+        vertical: AppConstants.gap8Px.h,
+      ),
+      color: theme.dividerColor.withAlpha(77),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              ViewConstants.replyingTo.tr(args: [_replyingToAuthorName ?? '']),
+              style: TextStyle(
+                fontSize: AppConstants.font12Px.f,
+                color: theme.subText,
+              ),
+            ),
+          ),
+          GestureDetector(
+            onTap: _cancelReply,
+            child: Icon(Icons.close, size: 16.d, color: theme.subText),
+          ),
+        ],
+      ),
     );
   }
 
@@ -241,6 +367,7 @@ class _CommentsScreenState extends State<CommentsScreen>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (_replyingToCommentId != null) _buildReplyIndicator(theme),
           if (_selectedImage != null) _buildImagePreview(context, theme),
           _buildTextField(context, theme),
           _buildGalleryAndPostButton(theme),
@@ -297,6 +424,7 @@ class _CommentsScreenState extends State<CommentsScreen>
   Widget _buildTextField(BuildContext context, BaseTheme theme) {
     return TextField(
       controller: _commentController,
+      focusNode: _commentFocusNode,
       onTapOutside: (event) {
         FocusScope.of(context).unfocus();
       },
@@ -498,9 +626,11 @@ class _CommentsScreenState extends State<CommentsScreen>
     FocusScope.of(context).unfocus();
 
     final imagePath = _compressedImagePath ?? _selectedImage?.path;
+    final parentId = _replyingToCommentId;
     final result = await _viewModel.createComment(
       content: content,
       imagePath: imagePath,
+      parentId: parentId,
     );
 
     if (result is DataSuccess && mounted) {
@@ -510,6 +640,8 @@ class _CommentsScreenState extends State<CommentsScreen>
         _compressedImagePath = null;
         _isCompressing = false;
         _compressionProgress = 0.0;
+        _replyingToCommentId = null;
+        _replyingToAuthorName = null;
       });
     }
   }

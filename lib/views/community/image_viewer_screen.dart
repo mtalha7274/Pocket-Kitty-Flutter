@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:image_gallery_saver_plus/image_gallery_saver_plus.dart';
@@ -62,21 +63,49 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
     super.dispose();
   }
 
-  void _handleDoubleTap() {
-    if (_transformationController.value.isIdentity()) {
-      return;
+  void _handleDoubleTap(TapDownDetails details) {
+    final position = details.localPosition;
+
+    final currentValue = _transformationController.value;
+    final currentScale = _getScale(currentValue);
+    final isAtOriginalSize = (currentScale - 1.0).abs() < 0.1;
+
+    Matrix4 endMatrix;
+
+    if (isAtOriginalSize) {
+      const double zoom = 2.0;
+
+      endMatrix = Matrix4.identity()
+        ..translateByDouble(
+          -position.dx * (zoom - 1),
+          -position.dy * (zoom - 1),
+          0,
+          1,
+        )
+        ..scaleByDouble(zoom, zoom, 1.0, 1.0);
+    } else {
+      endMatrix = Matrix4.identity();
     }
 
     _animation = Matrix4Tween(
       begin: _transformationController.value,
-      end: Matrix4.identity(),
+      end: endMatrix,
     ).animate(
       CurvedAnimation(
         parent: _animationController,
         curve: Curves.easeInOut,
       ),
     );
+
     _animationController.forward(from: 0);
+  }
+
+  double _getScale(Matrix4 matrix) {
+    final scaleX = math.sqrt(
+      matrix.entry(0, 0) * matrix.entry(0, 0) +
+          matrix.entry(1, 0) * matrix.entry(1, 0),
+    );
+    return scaleX;
   }
 
   @override
@@ -99,7 +128,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
             ),
             Expanded(
               child: GestureDetector(
-                onDoubleTap: _handleDoubleTap,
+                onDoubleTapDown: _handleDoubleTap,
                 child: InteractiveViewer(
                   transformationController: _transformationController,
                   minScale: 1.0,

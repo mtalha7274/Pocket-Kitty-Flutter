@@ -127,18 +127,18 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
               showBottomBorder: false,
             ),
             Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  GestureDetector(
-                    onDoubleTapDown: _handleDoubleTap,
-                    child: InteractiveViewer(
-                      transformationController: _transformationController,
-                      minScale: 1.0,
-                      maxScale: 4.0,
-                      panEnabled: true,
-                      scaleEnabled: true,
-                      child: Hero(
+              child: InteractiveViewer(
+                transformationController: _transformationController,
+                minScale: 1.0,
+                maxScale: 4.0,
+                panEnabled: true,
+                scaleEnabled: true,
+                child: GestureDetector(
+                  onDoubleTapDown: _handleDoubleTap,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Hero(
                         tag: 'image_${widget.imageReference}',
                         child: SupabaseImage(
                           key: Key(widget.imageReference),
@@ -146,9 +146,9 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
                           bucket: AppConstants.communityStorageBucket,
                         ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ],

@@ -525,21 +525,23 @@ class _PostCardState extends State<PostCard>
   Widget _buildImageGrid(
       BuildContext context, BaseTheme theme, List<String> imageReferences) {
     final screenWidth = MediaQuery.of(context).size.width;
+    final screenHeight = MediaQuery.of(context).size.height;
     final imageSize = screenWidth;
     final halfSize = (screenWidth - 1.d) / 2;
+    final maxSingleImageHeight = screenHeight * 0.6;
 
     if (imageReferences.length == 1) {
       return Container(
         width: imageSize,
-        height: imageSize,
+        constraints: BoxConstraints(maxHeight: maxSingleImageHeight),
         color: theme.surface,
         child: _buildTappableImage(
           context,
           theme,
           imageReferences[0],
           0,
-          imageSize,
-          imageSize,
+          halfSize,
+          null,
         ),
       );
     }
@@ -703,7 +705,7 @@ class _PostCardState extends State<PostCard>
     String imageReference,
     int index,
     double width,
-    double height,
+    double? height,
   ) {
     return GestureDetector(
       onTap: () {

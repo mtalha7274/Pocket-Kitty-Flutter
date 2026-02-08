@@ -222,7 +222,7 @@ class LocationTypeSelectionSheet extends StatelessWidget {
                   TranslatedText(
                     subtitle,
                     style: TextStyle(
-                      fontSize: AppConstants.font11Px.f,
+                      fontSize: AppConstants.font12Px.f,
                       fontWeight: FontWeight.w500,
                       color: isSelected ? theme.primary : theme.subText,
                     ),

@@ -284,7 +284,7 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
                       tr(ViewConstants.milesAway, args: [distance]),
                       style: TextStyle(
                         color: theme.subText,
-                        fontSize: AppConstants.font11Px.f,
+                        fontSize: AppConstants.font12Px.f,
                       ),
                     ),
                   ],

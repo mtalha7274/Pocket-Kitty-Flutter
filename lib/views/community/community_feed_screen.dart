@@ -4,6 +4,7 @@ import 'package:gap/gap.dart';
 import '../../config/theme/fonts.dart';
 import '../../core/utils/enums.dart';
 import '../../widgets/custom_refresh_indicator.dart';
+import '../notifications_screen.dart';
 import 'create_post_screen.dart';
 import 'package:provider/provider.dart';
 import '../../config/router/app_router.dart';
@@ -154,7 +155,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                       ),
                       const Spacer(),
                       IconButton(
-                        onPressed: () {},
+                        onPressed: () {
+                          AppRouter.push(context, const NotificationsScreen());
+                        },
                         icon: Icon(
                           Icons.notifications_outlined,
                           color: theme.primaryText,

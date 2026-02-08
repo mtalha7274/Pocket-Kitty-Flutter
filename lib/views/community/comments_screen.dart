@@ -25,6 +25,7 @@ import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_drag_handle.dart';
 import '../../widgets/community_feed_widgets/comment_card.dart';
+import '../../widgets/community_feed_widgets/skeleton_comment_card.dart';
 import '../mixins/image_editor.dart';
 import '../mixins/image_picker.dart';
 
@@ -150,10 +151,13 @@ class _CommentsScreenState extends State<CommentsScreen>
                       builder: (context, child) {
                         if (_viewModel.isLoading &&
                             _viewModel.comments.isEmpty) {
-                          return Center(
-                            child: CircularProgressIndicator(
-                              color: theme.primary,
-                            ),
+                          return ListView.builder(
+                            controller: scrollController,
+                            padding: EdgeInsets.symmetric(
+                                vertical: AppConstants.gap12Px.h),
+                            itemCount: 5,
+                            itemBuilder: (context, index) =>
+                                const SkeletonCommentCard(),
                           );
                         }
 

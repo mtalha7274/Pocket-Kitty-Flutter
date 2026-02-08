@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../core/constants/app_constants.dart';
-import '../../core/extensions/double.dart';
-import 'skeleton_loader.dart';
+import '../../../core/constants/app_constants.dart';
+import '../../../core/extensions/double.dart';
+import '../skeleton_loader.dart';
 
 class SkeletonPostCard extends StatelessWidget {
   const SkeletonPostCard({super.key, this.showDivider = true});

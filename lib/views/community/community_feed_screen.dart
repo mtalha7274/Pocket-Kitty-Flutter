@@ -18,7 +18,7 @@ import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/community_feed_widgets/topics_tile.dart';
 import '../../widgets/translated_text.dart';
 import '../../widgets/community_feed_widgets/post_card.dart';
-import '../../widgets/post_skeleton.dart';
+import '../../widgets/community_feed_widgets/skeleton_post_card.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../core/utils/ui_utils.dart';
 import '../sheets/location_type_selection_sheet.dart';

@@ -20,7 +20,7 @@ class AuthRepository {
       fetch: () async {
         final response = await _supabase
             .from(AppConstants.usersTable)
-            .select('*, locations(*, countries(*))')
+            .select('*, locations(*, countries(*)), devices(*)')
             .eq('auth_id', authId)
             .single();
         return AppUser.fromJson(response);

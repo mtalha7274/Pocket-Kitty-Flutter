@@ -1,5 +1,35 @@
 import '../core/utils/helpers.dart';
 
+enum DevicePlatform {
+  ios,
+  android,
+  web;
+
+  String get value {
+    switch (this) {
+      case DevicePlatform.ios:
+        return 'IOS';
+      case DevicePlatform.android:
+        return 'ANDROID';
+      case DevicePlatform.web:
+        return 'WEB';
+    }
+  }
+
+  static DevicePlatform fromString(String value) {
+    switch (value.toUpperCase()) {
+      case 'IOS':
+        return DevicePlatform.ios;
+      case 'ANDROID':
+        return DevicePlatform.android;
+      case 'WEB':
+        return DevicePlatform.web;
+      default:
+        return DevicePlatform.android;
+    }
+  }
+}
+
 enum UserTier {
   free,
   premium;
@@ -131,6 +161,65 @@ class AppUserLocation {
   }
 }
 
+class AppUserDevice {
+  final int? id;
+  final DateTime createdAt;
+  final int userId;
+  final String token;
+  final DevicePlatform platform;
+  final DateTime? lastActiveAt;
+
+  AppUserDevice({
+    this.id,
+    required this.createdAt,
+    required this.userId,
+    required this.token,
+    required this.platform,
+    this.lastActiveAt,
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'user_id': userId,
+      'token': token,
+      'platform': platform.value,
+      if (lastActiveAt != null)
+        'last_active_at': lastActiveAt!.toUtc().toIso8601String(),
+    };
+  }
+
+  factory AppUserDevice.fromJson(Map<String, dynamic> json) {
+    return AppUserDevice(
+      id: json['id'] as int?,
+      createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
+      userId: json['user_id'] as int,
+      token: json['token'] as String,
+      platform: DevicePlatform.fromString(json['platform'] as String),
+      lastActiveAt: json['last_active_at'] != null
+          ? DateTime.parse(json['last_active_at'] as String).toLocal()
+          : null,
+    );
+  }
+
+  AppUserDevice copyWith({
+    int? id,
+    DateTime? createdAt,
+    int? userId,
+    String? token,
+    DevicePlatform? platform,
+    DateTime? lastActiveAt,
+  }) {
+    return AppUserDevice(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      userId: userId ?? this.userId,
+      token: token ?? this.token,
+      platform: platform ?? this.platform,
+      lastActiveAt: lastActiveAt ?? this.lastActiveAt,
+    );
+  }
+}
+
 class AppUser {
   final int? id;
   final String authId;
@@ -142,6 +231,7 @@ class AppUser {
   final DateTime createdAt;
   final DateTime? lastActiveAt;
   final AppUserLocation? location;
+  final List<AppUserDevice>? devices;
 
   AppUser({
     this.id,
@@ -154,6 +244,7 @@ class AppUser {
     required this.createdAt,
     this.lastActiveAt,
     this.location,
+    this.devices,
   });
 
   Map<String, dynamic> toJson() {
@@ -187,6 +278,11 @@ class AppUser {
       location: json['locations'] != null
           ? AppUserLocation.fromJson(json['locations'])
           : null,
+      devices: json['devices'] != null
+          ? (json['devices'] as List<dynamic>)
+              .map((e) => AppUserDevice.fromJson(e))
+              .toList()
+          : null,
     );
   }
 
@@ -201,6 +297,7 @@ class AppUser {
     DateTime? createdAt,
     DateTime? lastActiveAt,
     AppUserLocation? location,
+    List<AppUserDevice>? devices,
   }) {
     return AppUser(
       id: id ?? this.id,
@@ -213,6 +310,7 @@ class AppUser {
       createdAt: createdAt ?? this.createdAt,
       lastActiveAt: lastActiveAt ?? this.lastActiveAt,
       location: location ?? this.location,
+      devices: devices ?? this.devices,
     );
   }
 }

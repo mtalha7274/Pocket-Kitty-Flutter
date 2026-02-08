@@ -253,6 +253,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       controller: _controller,
       autofocus: true,
       maxLines: null,
+      minLines: 1,
       style: TextStyle(
         fontSize: AppConstants.font16Px.f,
         color: theme.primaryText,

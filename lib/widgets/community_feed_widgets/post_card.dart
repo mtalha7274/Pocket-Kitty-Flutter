@@ -477,6 +477,7 @@ class _PostCardState extends State<PostCard>
           0,
           halfSize,
           null,
+          placeholderHeight: imageSize,
         ),
       );
     }
@@ -634,14 +635,9 @@ class _PostCardState extends State<PostCard>
     return const SizedBox.shrink();
   }
 
-  Widget _buildTappableImage(
-    BuildContext context,
-    BaseTheme theme,
-    String imageReference,
-    int index,
-    double width,
-    double? height,
-  ) {
+  Widget _buildTappableImage(BuildContext context, BaseTheme theme,
+      String imageReference, int index, double width, double? height,
+      {double? placeholderHeight}) {
     return GestureDetector(
       onTap: () {
         AppRouter.push(
@@ -659,6 +655,11 @@ class _PostCardState extends State<PostCard>
           fit: BoxFit.cover,
           width: width,
           height: height,
+          placeholder: Container(
+            width: width,
+            height: height ?? placeholderHeight,
+            color: theme.dividerColor,
+          ),
         ),
       ),
     );

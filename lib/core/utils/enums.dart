@@ -143,3 +143,43 @@ enum PostTopic {
     }
   }
 }
+
+enum NotificationType {
+  postLike,
+  comment,
+  commentLike,
+  commentReply,
+  system;
+
+  static NotificationType fromString(String value) {
+    switch (value.toUpperCase()) {
+      case 'POST_LIKE':
+        return NotificationType.postLike;
+      case 'COMMENT':
+        return NotificationType.comment;
+      case 'COMMENT_LIKE':
+        return NotificationType.commentLike;
+      case 'COMMENT_REPLY':
+        return NotificationType.commentReply;
+      case 'SYSTEM':
+        return NotificationType.system;
+      default:
+        return NotificationType.system;
+    }
+  }
+
+  String get value {
+    switch (this) {
+      case NotificationType.postLike:
+        return 'POST_LIKE';
+      case NotificationType.comment:
+        return 'COMMENT';
+      case NotificationType.commentLike:
+        return 'COMMENT_LIKE';
+      case NotificationType.commentReply:
+        return 'COMMENT_REPLY';
+      case NotificationType.system:
+        return 'SYSTEM';
+    }
+  }
+}

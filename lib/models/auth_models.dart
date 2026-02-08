@@ -231,7 +231,6 @@ class AppUser {
   final DateTime createdAt;
   final DateTime? lastActiveAt;
   final AppUserLocation? location;
-  final List<AppUserDevice>? devices;
 
   AppUser({
     this.id,
@@ -244,7 +243,6 @@ class AppUser {
     required this.createdAt,
     this.lastActiveAt,
     this.location,
-    this.devices,
   });
 
   Map<String, dynamic> toJson() {
@@ -278,11 +276,6 @@ class AppUser {
       location: json['locations'] != null
           ? AppUserLocation.fromJson(json['locations'])
           : null,
-      devices: json['devices'] != null
-          ? (json['devices'] as List<dynamic>)
-              .map((e) => AppUserDevice.fromJson(e))
-              .toList()
-          : null,
     );
   }
 
@@ -297,7 +290,6 @@ class AppUser {
     DateTime? createdAt,
     DateTime? lastActiveAt,
     AppUserLocation? location,
-    List<AppUserDevice>? devices,
   }) {
     return AppUser(
       id: id ?? this.id,
@@ -310,7 +302,6 @@ class AppUser {
       createdAt: createdAt ?? this.createdAt,
       lastActiveAt: lastActiveAt ?? this.lastActiveAt,
       location: location ?? this.location,
-      devices: devices ?? this.devices,
     );
   }
 }

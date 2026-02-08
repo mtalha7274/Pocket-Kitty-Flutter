@@ -75,7 +75,7 @@ class Post {
       'author_id': authorId,
       'content': content,
       if (mediaUrls != null) 'media_urls': mediaUrls,
-      'topic': topic.value,
+      'topic_id': topic.value,
       if (status != null) 'status': status!.value,
       if (moderationNote != null) 'moderation_note': moderationNote,
       'updated_at': updatedAt.toUtc().toIso8601String(),
@@ -93,7 +93,7 @@ class Post {
       mediaUrls: json['media_urls'] != null
           ? List<String>.from(json['media_urls'] as List)
           : null,
-      topic: PostTopic.fromValue(json['topic'] as int? ?? 1),
+      topic: PostTopic.fromValue(json['topic_id'] as int? ?? 1),
       status: json['status'] != null
           ? PostStatus.fromString(json['status'] as String)
           : null,

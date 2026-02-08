@@ -199,6 +199,17 @@ class PostRepository {
     );
   }
 
+  Future<DataState<void>> deleteComment(int commentId) async {
+    return await ErrorHandler.onNetworkRequest<void>(
+      fetch: () async {
+        await _supabase
+            .from(AppConstants.postCommentsTable)
+            .delete()
+            .eq('id', commentId);
+      },
+    );
+  }
+
   Future<DataState<void>> likePost(int postId, int userId) async {
     return await ErrorHandler.onNetworkRequest<void>(
       fetch: () async {

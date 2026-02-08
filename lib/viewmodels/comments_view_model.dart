@@ -392,4 +392,56 @@ class CommentsViewModel extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  Future<void> deleteComment(int commentId, {int? parentId}) async {
+    PostComment? deletedComment;
+    int? commentIndex;
+    List<PostComment>? parentReplies;
+    int? replyIndex;
+
+    if (parentId != null) {
+      parentReplies = _replies[parentId];
+      if (parentReplies != null) {
+        replyIndex = parentReplies.indexWhere((r) => r.id == commentId);
+        if (replyIndex != -1) {
+          deletedComment = parentReplies[replyIndex];
+          parentReplies.removeAt(replyIndex);
+
+          final parentIndex = _comments.indexWhere((c) => c.id == parentId);
+          if (parentIndex != -1) {
+            _comments[parentIndex] = _comments[parentIndex].copyWith(
+              repliesCount: (_comments[parentIndex].repliesCount - 1)
+                  .clamp(0, double.infinity)
+                  .toInt(),
+            );
+          }
+        }
+      }
+    } else {
+      commentIndex = _comments.indexWhere((c) => c.id == commentId);
+      if (commentIndex != -1) {
+        deletedComment = _comments[commentIndex];
+        _comments.removeAt(commentIndex);
+      }
+    }
+
+    notifyListeners();
+
+    final result = await _postRepository.deleteComment(commentId);
+
+    if (result is DataFailed && deletedComment != null) {
+      if (parentId != null && parentReplies != null && replyIndex != null) {
+        parentReplies.insert(replyIndex, deletedComment);
+        final parentIndex = _comments.indexWhere((c) => c.id == parentId);
+        if (parentIndex != -1) {
+          _comments[parentIndex] = _comments[parentIndex].copyWith(
+            repliesCount: _comments[parentIndex].repliesCount + 1,
+          );
+        }
+      } else if (commentIndex != null) {
+        _comments.insert(commentIndex, deletedComment);
+      }
+      notifyListeners();
+    }
+  }
 }

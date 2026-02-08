@@ -17,11 +17,11 @@ import '../../models/post_models.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
-import '../../widgets/popups/native_popup.dart';
 import '../../widgets/supabase_image.dart';
 import '../../widgets/translated_text.dart';
 import '../../../views/community/comments_screen.dart';
 import '../../../views/community/image_viewer_screen.dart';
+import '../../../views/sheets/post_options_sheet.dart';
 
 class PostCard extends StatefulWidget {
   final Post post;
@@ -123,6 +123,8 @@ class _PostCardState extends State<PostCard>
                       children: [
                         Text(
                           authorName,
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
                           style: theme.themeData.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.bold,
                             color: theme.primaryText,
@@ -153,7 +155,11 @@ class _PostCardState extends State<PostCard>
                     ),
                   ],
                 ),
-                if (_isOwnPost(context)) _buildMoreMenu(context, theme),
+                if (_isOwnPost(context))
+                  IconButton(
+                    icon: Icon(Icons.more_horiz, color: theme.subText),
+                    onPressed: () => _showDeleteSheet(context),
+                  ),
               ],
             ),
           ),
@@ -345,54 +351,17 @@ class _PostCardState extends State<PostCard>
     );
   }
 
-  Widget _buildMoreMenu(BuildContext context, BaseTheme theme) {
-    return PopupMenuButton<String>(
-      icon: Icon(Icons.more_horiz, color: theme.subText),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppConstants.radius10Px),
-      ),
-      color: theme.surface,
-      itemBuilder: (context) => [
-        PopupMenuItem<String>(
-          value: 'delete',
-          child: TranslatedText(
-            ViewConstants.delete,
-            style: TextStyle(
-              color: theme.primaryText,
-              fontSize: AppConstants.font14Px.f,
-            ),
-          ),
-        ),
-      ],
-      onSelected: (value) {
-        if (value == 'delete') {
-          _showDeleteDialog(context);
-        }
-      },
-    );
-  }
-
-  void _showDeleteDialog(BuildContext context) {
-    showNativePopup(
-      context,
-      title: ViewConstants.deletePost,
-      description: ViewConstants.deletePostDescription,
-      secondaryActionTitle: ViewConstants.cancel,
-      primaryActionTitle: ViewConstants.delete,
-      secondaryAction: () {},
-      primaryAction: () async {
-        if (widget.post.id != null) {
-          final success = await widget.viewModel.deletePost(widget.post.id!);
-          if (success && context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: TranslatedText(ViewConstants.delete),
-                duration: const Duration(seconds: 2),
-              ),
-            );
+  void _showDeleteSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => PostOptionsSheet(
+        onDelete: () async {
+          if (widget.post.id != null) {
+            await widget.viewModel.deletePost(widget.post.id!);
           }
-        }
-      },
+        },
+      ),
     );
   }
 

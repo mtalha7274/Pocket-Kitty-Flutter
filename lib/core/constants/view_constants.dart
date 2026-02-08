@@ -150,6 +150,8 @@ class ViewConstants {
   static const String youAgreeToOur = "youAgreeToOur";
   static const String noPosts = "noPosts";
   static const String delete = "delete";
+  static const String deleteComment = "deleteComment";
+  static const String deleteCommentDescription = "deleteCommentDescription";
   static const String deletePost = "deletePost";
   static const String deletePostDescription = "deletePostDescription";
   static const String unknownTime = "unknownTime";

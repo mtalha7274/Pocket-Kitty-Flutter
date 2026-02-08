@@ -133,6 +133,8 @@ googleSignInError,Failed to sign in with Google. Please try again.
 noPosts,No posts
 userNotFound,User not found
 delete,Delete
+deleteComment,Delete Comment
+deleteCommentDescription,This comment will be permanently removed and cannot be recovered.
 deletePost,Delete Post
 deletePostDescription,Are you sure you want to delete this post? This action cannot be undone.
 unknownTime,Unknown time

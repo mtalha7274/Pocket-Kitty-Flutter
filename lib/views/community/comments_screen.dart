@@ -28,6 +28,7 @@ import '../../widgets/community_feed_widgets/comment_card.dart';
 import '../../widgets/community_feed_widgets/skeleton_comment_card.dart';
 import '../mixins/image_editor.dart';
 import '../mixins/image_picker.dart';
+import '../sheets/comment_options_sheet.dart';
 
 class CommentsScreen extends StatefulWidget {
   final int postId;
@@ -116,6 +117,23 @@ class _CommentsScreenState extends State<CommentsScreen>
       _replyingToCommentId = null;
       _replyingToAuthorName = null;
     });
+  }
+
+  bool _isOwnComment(int commentAuthorId) {
+    final authViewModel = context.read<AuthViewModel>();
+    final currentUser = authViewModel.appUser;
+    return currentUser?.id != null && commentAuthorId == currentUser!.id;
+  }
+
+  void _showCommentOptions(BuildContext context, int commentId,
+      {int? parentId}) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => CommentOptionsSheet(
+        onDelete: () => _viewModel.deleteComment(commentId, parentId: parentId),
+      ),
+    );
   }
 
   @override
@@ -258,6 +276,9 @@ class _CommentsScreenState extends State<CommentsScreen>
           onReplyTap: comment.id != null
               ? () => _startReply(comment.id!, authorName)
               : null,
+          onMoreTap: _isOwnComment(comment.authorId) && comment.id != null
+              ? () => _showCommentOptions(context, comment.id!)
+              : null,
         ),
         if (replies.isNotEmpty)
           ...replies.map((reply) {
@@ -273,6 +294,10 @@ class _CommentsScreenState extends State<CommentsScreen>
                 authorPhotoUrl: replyAuthorPhotoUrl,
                 onLikeTap: reply.id != null
                     ? () => _viewModel.toggleReplyLike(comment.id!, reply.id!)
+                    : null,
+                onMoreTap: _isOwnComment(reply.authorId) && reply.id != null
+                    ? () => _showCommentOptions(context, reply.id!,
+                        parentId: comment.id)
                     : null,
               ),
             );

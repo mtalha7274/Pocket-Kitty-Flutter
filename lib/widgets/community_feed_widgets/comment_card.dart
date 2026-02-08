@@ -23,6 +23,7 @@ class CommentCard extends StatelessWidget {
   final String? authorPhotoUrl;
   final VoidCallback? onLikeTap;
   final VoidCallback? onReplyTap;
+  final VoidCallback? onMoreTap;
 
   const CommentCard({
     super.key,
@@ -31,6 +32,7 @@ class CommentCard extends StatelessWidget {
     this.authorPhotoUrl,
     this.onLikeTap,
     this.onReplyTap,
+    this.onMoreTap,
   });
 
   @override
@@ -117,25 +119,46 @@ class CommentCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
                   children: [
-                    Text(
-                      authorName,
-                      style: TextStyle(
-                        fontSize: AppConstants.font14Px.f,
-                        fontWeight: FontWeight.bold,
-                        color: theme.primaryText,
+                    Expanded(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            authorName,
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: AppConstants.font14Px.f,
+                              fontWeight: FontWeight.bold,
+                              color: theme.primaryText,
+                            ),
+                          ),
+                          SizedBox(width: AppConstants.gap6Px.w),
+                          Text(
+                            "• $timeAgo",
+                            style: TextStyle(
+                              fontSize: AppConstants.font12Px.f,
+                              color: theme.subText,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    SizedBox(width: AppConstants.gap6Px.w),
-                    Text(
-                      "• $timeAgo",
-                      style: TextStyle(
-                        fontSize: AppConstants.font12Px.f,
-                        color: theme.subText,
+                    if (onMoreTap != null)
+                      GestureDetector(
+                        onTap: onMoreTap,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: AppConstants.gap8Px.w),
+                          child: Icon(
+                            Icons.more_horiz,
+                            color: theme.subText,
+                            size: 20.d,
+                          ),
+                        ),
                       ),
-                    ),
                   ],
                 ),
                 SizedBox(height: AppConstants.gap4Px.h),

@@ -16,6 +16,7 @@ import 'config/config.dart';
 import 'config/languages/language_config.dart';
 import 'core/constants/app_assets.dart';
 import 'core/constants/app_constants.dart';
+import 'core/services/firebase_messaging_service.dart';
 import 'core/utils/device_orientation.dart';
 import 'injection_container.dart';
 import 'viewmodels/auth_view_model.dart';
@@ -88,7 +89,8 @@ void main() async {
 
   await initializeSupabase();
   await initializeFirebase();
-  await initializeGoogleSignIn();
+  FirebaseMessagingService().init();
+  initializeGoogleSignIn();
 
   await initializeDependencies();
   await switchToPortraitMode();

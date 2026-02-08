@@ -186,6 +186,7 @@ class ViewConstants {
   static const String petProducts = "petProducts";
   static const String recommendations = "recommendations";
   static const String otherTopics = "otherTopics";
+  static const String random = "random";
 
   // Time Utils
   static const String justNow = "justNow";

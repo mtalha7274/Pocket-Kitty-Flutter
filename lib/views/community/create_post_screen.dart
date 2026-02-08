@@ -16,11 +16,11 @@ import 'package:pet_assistant/widgets/custom_button.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/router/app_router.dart';
+import '../../core/utils/enums.dart';
 import '../../views/camera.dart';
 import '../../config/theme/base.dart';
 import '../../core/resources/data_state.dart';
 import '../../injection_container.dart';
-import '../../models/post_models.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/create_post_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
@@ -43,36 +43,13 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   final Map<int, double> _compressionProgress = {};
   int _selectedChipIndex = 0;
 
-  final List<String> _chips = [
-    PostTopic.funnyAndCute.getLocalizedString(),
-    PostTopic.healthUpdate.getLocalizedString(),
-    PostTopic.diet.getLocalizedString(),
-    PostTopic.helpAndSupport.getLocalizedString(),
-    PostTopic.training.getLocalizedString(),
-    PostTopic.lostAndFound.getLocalizedString(),
-    PostTopic.adoptionAndRescue.getLocalizedString(),
-    PostTopic.memorial.getLocalizedString(),
-    PostTopic.petProducts.getLocalizedString(),
-    PostTopic.recommendations.getLocalizedString(),
-    PostTopic.others.getLocalizedString(),
-  ];
+  final List<PostTopic> _topics = PostTopic.values;
+  List<String> get _chips =>
+      _topics.map((topic) => topic.localizedString).toList();
 
   PostTopic _getTopicFromChipIndex(int index) {
-    final topics = [
-      PostTopic.funnyAndCute,
-      PostTopic.healthUpdate,
-      PostTopic.diet,
-      PostTopic.helpAndSupport,
-      PostTopic.training,
-      PostTopic.lostAndFound,
-      PostTopic.adoptionAndRescue,
-      PostTopic.memorial,
-      PostTopic.petProducts,
-      PostTopic.recommendations,
-      PostTopic.others,
-    ];
-    if (index >= 0 && index < topics.length) {
-      return topics[index];
+    if (index >= 0 && index < _topics.length) {
+      return _topics[index];
     }
     return PostTopic.funnyAndCute;
   }

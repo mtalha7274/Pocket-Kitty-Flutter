@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/resources/data_state.dart';
 import '../../../../core/resources/error_handler.dart';
+import '../../../../core/utils/enums.dart';
 import '../../../../models/post_models.dart';
 import '../../../../viewmodels/auth_view_model.dart';
 

@@ -8,6 +8,7 @@ import '../../data/repositories/remote/posts/post_repository.dart';
 import '../../data/repositories/remote/storage/storage_repository.dart';
 import '../../models/post_models.dart';
 import '../core/constants/view_constants.dart';
+import '../core/utils/enums.dart';
 import '../main.dart';
 import 'auth_view_model.dart';
 

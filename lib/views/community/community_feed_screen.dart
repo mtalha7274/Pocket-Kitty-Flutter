@@ -13,7 +13,6 @@ import '../../core/constants/view_constants.dart';
 import '../../core/extensions/int.dart';
 import '../../core/extensions/double.dart';
 import '../../core/constants/app_constants.dart';
-import '../../models/post_models.dart';
 import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/community_feed_widgets/topics_tile.dart';
@@ -37,38 +36,16 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   bool _hasLoadedInitialPosts = false;
   bool _isInitialLoad = true;
 
-  final List<String> _filters = [
-    ViewConstants.allPosts.tr(),
-    PostTopic.funnyAndCute.getLocalizedString(),
-    PostTopic.healthUpdate.getLocalizedString(),
-    PostTopic.diet.getLocalizedString(),
-    PostTopic.helpAndSupport.getLocalizedString(),
-    PostTopic.training.getLocalizedString(),
-    PostTopic.lostAndFound.getLocalizedString(),
-    PostTopic.adoptionAndRescue.getLocalizedString(),
-    PostTopic.memorial.getLocalizedString(),
-    PostTopic.petProducts.getLocalizedString(),
-    PostTopic.recommendations.getLocalizedString(),
-    PostTopic.others.getLocalizedString(),
-  ];
+  final List<PostTopic> _topics = PostTopic.values;
+  List<String> get _filters => [
+        ViewConstants.allPosts.tr(),
+        ..._topics.map((topic) => topic.localizedString),
+      ];
 
   PostTopic? _getTopicFromFilter(int index) {
     if (index == 0) return null;
-    final topics = [
-      PostTopic.funnyAndCute,
-      PostTopic.healthUpdate,
-      PostTopic.diet,
-      PostTopic.helpAndSupport,
-      PostTopic.training,
-      PostTopic.lostAndFound,
-      PostTopic.adoptionAndRescue,
-      PostTopic.memorial,
-      PostTopic.petProducts,
-      PostTopic.recommendations,
-      PostTopic.others,
-    ];
-    if (index > 0 && index <= topics.length) {
-      return topics[index - 1];
+    if (index > 0 && index <= _topics.length) {
+      return _topics[index - 1];
     }
     return null;
   }

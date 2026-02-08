@@ -78,9 +78,6 @@ class _PostCardState extends State<PostCard>
         ? formatTimeAgo(widget.post.createdAt!)
         : ViewConstants.unknownTime.tr();
 
-    final topicColor = _getTopicColor(widget.post.topic);
-    final topicKey = _getTopicTranslationKey(widget.post.topic);
-
     final imageReferences = widget.post.mediaUrls ?? [];
 
     return Container(
@@ -141,10 +138,10 @@ class _PostCardState extends State<PostCard>
                               ),
                             ),
                             TranslatedText(
-                              topicKey,
+                              widget.post.topic.localizedString,
                               style:
                                   theme.themeData.textTheme.bodySmall?.copyWith(
-                                color: topicColor,
+                                color: widget.post.topic.color,
                                 fontWeight: FontWeight.bold,
                                 fontSize: AppConstants.font12Px.f,
                               ),
@@ -458,37 +455,6 @@ class _PostCardState extends State<PostCard>
         ),
       ),
     );
-  }
-
-  Color _getTopicColor(PostTopic topic) {
-    switch (topic) {
-      case PostTopic.funnyAndCute:
-        return Colors.teal;
-      case PostTopic.healthUpdate:
-        return Colors.blue;
-      case PostTopic.diet:
-        return Colors.green;
-      case PostTopic.helpAndSupport:
-        return Colors.orange;
-      case PostTopic.training:
-        return Colors.purple;
-      case PostTopic.lostAndFound:
-        return Colors.red;
-      case PostTopic.adoptionAndRescue:
-        return Colors.pink;
-      case PostTopic.memorial:
-        return Colors.indigo;
-      case PostTopic.petProducts:
-        return Colors.cyan;
-      case PostTopic.recommendations:
-        return Colors.amber;
-      case PostTopic.others:
-        return Colors.grey;
-    }
-  }
-
-  String _getTopicTranslationKey(PostTopic topic) {
-    return topic.getTranslationKey();
   }
 
   Widget _buildImageGrid(

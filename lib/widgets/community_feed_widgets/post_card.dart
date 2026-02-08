@@ -528,7 +528,7 @@ class _PostCardState extends State<PostCard>
     final screenHeight = MediaQuery.of(context).size.height;
     final imageSize = screenWidth;
     final halfSize = (screenWidth - 1.d) / 2;
-    final maxSingleImageHeight = screenHeight * 0.6;
+    final maxSingleImageHeight = screenHeight * 0.8;
 
     if (imageReferences.length == 1) {
       return Container(

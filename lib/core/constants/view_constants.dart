@@ -196,6 +196,6 @@ class ViewConstants {
   static const String monthsAgo = "monthsAgo";
   static const String yearsAgo = "yearsAgo";
 
-  static const String recentNotifications = "recentNotifications";
-  static const String earlierToday = "earlierToday";
+  static const String newNotifications = "newNotifications";
+  static const String earlierNotifications = "earlierNotifications";
 }

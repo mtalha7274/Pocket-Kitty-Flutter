@@ -98,8 +98,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             ),
                             SizedBox(height: AppConstants.gap16Px.h),
                             GestureDetector(
-                              onTap: () =>
-                                  vm.loadNotifications(refresh: true),
+                              onTap: () => vm.loadNotifications(refresh: true),
                               child: Icon(
                                 Icons.refresh,
                                 color: context
@@ -120,10 +119,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           ViewConstants.noNotifications,
                           style: TextStyle(
                             fontSize: AppConstants.font14Px.f,
-                            color: context
-                                .read<ThemeProvider>()
-                                .baseTheme
-                                .subText,
+                            color:
+                                context.read<ThemeProvider>().baseTheme.subText,
                           ),
                         ),
                       );
@@ -215,8 +212,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget _buildSectionHeader(BuildContext context, String titleKey) {
     return Container(
       padding: EdgeInsets.symmetric(
-          horizontal: AppConstants.gap16Px.w,
-          vertical: AppConstants.gap12Px.h),
+          horizontal: AppConstants.gap16Px.w, vertical: AppConstants.gap12Px.h),
       color: const Color(0xFFF9FAFB).withAlpha(127),
       child: TranslatedText(
         titleKey,
@@ -266,7 +262,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       color: highlightColor,
       padding: EdgeInsets.all(AppConstants.gap16Px.d),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Stack(
             clipBehavior: Clip.none,

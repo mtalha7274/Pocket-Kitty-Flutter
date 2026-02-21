@@ -61,12 +61,12 @@ class CommentCard extends StatelessWidget {
             ClipOval(
               child: CachedNetworkImage(
                 imageUrl: authorPhotoUrl!,
-                width: 36.w,
-                height: 36.h,
+                width: 36.d,
+                height: 36.d,
                 fit: BoxFit.cover,
                 placeholder: (context, url) => Container(
-                  width: 36.w,
-                  height: 36.h,
+                  width: 36.d,
+                  height: 36.d,
                   color: theme.dividerColor,
                   child: Center(
                     child: CircularProgressIndicator(

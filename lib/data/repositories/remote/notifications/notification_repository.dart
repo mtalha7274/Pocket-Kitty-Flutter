@@ -24,7 +24,7 @@ class NotificationRepository {
     return await ErrorHandler.onNetworkRequest<List<NotificationData>>(
       fetch: () async {
         var query = _supabase
-            .from(AppConstants.notificationsTable)
+            .from(AppConstants.notificationsView)
             .select()
             .eq('recipient_id', _userId!);
 

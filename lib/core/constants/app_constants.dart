@@ -79,6 +79,7 @@ class AppConstants {
   // Supabase Views
   static const String postsFeedView = 'posts_feed';
   static const String postCommentsView = 'comments_view';
+  static const String notificationsView = 'notifications_view';
 
   // Supabase Storage
   static const String communityStorageBucket = 'community';

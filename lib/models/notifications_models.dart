@@ -33,7 +33,7 @@ class NotificationData {
       recipientId: json['recipient_id'] as int?,
       actorId: json['actor_id'] as int?,
       actorName: json['actor_name'] as String?,
-      actorPhotoUrl: json['actor_photo_url'] as String?,
+      actorPhotoUrl: json['actor_avatar'] as String?,
       type: NotificationType.fromString(json['type'] as String? ?? 'SYSTEM'),
       isRead: json['is_read'] as bool? ?? false,
       createdAt: json['created_at'] != null

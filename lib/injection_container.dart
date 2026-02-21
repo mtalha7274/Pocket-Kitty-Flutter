@@ -23,6 +23,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/services/supabase_auth_service.dart';
 import 'data/repositories/remote/auth/auth_repository.dart';
 import 'data/repositories/remote/location/location_repository.dart';
+import 'data/repositories/remote/notifications/notification_repository.dart';
 import 'data/repositories/remote/posts/post_repository.dart';
 import 'data/repositories/remote/storage/storage_repository.dart';
 import 'viewmodels/auth_view_model.dart';
@@ -86,6 +87,8 @@ Future<void> initializeDependencies() async {
   sl.registerLazySingleton<PostRepository>(() => PostRepository(sl()));
   sl.registerLazySingleton<StorageRepository>(() => StorageRepository(sl()));
   sl.registerLazySingleton<LocationRepository>(() => LocationRepository(sl()));
+  sl.registerLazySingleton<NotificationRepository>(
+      () => NotificationRepository(sl()));
 
   // Providers
   sl.registerFactory<ThemeProvider>(() => ThemeProvider(sl<ThemeRepo>()));

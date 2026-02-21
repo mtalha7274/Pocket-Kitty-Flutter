@@ -2,129 +2,261 @@ import 'package:flutter/material.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
+import 'package:pet_assistant/core/utils/enums.dart';
+import 'package:pet_assistant/core/utils/time_utils.dart';
+import 'package:pet_assistant/injection_container.dart';
+import 'package:pet_assistant/models/notifications_models.dart';
+import 'package:pet_assistant/viewmodels/notifications_view_model.dart';
 import 'package:pet_assistant/widgets/custom_app_bar.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
+import 'package:pet_assistant/widgets/translated_text.dart';
 import 'package:provider/provider.dart';
+import '../data/repositories/remote/notifications/notification_repository.dart';
 import '../viewmodels/providers/theme_provider.dart';
+import '../config/theme/base.dart';
 
-class NotificationsScreen extends StatelessWidget {
+class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final theme = context.read<ThemeProvider>().baseTheme;
-    final unreadHighlightColor = const Color(0xFFF0FDFD);
+  State<NotificationsScreen> createState() => _NotificationsScreenState();
+}
 
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            CustomAppBar(
-              title: ViewConstants.notifications,
-            ),
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.symmetric(vertical: AppConstants.gap16Px.h),
-                children: [
-                  _buildNotificationItem(
-                    context,
-                    avatarBgColor: const Color(0xFFFFEDD5),
-                    avatarTextColor: const Color(0xFFEA580C),
-                    avatarText: "SJ",
-                    icon: Icons.mode_comment,
-                    highlightColor: unreadHighlightColor,
-                    isUnread: true,
-                    userName: "Sarah Jenkins ",
-                    actionText: "replied to your post: ",
-                    quoteText: '"Max decided the laundry basket is his new..."',
-                    timeAgo: "2m ago",
-                  ),
-                  _buildNotificationItem(
-                    context,
-                    avatarBgColor: const Color(0xFFDBEAFE),
-                    avatarTextColor: const Color(0xFF2563EB),
-                    avatarText: "MD",
-                    icon: Icons.mode_comment,
-                    highlightColor: unreadHighlightColor,
-                    isUnread: true,
-                    userName: "Mike Davis ",
-                    actionText: "commented on your photo: ",
-                    quoteText: '"So cute! Hope you find Whiskers soon."',
-                    timeAgo: "15m ago",
-                  ),
-                  _buildNotificationItem(
-                    context,
-                    avatarBgColor: const Color(0xFFF3E8FF),
-                    avatarTextColor: const Color(0xFF9333EA),
-                    avatarText: "EL",
-                    icon: Icons.mode_comment,
-                    iconBgColor: theme.primary,
-                    highlightColor: Colors.white,
-                    isUnread: false,
-                    userName: "Emily Liu ",
-                    actionText: "replied to your post: ",
-                    quoteText: '"Thinking of Bella today. She was a gem."',
-                    timeAgo: "1h ago",
-                  ),
-                  _buildNotificationItem(
-                    context,
-                    avatarBgColor: const Color(0xFFFCE7F3),
-                    avatarTextColor: const Color(0xFFDB2777),
-                    avatarText: "AK",
-                    icon: Icons.favorite,
-                    iconBgColor: const Color(0xFFF472B6),
-                    highlightColor: Colors.white,
-                    isUnread: false,
-                    userName: "Anna Kim and 12 others ",
-                    actionText: "liked your story about Max.",
-                    timeAgo: "3h ago",
-                  ),
-                ],
+class _NotificationsScreenState extends State<NotificationsScreen> {
+  late final NotificationsViewModel _viewModel;
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel = NotificationsViewModel(sl<NotificationRepository>());
+    _viewModel.loadNotifications(refresh: true);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _viewModel.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider.value(
+      value: _viewModel,
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              Consumer<NotificationsViewModel>(
+                builder: (context, vm, _) => CustomAppBar(
+                  title: ViewConstants.notifications,
+                  rightAction: vm.unreadCount > 0
+                      ? GestureDetector(
+                          onTap: vm.markAllAsRead,
+                          child: TranslatedText(
+                            ViewConstants.markAllAsRead,
+                            style: TextStyle(
+                              fontSize: AppConstants.font12Px.f,
+                              color: context
+                                  .read<ThemeProvider>()
+                                  .baseTheme
+                                  .primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        )
+                      : null,
+                ),
               ),
-            ),
-          ],
+              Expanded(
+                child: Consumer<NotificationsViewModel>(
+                  builder: (context, vm, _) {
+                    if (vm.isLoading && vm.notifications.isEmpty) {
+                      return Center(
+                        child: CircularProgressIndicator(
+                          color:
+                              context.read<ThemeProvider>().baseTheme.primary,
+                        ),
+                      );
+                    }
+
+                    if (vm.errorMessage != null && vm.notifications.isEmpty) {
+                      return Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              vm.errorMessage!,
+                              style: TextStyle(
+                                fontSize: AppConstants.font14Px.f,
+                                color: context
+                                    .read<ThemeProvider>()
+                                    .baseTheme
+                                    .subText,
+                              ),
+                            ),
+                            SizedBox(height: AppConstants.gap16Px.h),
+                            GestureDetector(
+                              onTap: () =>
+                                  vm.loadNotifications(refresh: true),
+                              child: Icon(
+                                Icons.refresh,
+                                color: context
+                                    .read<ThemeProvider>()
+                                    .baseTheme
+                                    .primary,
+                                size: 32.d,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
+                    if (vm.notifications.isEmpty) {
+                      return Center(
+                        child: TranslatedText(
+                          ViewConstants.noNotifications,
+                          style: TextStyle(
+                            fontSize: AppConstants.font14Px.f,
+                            color: context
+                                .read<ThemeProvider>()
+                                .baseTheme
+                                .subText,
+                          ),
+                        ),
+                      );
+                    }
+
+                    return _buildNotificationsList(context, vm);
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNotificationsList(
+      BuildContext context, NotificationsViewModel vm) {
+    final theme = context.read<ThemeProvider>().baseTheme;
+    final unread = vm.notifications.where((n) => !n.isRead).toList();
+    final read = vm.notifications.where((n) => n.isRead).toList();
+
+    final sections = <_SectionItem>[];
+
+    if (unread.isNotEmpty) {
+      sections.add(_SectionItem.header(ViewConstants.newNotifications));
+      for (final n in unread) {
+        sections.add(_SectionItem.notification(n));
+      }
+    }
+
+    if (read.isNotEmpty) {
+      sections.add(_SectionItem.header(ViewConstants.earlierNotifications));
+      for (final n in read) {
+        sections.add(_SectionItem.notification(n));
+      }
+    }
+
+    return RefreshIndicator(
+      onRefresh: () => vm.loadNotifications(refresh: true),
+      color: theme.primary,
+      child: ListView.builder(
+        controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        itemCount: sections.length + (vm.isLoadingMore ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index >= sections.length) {
+            return Padding(
+              padding: EdgeInsets.symmetric(vertical: AppConstants.gap12Px.h),
+              child: Center(
+                child: SizedBox(
+                  width: 14.w,
+                  height: 14.w,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: theme.subText,
+                  ),
+                ),
+              ),
+            );
+          }
+
+          final section = sections[index];
+
+          if (section.isHeader) {
+            return _buildSectionHeader(context, section.headerKey!);
+          }
+
+          final notification = section.notification!;
+          final flatIndex =
+              vm.notifications.indexWhere((n) => n.id == notification.id);
+          if (flatIndex != -1) {
+            vm.loadMoreIfNeeded(flatIndex);
+          }
+
+          return GestureDetector(
+            onTap: () {
+              if (!notification.isRead && notification.id != null) {
+                vm.markAsRead(notification.id!);
+              }
+            },
+            child: _buildNotificationItem(context, theme, notification),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(BuildContext context, String titleKey) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+          horizontal: AppConstants.gap16Px.w,
+          vertical: AppConstants.gap12Px.h),
+      color: const Color(0xFFF9FAFB).withAlpha(127),
+      child: TranslatedText(
+        titleKey,
+        style: TextStyle(
+          fontSize: AppConstants.font12Px.f,
+          fontWeight: FontWeight.bold,
+          color: const Color(0xFF9CA3AF),
+          letterSpacing: 1.2,
         ),
       ),
     );
   }
 
   Widget _buildNotificationItem(
-    BuildContext context, {
-    required Color avatarBgColor,
-    required Color avatarTextColor,
-    required String avatarText,
-    required IconData icon,
-    required Color highlightColor,
-    required bool isUnread,
-    required String userName,
-    required String actionText,
-    String? quoteText,
-    required String timeAgo,
-    Color? iconBgColor,
-  }) {
-    final theme = context.read<ThemeProvider>().baseTheme;
-    final primaryColor = theme.primary;
+    BuildContext context,
+    BaseTheme theme,
+    NotificationData notification,
+  ) {
+    final isUnread = !notification.isRead;
+    final highlightColor = isUnread ? const Color(0xFFF0FDFD) : Colors.white;
     final textColor =
         isUnread ? const Color(0xFF111827) : const Color(0xFF374151);
-    final quoteColor = isUnread ? theme.subText : const Color(0xFF6B7280);
+    final icon = _iconForType(notification.type);
+    final iconBgColor = _iconBgColorForType(notification.type, theme);
+    final initials = _getInitials(notification.actorName);
+    final avatarColors = _avatarColorsForType(notification.type);
 
     List<TextSpan> spans = [
       TextSpan(
-        text: userName,
+        text: notification.title,
         style: TextStyle(
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w600,
           fontSize: AppConstants.font14Px.f,
         ),
       ),
-      TextSpan(
-        text: actionText,
-        style: TextStyle(fontSize: AppConstants.font14Px.f),
-      ),
-      if (quoteText != null)
+      if (notification.body.isNotEmpty)
         TextSpan(
-          text: quoteText,
+          text: " ${notification.body}",
           style: TextStyle(
-            color: quoteColor,
+            color: theme.primaryText,
             fontSize: AppConstants.font14Px.f,
           ),
         ),
@@ -143,19 +275,36 @@ class NotificationsScreen extends StatelessWidget {
                 width: 60.d,
                 height: 60.d,
                 decoration: BoxDecoration(
-                  color: avatarBgColor,
+                  color: avatarColors.$1,
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 1),
                 ),
                 alignment: Alignment.center,
-                child: Text(
-                  avatarText,
-                  style: TextStyle(
-                    color: avatarTextColor,
-                    fontWeight: FontWeight.bold,
-                    fontSize: AppConstants.font16Px.f,
-                  ),
-                ),
+                child: notification.actorPhotoUrl != null
+                    ? ClipOval(
+                        child: Image.network(
+                          notification.actorPhotoUrl!,
+                          width: 60.d,
+                          height: 60.d,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Text(
+                            initials,
+                            style: TextStyle(
+                              color: avatarColors.$2,
+                              fontWeight: FontWeight.bold,
+                              fontSize: AppConstants.font16Px.f,
+                            ),
+                          ),
+                        ),
+                      )
+                    : Text(
+                        initials,
+                        style: TextStyle(
+                          color: avatarColors.$2,
+                          fontWeight: FontWeight.bold,
+                          fontSize: AppConstants.font16Px.f,
+                        ),
+                      ),
               ),
               Positioned(
                 bottom: -2.d,
@@ -164,7 +313,7 @@ class NotificationsScreen extends StatelessWidget {
                   width: 24.d,
                   height: 24.d,
                   decoration: BoxDecoration(
-                    color: iconBgColor ?? primaryColor,
+                    color: iconBgColor,
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: isUnread ? const Color(0xFFF0FDFD) : Colors.white,
@@ -198,10 +347,13 @@ class NotificationsScreen extends StatelessWidget {
                 ),
                 SizedBox(height: AppConstants.gap4Px.h),
                 Text(
-                  timeAgo,
+                  notification.createdAt != null
+                      ? formatTimeAgo(notification.createdAt!)
+                      : '',
                   style: TextStyle(
                     fontSize: AppConstants.font12Px.f,
-                    color: theme.subText,
+                    color: isUnread ? theme.primary : theme.subText,
+                    fontWeight: isUnread ? FontWeight.w600 : FontWeight.w500,
                   ),
                 ),
               ],
@@ -211,4 +363,67 @@ class NotificationsScreen extends StatelessWidget {
       ),
     );
   }
+
+  IconData _iconForType(NotificationType type) {
+    switch (type) {
+      case NotificationType.postLike:
+      case NotificationType.commentLike:
+        return Icons.favorite;
+      case NotificationType.comment:
+      case NotificationType.commentReply:
+        return Icons.mode_comment;
+      case NotificationType.system:
+        return Icons.celebration;
+    }
+  }
+
+  Color _iconBgColorForType(NotificationType type, BaseTheme theme) {
+    switch (type) {
+      case NotificationType.postLike:
+      case NotificationType.commentLike:
+        return const Color(0xFFF472B6);
+      case NotificationType.comment:
+      case NotificationType.commentReply:
+        return theme.primary;
+      case NotificationType.system:
+        return const Color(0xFF6366F1);
+    }
+  }
+
+  (Color, Color) _avatarColorsForType(NotificationType type) {
+    switch (type) {
+      case NotificationType.postLike:
+      case NotificationType.commentLike:
+        return (const Color(0xFFFCE7F3), const Color(0xFFDB2777));
+      case NotificationType.comment:
+        return (const Color(0xFFDBEAFE), const Color(0xFF2563EB));
+      case NotificationType.commentReply:
+        return (const Color(0xFFFFEDD5), const Color(0xFFEA580C));
+      case NotificationType.system:
+        return (const Color(0xFFCCFBF1), const Color(0xFF0D9488));
+    }
+  }
+
+  String _getInitials(String? name) {
+    if (name == null || name.trim().isEmpty) return '??';
+    final parts = name.trim().split(' ');
+    if (parts.length >= 2) {
+      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    }
+    return parts[0].substring(0, parts[0].length >= 2 ? 2 : 1).toUpperCase();
+  }
+}
+
+class _SectionItem {
+  final bool isHeader;
+  final String? headerKey;
+  final NotificationData? notification;
+
+  _SectionItem.header(this.headerKey)
+      : isHeader = true,
+        notification = null;
+
+  _SectionItem.notification(this.notification)
+      : isHeader = false,
+        headerKey = null;
 }

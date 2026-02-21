@@ -1,7 +1,7 @@
 import '../core/utils/enums.dart';
 
 class NotificationData {
-  final int id;
+  final int? id;
   final int? recipientId;
   final int? actorId;
   final NotificationType type;
@@ -14,7 +14,7 @@ class NotificationData {
   final String? actorPhotoUrl;
 
   NotificationData({
-    required this.id,
+    this.id,
     this.recipientId,
     this.actorId,
     this.actorName,
@@ -29,7 +29,7 @@ class NotificationData {
 
   factory NotificationData.fromJson(Map<String, dynamic> json) {
     return NotificationData(
-      id: json['id'] as int,
+      id: json['id'] as int?,
       recipientId: json['recipient_id'] as int?,
       actorId: json['actor_id'] as int?,
       actorName: json['actor_name'] as String?,

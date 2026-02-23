@@ -167,9 +167,8 @@ class _CommentsScreenState extends State<CommentsScreen>
                     child: AnimatedBuilder(
                       animation: _viewModel,
                       builder: (context, child) {
-                        // if (_viewModel.isLoading &&
-                        //     _viewModel.comments.isEmpty) {
-                        if (true) {
+                        if (_viewModel.isLoading &&
+                            _viewModel.comments.isEmpty) {
                           return ListView.builder(
                             controller: scrollController,
                             padding: EdgeInsets.symmetric(

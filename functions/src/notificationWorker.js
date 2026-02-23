@@ -5,6 +5,7 @@ const config = require("./config");
 const logger = require("firebase-functions/logger");
 
 const SUPPORTED_TYPES = Object.keys(handlers);
+const { NOTIFICATION_STATUS } = config;
 
 async function fetchPendingNotifications() {
   const { data, error } = await supabase
@@ -53,7 +54,7 @@ function groupNotifications(notifications) {
 
 async function markNotifications(ids, status) {
   const update = { push_status: status };
-  if (status === "SENT") update.push_sent_at = new Date().toISOString();
+  if (status === NOTIFICATION_STATUS.SENT) update.push_sent_at = new Date().toISOString();
 
   const { error } = await supabase
     .from("notifications")
@@ -107,14 +108,14 @@ async function processNotifications() {
     const tokens = await getDeviceTokens(recipientId);
     if (tokens.length === 0) {
       logger.info("No device tokens, skipping", { recipientId });
-      await markNotifications(ids, "CANCELLED");
+      await markNotifications(ids, NOTIFICATION_STATUS.CANCELLED);
       continue;
     }
 
     try {
       const payload = handler.buildPayload(group);
       await sendToTokens(tokens, payload);
-      await markNotifications(ids, "SENT");
+      await markNotifications(ids, NOTIFICATION_STATUS.SENT);
     } catch (err) {
       logger.error("Failed to send push", { recipientId, error: err.message });
     }

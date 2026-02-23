@@ -183,3 +183,33 @@ enum NotificationType {
     }
   }
 }
+
+enum NotificationStatus {
+  pending,
+  sent,
+  cancelled;
+
+  static NotificationStatus fromString(String value) {
+    switch (value.toUpperCase()) {
+      case 'PENDING':
+        return NotificationStatus.pending;
+      case 'SENT':
+        return NotificationStatus.sent;
+      case 'CANCELLED':
+        return NotificationStatus.cancelled;
+      default:
+        return NotificationStatus.pending;
+    }
+  }
+
+  String get value {
+    switch (this) {
+      case NotificationStatus.pending:
+        return 'PENDING';
+      case NotificationStatus.sent:
+        return 'SENT';
+      case NotificationStatus.cancelled:
+        return 'CANCELLED';
+    }
+  }
+}

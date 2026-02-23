@@ -11,6 +11,8 @@ class SkeletonCommentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final avatarSize = (AppConstants.gap32Px + AppConstants.gap4Px).d;
+
     return Padding(
       padding: EdgeInsets.only(
         left: isReply ? 40.w + AppConstants.gap16Px.w : AppConstants.gap16Px.w,
@@ -21,10 +23,9 @@ class SkeletonCommentCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SkeletonLoader(
-            width: 36,
-            height: 36,
-            borderRadius: 18,
+          SkeletonLoader(
+            width: avatarSize,
+            height: avatarSize,
           ),
           SizedBox(width: AppConstants.gap12Px.w),
           Expanded(
@@ -33,46 +34,46 @@ class SkeletonCommentCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const SkeletonLoader(
-                      width: 100,
-                      height: 14,
-                      borderRadius: 4,
+                    SkeletonLoader(
+                      width: 96.w,
+                      height: AppConstants.font14Px.h,
                     ),
                     SizedBox(width: AppConstants.gap6Px.w),
-                    const SkeletonLoader(
-                      width: 40,
-                      height: 12,
-                      borderRadius: 4,
+                    SkeletonLoader(
+                      width: 44.w,
+                      height: AppConstants.font12Px.h,
                     ),
+                    const Spacer(),
+                    if (!isReply)
+                      SkeletonLoader(
+                        width: 28.d,
+                        height: AppConstants.gap10Px.d,
+                      ),
                   ],
                 ),
-                SizedBox(height: AppConstants.gap4Px.h),
-                const SkeletonLoader(
+                SizedBox(height: AppConstants.gap8Px.h),
+                SkeletonLoader(
                   width: double.infinity,
-                  height: 14,
-                  borderRadius: 4,
+                  height: AppConstants.font14Px.h,
                 ),
-                SizedBox(height: AppConstants.gap4Px.h),
-                const SkeletonLoader(
-                  width: 180,
-                  height: 14,
-                  borderRadius: 4,
+                SizedBox(height: AppConstants.gap6Px.h),
+                SkeletonLoader(
+                  width: isReply ? 180.w : 220.w,
+                  height: AppConstants.font14Px.h,
                 ),
                 SizedBox(height: AppConstants.gap8Px.h),
                 Row(
                   children: [
                     if (!isReply) ...[
-                      const SkeletonLoader(
-                        width: 40,
-                        height: 12,
-                        borderRadius: 4,
+                      SkeletonLoader(
+                        width: 44.w,
+                        height: AppConstants.font12Px.h,
                       ),
-                      SizedBox(width: AppConstants.gap16Px.w),
+                      SizedBox(width: AppConstants.gap12Px.w),
                     ],
-                    const SkeletonLoader(
-                      width: 35,
-                      height: 14,
-                      borderRadius: 4,
+                    SkeletonLoader(
+                      width: 32.w,
+                      height: AppConstants.font12Px.h,
                     ),
                   ],
                 ),

@@ -121,6 +121,20 @@ class PostRepository {
     );
   }
 
+  Future<DataState<Post>> getPostById(int postId) async {
+    return await ErrorHandler.onNetworkRequest<Post>(
+      fetch: () async {
+        final response = await _supabase
+            .from(AppConstants.postsFeedView)
+            .select()
+            .eq('id', postId)
+            .single();
+
+        return Post.fromJson(response);
+      },
+    );
+  }
+
   Future<DataState<Post>> updatePost(
       int postId, Map<String, dynamic> updates) async {
     return await ErrorHandler.onNetworkRequest<Post>(
@@ -197,6 +211,20 @@ class PostRepository {
             .map((json) => PostComment.fromJson(json as Map<String, dynamic>))
             .toList();
         return comments;
+      },
+    );
+  }
+
+  Future<DataState<PostComment>> getCommentById(int commentId) async {
+    return await ErrorHandler.onNetworkRequest<PostComment>(
+      fetch: () async {
+        final response = await _supabase
+            .from(AppConstants.postCommentsView)
+            .select()
+            .eq('id', commentId)
+            .single();
+
+        return PostComment.fromJson(response);
       },
     );
   }
@@ -340,13 +368,14 @@ class PostRepository {
 
         final commentResponse = await _supabase
             .from(AppConstants.postCommentsTable)
-            .select('author_id, content, post_id')
+            .select('author_id, content, post_id, parent_id')
             .eq('id', commentId)
             .single();
 
         final commentAuthorId = commentResponse['author_id'] as int;
         final commentContent = commentResponse['content'] as String;
         final postId = commentResponse['post_id'] as int;
+        final parentId = commentResponse['parent_id'] as int?;
 
         _createNotification(
           recipientId: commentAuthorId,
@@ -358,6 +387,7 @@ class PostRepository {
           metadata: {
             'post_id': postId,
             'comment_id': commentId,
+            if (parentId != null) 'parent_comment_id': parentId,
           },
         );
       },

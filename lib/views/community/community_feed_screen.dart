@@ -13,7 +13,10 @@ import '../../core/constants/view_constants.dart';
 import '../../core/extensions/int.dart';
 import '../../core/extensions/double.dart';
 import '../../core/constants/app_constants.dart';
+import '../../data/repositories/remote/notifications/notification_repository.dart';
+import '../../injection_container.dart';
 import '../../viewmodels/community_feed_view_model.dart';
+import '../../viewmodels/notifications_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/community_feed_widgets/topics_tile.dart';
 import '../../widgets/translated_text.dart';
@@ -32,9 +35,11 @@ class CommunityFeedScreen extends StatefulWidget {
 
 class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   final ScrollController _scrollController = ScrollController();
+  late final NotificationsViewModel _notificationBadgeViewModel;
   int _selectedFilterIndex = 0;
   bool _hasLoadedInitialPosts = false;
   bool _isInitialLoad = true;
+  bool _hasStartedNotificationBadgeWorker = false;
 
   final List<PostTopic> _topics = PostTopic.values;
   List<String> get _filters => [
@@ -53,6 +58,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   @override
   void initState() {
     super.initState();
+    _notificationBadgeViewModel =
+        NotificationsViewModel(sl<NotificationRepository>());
     _scrollController.addListener(_onScroll);
     final authViewModel = context.read<AuthViewModel>();
     authViewModel.addListener(_onAuthStateChanged);
@@ -67,6 +74,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     _scrollController.dispose();
     final authViewModel = context.read<AuthViewModel>();
     authViewModel.removeListener(_onAuthStateChanged);
+    _notificationBadgeViewModel.dispose();
     super.dispose();
   }
 
@@ -78,9 +86,14 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
 
   void _checkAndLoadPosts() {
     final authViewModel = context.read<AuthViewModel>();
-    if (authViewModel.authLoadingState == LoadingState.fetched &&
-        !_hasLoadedInitialPosts &&
-        mounted) {
+    if (authViewModel.authLoadingState == LoadingState.fetched && mounted) {
+      if (!_hasStartedNotificationBadgeWorker) {
+        _hasStartedNotificationBadgeWorker = true;
+        _notificationBadgeViewModel.startUnreadBadgeWorker();
+      }
+
+      if (_hasLoadedInitialPosts) return;
+
       final viewModel = context.read<CommunityFeedViewModel>();
       viewModel.loadPosts(refresh: true).whenComplete(() {
         if (mounted) {
@@ -131,17 +144,64 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                         style: AppFonts.title,
                       ),
                       const Spacer(),
-                      IconButton(
-                        onPressed: () {
-                          AppRouter.push(context, const NotificationsScreen());
+                      AnimatedBuilder(
+                        animation: _notificationBadgeViewModel,
+                        builder: (context, child) {
+                          return Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              IconButton(
+                                onPressed: () {
+                                  AppRouter.push(
+                                    context,
+                                    const NotificationsScreen(),
+                                  ).then((_) {
+                                    _notificationBadgeViewModel
+                                        .fetchUnreadBadgeCount();
+                                  });
+                                },
+                                icon: Icon(
+                                  Icons.notifications_outlined,
+                                  color: theme.primaryText,
+                                  size: 24.d,
+                                ),
+                                padding: EdgeInsets.zero,
+                                constraints: BoxConstraints(),
+                              ),
+                              if (_notificationBadgeViewModel.hasUnreadBadge)
+                                Positioned(
+                                  right: 8.w,
+                                  top: 8.h,
+                                  child: Container(
+                                    constraints: BoxConstraints(
+                                      minWidth: 16.w,
+                                      minHeight: 16.h,
+                                    ),
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: AppConstants.gap4Px.w,
+                                      vertical: AppConstants.gap2Px.h,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFEF4444),
+                                      borderRadius: BorderRadius.circular(
+                                        AppConstants.radiusMax,
+                                      ),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      _notificationBadgeViewModel
+                                          .unreadBadgeLabel,
+                                      style: TextStyle(
+                                        color: theme.white,
+                                        fontSize: AppConstants.font10Px.f,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          );
                         },
-                        icon: Icon(
-                          Icons.notifications_outlined,
-                          color: theme.primaryText,
-                          size: 24.d,
-                        ),
-                        padding: EdgeInsets.zero,
-                        constraints: BoxConstraints(),
                       ),
                       IconButton(
                         onPressed: () {},

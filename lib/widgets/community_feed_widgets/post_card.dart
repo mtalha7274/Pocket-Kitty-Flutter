@@ -26,11 +26,15 @@ import '../../../views/sheets/post_options_sheet.dart';
 class PostCard extends StatefulWidget {
   final Post post;
   final CommunityFeedViewModel viewModel;
+  final VoidCallback? onCommentTap;
+  final VoidCallback? onPostDeleted;
 
   const PostCard({
     super.key,
     required this.post,
     required this.viewModel,
+    this.onCommentTap,
+    this.onPostDeleted,
   });
 
   @override
@@ -355,7 +359,10 @@ class _PostCardState extends State<PostCard>
       builder: (context) => PostOptionsSheet(
         onDelete: () async {
           if (widget.post.id != null) {
-            await widget.viewModel.deletePost(widget.post.id!);
+            final deleted = await widget.viewModel.deletePost(widget.post.id!);
+            if (deleted) {
+              widget.onPostDeleted?.call();
+            }
           }
         },
       ),
@@ -417,6 +424,10 @@ class _PostCardState extends State<PostCard>
   Widget _buildCommentButton(BuildContext context, BaseTheme theme) {
     return GestureDetector(
       onTap: () {
+        if (widget.onCommentTap != null) {
+          widget.onCommentTap!();
+          return;
+        }
         if (widget.post.id != null) {
           showModalSheet(
             context: context,

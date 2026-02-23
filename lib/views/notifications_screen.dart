@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
@@ -12,6 +13,9 @@ import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
 import 'package:provider/provider.dart';
 import '../data/repositories/remote/notifications/notification_repository.dart';
+import '../widgets/skeleton_loader.dart';
+import '../views/community/notification_detail_screen.dart';
+import '../views/sheets/notification_option_sheet.dart';
 import '../viewmodels/providers/theme_provider.dart';
 import '../config/theme/base.dart';
 
@@ -48,37 +52,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         body: SafeArea(
           child: Column(
             children: [
-              Consumer<NotificationsViewModel>(
-                builder: (context, vm, _) => CustomAppBar(
-                  title: ViewConstants.notifications,
-                  rightAction: vm.unreadCount > 0
-                      ? GestureDetector(
-                          onTap: vm.markAllAsRead,
-                          child: TranslatedText(
-                            ViewConstants.markAllAsRead,
-                            style: TextStyle(
-                              fontSize: AppConstants.font12Px.f,
-                              color: context
-                                  .read<ThemeProvider>()
-                                  .baseTheme
-                                  .primary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        )
-                      : null,
-                ),
-              ),
+              CustomAppBar(title: ViewConstants.notifications),
               Expanded(
                 child: Consumer<NotificationsViewModel>(
                   builder: (context, vm, _) {
                     if (vm.isLoading && vm.notifications.isEmpty) {
-                      return Center(
-                        child: CircularProgressIndicator(
-                          color:
-                              context.read<ThemeProvider>().baseTheme.primary,
-                        ),
-                      );
+                      return _buildLoadingSkeleton();
                     }
 
                     if (vm.errorMessage != null && vm.notifications.isEmpty) {
@@ -198,11 +177,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
           return GestureDetector(
             onTap: () {
-              if (!notification.isRead && notification.id != null) {
-                vm.markAsRead(notification.id!);
+              final notificationId = notification.id;
+              final isUnread = !notification.isRead;
+              final didNavigate =
+                  _openNotificationDetail(context, notification, onOpened: () {
+                if (isUnread && notificationId != null) {
+                  vm.markAsRead(notificationId);
+                }
+              });
+              if (!didNavigate && isUnread && notificationId != null) {
+                vm.markAsRead(notificationId);
               }
             },
-            child: _buildNotificationItem(context, theme, notification),
+            child: _buildNotificationItem(context, theme, notification, vm),
           );
         },
       ),
@@ -230,6 +217,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     BuildContext context,
     BaseTheme theme,
     NotificationData notification,
+    NotificationsViewModel vm,
   ) {
     final isUnread = !notification.isRead;
     final highlightColor = isUnread ? const Color(0xFFF0FDFD) : Colors.white;
@@ -355,9 +343,117 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               ],
             ),
           ),
+          GestureDetector(
+            onTap: () => _showNotificationOptions(context, vm, notification),
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: EdgeInsets.only(left: AppConstants.gap8Px.w),
+              child: Icon(
+                Icons.more_horiz,
+                color: theme.subText,
+                size: 20.d,
+              ),
+            ),
+          ),
         ],
       ),
     );
+  }
+
+  void _showNotificationOptions(
+    BuildContext context,
+    NotificationsViewModel vm,
+    NotificationData notification,
+  ) {
+    if (notification.id == null) return;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => NotificationOptionSheet(
+        onDelete: () => vm.deleteNotification(notification.id!),
+      ),
+    );
+  }
+
+  Widget _buildLoadingSkeleton() {
+    return ListView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
+      itemCount: 8,
+      itemBuilder: (context, index) {
+        return Container(
+          padding: EdgeInsets.all(AppConstants.gap16Px.d),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              SkeletonLoader(
+                width: 60.d,
+                height: 60.d,
+              ),
+              SizedBox(width: AppConstants.gap12Px.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonLoader(
+                      width: 180.w,
+                      height: AppConstants.font12Px.h,
+                    ),
+                    SizedBox(height: AppConstants.gap8Px.h),
+                    SkeletonLoader(
+                      width: 220.w,
+                      height: AppConstants.font12Px.h,
+                    ),
+                    SizedBox(height: AppConstants.gap8Px.h),
+                    SkeletonLoader(
+                      width: 90.w,
+                      height: AppConstants.font10Px.h,
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(width: AppConstants.gap8Px.w),
+              SkeletonLoader(
+                width: 28.d,
+                height: 10.d,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  bool _openNotificationDetail(
+      BuildContext context, NotificationData notification,
+      {VoidCallback? onOpened}) {
+    final postId = _readMetadataInt(notification.metadata, 'post_id');
+    if (postId == null) return false;
+
+    final targetCommentId =
+        _readMetadataInt(notification.metadata, 'comment_id');
+    final parentCommentId =
+        _readMetadataInt(notification.metadata, 'parent_comment_id');
+
+    AppRouter.push(
+      context,
+      NotificationDetailScreen(
+        postId: postId,
+        notificationType: notification.type,
+        targetCommentId: targetCommentId,
+        parentCommentId: parentCommentId,
+        onOpened: onOpened,
+      ),
+    );
+    return true;
+  }
+
+  int? _readMetadataInt(Map<String, dynamic>? metadata, String key) {
+    final value = metadata?[key];
+    if (value is int) return value;
+    if (value is String) return int.tryParse(value);
+    if (value is double) return value.toInt();
+    return null;
   }
 
   IconData _iconForType(NotificationType type) {

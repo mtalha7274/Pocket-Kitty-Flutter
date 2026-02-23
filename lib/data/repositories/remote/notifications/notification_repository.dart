@@ -64,4 +64,16 @@ class NotificationRepository {
       },
     );
   }
+
+  Future<DataState<void>> deleteNotification(int notificationId) async {
+    return await ErrorHandler.onNetworkRequest<void>(
+      fetch: () async {
+        await _supabase
+            .from(AppConstants.notificationsTable)
+            .delete()
+            .eq('id', notificationId)
+            .eq('recipient_id', _userId!);
+      },
+    );
+  }
 }

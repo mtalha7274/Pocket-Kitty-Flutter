@@ -200,4 +200,7 @@ class ViewConstants {
   static const String earlierNotifications = "earlierNotifications";
   static const String noNotifications = "noNotifications";
   static const String markAllAsRead = "markAllAsRead";
+  static const String deleteNotification = "deleteNotification";
+  static const String deleteNotificationDescription =
+      "deleteNotificationDescription";
 }

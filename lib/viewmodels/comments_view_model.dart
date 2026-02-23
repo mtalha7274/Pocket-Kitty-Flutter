@@ -121,36 +121,59 @@ class CommentsViewModel extends ChangeNotifier {
     if (remainingComments <= _loadMoreThreshold &&
         _hasMore &&
         !_isLoadingMore) {
-      _isLoadingMore = true;
-      notifyListeners();
+      await loadMoreComments();
+    }
+  }
 
-      final lastCreatedAt =
-          _comments.isNotEmpty ? _comments.last.createdAt : null;
+  Future<void> loadMoreComments() async {
+    if (!_hasMore || _isLoadingMore || _isLoading) return;
 
-      final result = await _postRepository.getComments(
-        postId: postId,
-        limit: _loadMoreLimit,
-        lastCreatedAt: lastCreatedAt,
-      );
+    _isLoadingMore = true;
+    notifyListeners();
 
-      if (result is DataSuccess) {
-        final newComments = result.data ?? [];
-        _comments.addAll(newComments);
-        _hasMore = newComments.length == _loadMoreLimit;
+    final lastCreatedAt =
+        _comments.isNotEmpty ? _comments.last.createdAt : null;
 
-        final authorIds =
-            newComments.map((comment) => comment.authorId).toSet().toList();
-        if (authorIds.isNotEmpty) {
-          final authorsResult =
-              await _postRepository.getAuthorsByIds(authorIds);
-          if (authorsResult is DataSuccess) {
-            _authors.addAll(authorsResult.data ?? {});
-          }
+    final result = await _postRepository.getComments(
+      postId: postId,
+      limit: _loadMoreLimit,
+      lastCreatedAt: lastCreatedAt,
+    );
+
+    if (result is DataSuccess) {
+      final newComments = result.data ?? [];
+      _comments.addAll(newComments);
+      _hasMore = newComments.length == _loadMoreLimit;
+
+      final authorIds =
+          newComments.map((comment) => comment.authorId).toSet().toList();
+      if (authorIds.isNotEmpty) {
+        final authorsResult = await _postRepository.getAuthorsByIds(authorIds);
+        if (authorsResult is DataSuccess) {
+          _authors.addAll(authorsResult.data ?? {});
         }
       }
+    }
 
-      _isLoadingMore = false;
-      notifyListeners();
+    _isLoadingMore = false;
+    notifyListeners();
+  }
+
+  Future<void> loadRepliesUntilFound(int parentCommentId, int replyId) async {
+    while (true) {
+      final replies = _replies[parentCommentId] ?? [];
+      if (replies.any((reply) => reply.id == replyId)) {
+        return;
+      }
+
+      final parentCommentIndex =
+          _comments.indexWhere((comment) => comment.id == parentCommentId);
+      if (parentCommentIndex == -1 ||
+          !hasMoreRepliesFor(_comments[parentCommentIndex])) {
+        return;
+      }
+
+      await loadReplies(parentCommentId);
     }
   }
 

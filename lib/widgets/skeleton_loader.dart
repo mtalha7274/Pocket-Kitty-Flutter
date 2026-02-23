@@ -9,7 +9,7 @@ class SkeletonLoader extends StatefulWidget {
     super.key,
     required this.width,
     required this.height,
-    this.borderRadius = 8.0,
+    this.borderRadius = 100.0,
   });
 
   @override

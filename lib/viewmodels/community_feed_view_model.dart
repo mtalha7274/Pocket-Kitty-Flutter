@@ -48,6 +48,12 @@ class CommunityFeedViewModel extends ChangeNotifier {
     return postId != null && _likedPosts.contains(postId);
   }
 
+  Post? getPostById(int postId) {
+    final index = _posts.indexWhere((post) => post.id == postId);
+    if (index == -1) return null;
+    return _posts[index];
+  }
+
   static const int _initialLimit = 20;
   static const int _loadMoreLimit = 20;
   static const int _loadMoreThreshold = 10;
@@ -191,6 +197,24 @@ class CommunityFeedViewModel extends ChangeNotifier {
 
   void addPostAtTop(Post post) {
     _posts.insert(0, post);
+    notifyListeners();
+  }
+
+  void upsertPost(Post post) {
+    final index = _posts.indexWhere((item) => item.id == post.id);
+    if (index == -1) {
+      _posts.insert(0, post);
+    } else {
+      _posts[index] = post;
+    }
+
+    if (post.id != null) {
+      if (post.isLikedByMe) {
+        _likedPosts.add(post.id!);
+      } else {
+        _likedPosts.remove(post.id!);
+      }
+    }
     notifyListeners();
   }
 

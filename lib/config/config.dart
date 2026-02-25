@@ -20,8 +20,8 @@ class Config {
       'https://play.google.com/store/apps/details?id=$bundleId';
   static const String appAppstoreUrl = 'https://apps.apple.com/app/id$appleId';
   // TODO: Add your own privacy policy url and terms of use url and contact us email
-  static const String privacyPolicyUrl = '';
-  static const String termsOfUseUrl = '';
+  static const String privacyPolicyUrl = 'https://thepocketkitty.com/#privacy';
+  static const String termsOfUseUrl = 'https://thepocketkitty.com/#terms';
   static const String contactUsEmail = '';
   // TODO: Update this flag after firebase setup
   // TODO: Use flutterfire cli for firebase setup and override current implementations

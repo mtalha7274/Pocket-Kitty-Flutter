@@ -6,4 +6,3 @@
 - Do not use `fontFamily` in TextStyle as it's already set in the theme
 - Use theme colors via `context.theme` extension from `lib/core/extensions/context.dart` and if opacity required, dont use withOpacity, instead use withAlpha
 - Add new strings in `assets/translations/translations.csv` and `lib/core/constants/view_constants.dart` and colors in `lib/config/theme` folder
-- Use reusable text styles from `lib/config/theme/fonts.dart` (AppFonts) when available; create new ones there if text style will be reused across screens

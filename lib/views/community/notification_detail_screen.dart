@@ -20,8 +20,7 @@ import '../../data/repositories/remote/storage/storage_repository.dart';
 import '../../injection_container.dart';
 import '../../models/post_models.dart';
 import '../../viewmodels/auth_view_model.dart';
-import '../../viewmodels/comments_view_model.dart';
-import '../../viewmodels/community_feed_view_model.dart';
+import '../../viewmodels/notification_detail_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/community_feed_widgets/comment_card.dart';
 import '../../widgets/community_feed_widgets/post_card.dart';
@@ -57,14 +56,10 @@ class NotificationDetailScreen extends StatefulWidget {
 
 class _NotificationDetailScreenState extends State<NotificationDetailScreen>
     with ImagePickerMixin, ImageEditorMixin {
-  late final CommentsViewModel _commentsViewModel;
-  late final CommunityFeedViewModel _feedViewModel;
-  late final PostRepository _postRepository;
+  late final NotificationDetailViewModel _viewModel;
   final TextEditingController _commentController = TextEditingController();
   final FocusNode _commentFocusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
-  final Map<int, GlobalKey> _commentKeys = {};
-  final Map<int, GlobalKey> _replyKeys = {};
 
   bool _hasText = false;
   XFile? _selectedImage;
@@ -73,51 +68,40 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen>
   String? _compressedImagePath;
   int? _replyingToCommentId;
   String? _replyingToAuthorName;
-  bool _isLoadingPost = true;
-  bool _isAutoScrolling = false;
-  bool _hasAutoScrolled = false;
-  int? _resolvedParentCommentId;
 
   @override
   void initState() {
     super.initState();
     final authViewModel = context.read<AuthViewModel>();
-    _postRepository = sl<PostRepository>();
-    _commentsViewModel = CommentsViewModel(
-      _postRepository,
-      authViewModel,
-      sl<StorageRepository>(),
-      widget.postId,
+    _viewModel = NotificationDetailViewModel(
+      postRepository: sl<PostRepository>(),
+      authViewModel: authViewModel,
+      storageRepository: sl<StorageRepository>(),
+      locationRepoLocal: sl(),
+      postId: widget.postId,
+      notificationType: widget.notificationType,
+      targetCommentId: widget.targetCommentId,
+      parentCommentId: widget.parentCommentId,
     );
-    _feedViewModel = CommunityFeedViewModel(_postRepository, sl());
 
     _commentController.addListener(_onTextChanged);
     _scrollController.addListener(_onScroll);
-    _commentsViewModel.addListener(_onCommentsUpdated);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.onOpened?.call();
     });
-    _loadInitialData();
+    _viewModel.loadInitialData();
   }
 
   @override
   void dispose() {
-    _commentsViewModel.removeListener(_onCommentsUpdated);
     _commentController.dispose();
     _commentFocusNode.dispose();
     _scrollController.dispose();
-    _commentsViewModel.dispose();
-    _feedViewModel.dispose();
+    _viewModel.dispose();
     super.dispose();
   }
 
   bool get _canPost => _hasText || _selectedImage != null;
-
-  bool get _shouldAutoScroll {
-    return widget.targetCommentId != null &&
-        widget.notificationType != NotificationType.postLike &&
-        widget.notificationType != NotificationType.system;
-  }
 
   void _onTextChanged() {
     setState(() {
@@ -125,188 +109,15 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen>
     });
   }
 
-  void _onCommentsUpdated() {
-    if (!_hasAutoScrolled &&
-        _shouldAutoScroll &&
-        !_commentsViewModel.isLoading) {
-      _attemptAutoScroll();
-    }
-  }
-
-  Future<void> _loadInitialData() async {
-    await Future.wait([
-      _loadPost(),
-      _commentsViewModel.loadComments(refresh: true),
-    ]);
-
-    if (_shouldAutoScroll) {
-      await _attemptAutoScroll();
-    }
-  }
-
-  Future<void> _loadPost() async {
-    final result = await _postRepository.getPostById(widget.postId);
-    if (!mounted) return;
-
-    if (result is DataSuccess && result.data != null) {
-      _feedViewModel.upsertPost(result.data!);
-    }
-
-    setState(() {
-      _isLoadingPost = false;
-    });
-  }
-
   void _onScroll() {
     if (_scrollController.hasClients &&
         _scrollController.position.pixels >=
             _scrollController.position.maxScrollExtent * 0.9) {
-      final comments = _commentsViewModel.comments;
+      final comments = _viewModel.commentsViewModel.comments;
       if (comments.isNotEmpty) {
-        _commentsViewModel.loadMoreIfNeeded(comments.length - 15);
+        _viewModel.commentsViewModel.loadMoreIfNeeded(comments.length - 15);
       }
     }
-  }
-
-  Future<void> _attemptAutoScroll() async {
-    if (_hasAutoScrolled || _isAutoScrolling || !_shouldAutoScroll) {
-      return;
-    }
-
-    final targetCommentId = widget.targetCommentId;
-    if (targetCommentId == null) return;
-
-    _isAutoScrolling = true;
-
-    await _resolveParentCommentIdIfNeeded(targetCommentId);
-
-    final parentCommentId = widget.parentCommentId ?? _resolvedParentCommentId;
-
-    if (parentCommentId == null) {
-      final topLevelLoaded =
-          await _ensureTopLevelCommentLoaded(targetCommentId);
-      if (topLevelLoaded) {
-        await _scrollToComment(targetCommentId);
-        _hasAutoScrolled = true;
-      }
-    } else {
-      final parentLoaded = await _ensureTopLevelCommentLoaded(parentCommentId);
-      if (parentLoaded) {
-        await _commentsViewModel.loadRepliesUntilFound(
-          parentCommentId,
-          targetCommentId,
-        );
-
-        final hasReply = _commentsViewModel
-            .getRepliesForComment(parentCommentId)
-            .any((reply) => reply.id == targetCommentId);
-
-        if (hasReply) {
-          await _scrollToReply(parentCommentId, targetCommentId);
-          _hasAutoScrolled = true;
-        }
-      }
-    }
-
-    _isAutoScrolling = false;
-  }
-
-  Future<void> _resolveParentCommentIdIfNeeded(int targetCommentId) async {
-    if (widget.parentCommentId != null || _resolvedParentCommentId != null) {
-      return;
-    }
-
-    final topLevelCommentExists = _commentsViewModel.comments
-        .any((comment) => comment.id == targetCommentId);
-    if (topLevelCommentExists) return;
-
-    final result = await _postRepository.getCommentById(targetCommentId);
-    if (!mounted) return;
-
-    if (result is DataSuccess && result.data != null) {
-      _resolvedParentCommentId = result.data!.parentId;
-    }
-  }
-
-  Future<bool> _ensureTopLevelCommentLoaded(int commentId) async {
-    if (_commentsViewModel.comments.any((comment) => comment.id == commentId)) {
-      return true;
-    }
-
-    while (_commentsViewModel.hasMore) {
-      await _commentsViewModel.loadMoreComments();
-
-      if (_commentsViewModel.comments
-          .any((comment) => comment.id == commentId)) {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
-  Future<void> _scrollToComment(int commentId) async {
-    final key = _commentKey(commentId);
-
-    for (var attempt = 0; attempt < 4; attempt++) {
-      final keyContext = key.currentContext;
-      if (keyContext != null) {
-        if (!keyContext.mounted) return;
-        await Scrollable.ensureVisible(
-          keyContext,
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeInOut,
-          alignment: 0.1,
-        );
-        return;
-      }
-
-      final index = _commentsViewModel.comments.indexWhere(
-        (comment) => comment.id == commentId,
-      );
-
-      if (_scrollController.hasClients && index >= 0) {
-        final estimatedOffset = (220.h + index * 120.h)
-            .clamp(0.0, _scrollController.position.maxScrollExtent);
-        await _scrollController.animateTo(
-          estimatedOffset,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOut,
-        );
-      }
-
-      await Future.delayed(const Duration(milliseconds: 120));
-    }
-  }
-
-  Future<void> _scrollToReply(int parentCommentId, int replyId) async {
-    await _scrollToComment(parentCommentId);
-
-    final replyKey = _replyKey(replyId);
-
-    for (var attempt = 0; attempt < 4; attempt++) {
-      final keyContext = replyKey.currentContext;
-      if (keyContext != null) {
-        if (!keyContext.mounted) return;
-        await Scrollable.ensureVisible(
-          keyContext,
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeInOut,
-          alignment: 0.1,
-        );
-        return;
-      }
-
-      await Future.delayed(const Duration(milliseconds: 120));
-    }
-  }
-
-  GlobalKey _commentKey(int commentId) {
-    return _commentKeys.putIfAbsent(commentId, () => GlobalKey());
-  }
-
-  GlobalKey _replyKey(int replyId) {
-    return _replyKeys.putIfAbsent(replyId, () => GlobalKey());
   }
 
   void _startReply(int commentId, String authorName) {
@@ -330,14 +141,25 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen>
     return currentUser?.id != null && commentAuthorId == currentUser!.id;
   }
 
-  void _showCommentOptions(BuildContext context, int commentId,
-      {int? parentId}) {
+  void _showCommentOptions(
+    BuildContext context,
+    int commentId, {
+    int? parentId,
+    bool clearHighlightedOnDelete = false,
+  }) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) => CommentOptionsSheet(
-        onDelete: () =>
-            _commentsViewModel.deleteComment(commentId, parentId: parentId),
+        onDelete: () async {
+          final didDelete = await _viewModel.commentsViewModel.deleteComment(
+            commentId,
+            parentId: parentId,
+          );
+          if (clearHighlightedOnDelete && didDelete) {
+            _viewModel.clearHighlightedComment(commentId);
+          }
+        },
       ),
     );
   }
@@ -359,11 +181,12 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen>
           ),
           Expanded(
             child: AnimatedBuilder(
-              animation: Listenable.merge([_feedViewModel, _commentsViewModel]),
+              animation: _viewModel,
               builder: (context, child) {
-                if (_isLoadingPost ||
-                    (_commentsViewModel.isLoading &&
-                        _commentsViewModel.comments.isEmpty)) {
+                if (_viewModel.isLoadingPost ||
+                    (_viewModel.commentsViewModel.isLoading &&
+                        _viewModel.commentsForDisplay.isEmpty &&
+                        !_viewModel.hasHighlightedComment)) {
                   return ListView.builder(
                     controller: _scrollController,
                     padding: EdgeInsets.symmetric(
@@ -390,8 +213,13 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen>
   }
 
   Widget _buildBody(BaseTheme theme) {
-    final comments = _commentsViewModel.comments;
-    final post = _feedViewModel.getPostById(widget.postId);
+    final comments = _viewModel.commentsForDisplay;
+    final highlightedComment = _viewModel.highlightedComment;
+    final hasHighlightedSlot = _viewModel.expectsHighlightedComment &&
+        (highlightedComment != null ||
+            _viewModel.isLoadingHighlightedComment ||
+            _viewModel.isLoadingInitialData);
+    final post = _viewModel.post;
 
     if (post == null) {
       return Center(
@@ -404,13 +232,15 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen>
       );
     }
 
-    if (comments.isEmpty && !_commentsViewModel.isLoading) {
+    if (comments.isEmpty &&
+        highlightedComment == null &&
+        !_viewModel.commentsViewModel.isLoading) {
       return ListView(
         controller: _scrollController,
         children: [
           PostCard(
             post: post,
-            viewModel: _feedViewModel,
+            viewModel: _viewModel.feedViewModel,
             onCommentTap: () => _commentFocusNode.requestFocus(),
             onPostDeleted: () => AppRouter.pop(context),
           ),
@@ -428,22 +258,32 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen>
       );
     }
 
+    final commentStartIndex = 1 + (hasHighlightedSlot ? 1 : 0);
+
     return ListView.builder(
       controller: _scrollController,
       padding: EdgeInsets.symmetric(vertical: AppConstants.gap12Px.h),
-      itemCount:
-          1 + comments.length + (_commentsViewModel.isLoadingMore ? 1 : 0),
+      itemCount: commentStartIndex +
+          comments.length +
+          (_viewModel.commentsViewModel.isLoadingMore ? 1 : 0),
       itemBuilder: (context, index) {
         if (index == 0) {
           return PostCard(
             post: post,
-            viewModel: _feedViewModel,
+            viewModel: _viewModel.feedViewModel,
             onCommentTap: () => _commentFocusNode.requestFocus(),
             onPostDeleted: () => AppRouter.pop(context),
           );
         }
 
-        final commentIndex = index - 1;
+        if (hasHighlightedSlot && index == 1) {
+          if (highlightedComment != null) {
+            return _buildHighlightedComment(theme, highlightedComment);
+          }
+          return _buildHighlightedCommentPlaceholder();
+        }
+
+        final commentIndex = index - commentStartIndex;
 
         if (commentIndex >= comments.length) {
           return Padding(
@@ -477,91 +317,118 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen>
     );
   }
 
-  Widget _buildCommentItem(BaseTheme theme, PostComment comment) {
-    final author = _commentsViewModel.authors[comment.authorId];
+  Widget _buildHighlightedComment(BaseTheme theme, PostComment comment) {
+    return TweenAnimationBuilder<double>(
+      duration: const Duration(seconds: 1),
+      tween: Tween<double>(begin: 1, end: 0),
+      builder: (context, opacity, child) {
+        return Container(
+          color: const Color(0xFFF0FDFD).withAlpha((opacity * 255).round()),
+          child: child,
+        );
+      },
+      child: _buildCommentItem(theme, comment, isHighlighted: true),
+    );
+  }
+
+  Widget _buildHighlightedCommentPlaceholder() {
+    return const SkeletonCommentCard();
+  }
+
+  Widget _buildCommentItem(
+    BaseTheme theme,
+    PostComment comment, {
+    bool isHighlighted = false,
+  }) {
+    final author = _viewModel.commentsViewModel.authors[comment.authorId];
     final authorName = author?['name'] as String? ?? ViewConstants.unknown.tr();
     final authorPhotoUrl = author?['photo_url'] as String?;
 
     final replies = comment.id != null
-        ? _commentsViewModel.getRepliesForComment(comment.id!)
+        ? _viewModel.filteredRepliesForComment(comment.id!)
         : <PostComment>[];
     final isLoadingReplies = comment.id != null &&
-        _commentsViewModel.isLoadingRepliesFor(comment.id!);
-    final hasMoreReplies = _commentsViewModel.hasMoreRepliesFor(comment);
+        _viewModel.commentsViewModel.isLoadingRepliesFor(comment.id!);
+    final hasMoreReplies = _viewModel.commentsViewModel.hasMoreRepliesFor(
+      comment,
+    );
 
-    return Container(
-      key: comment.id != null ? _commentKey(comment.id!) : null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CommentCard(
-            comment: comment,
-            authorName: authorName,
-            authorPhotoUrl: authorPhotoUrl,
-            onLikeTap: comment.id != null
-                ? () => _commentsViewModel.toggleLike(comment.id!)
-                : null,
-            onReplyTap: comment.id != null
-                ? () => _startReply(comment.id!, authorName)
-                : null,
-            onMoreTap: _isOwnComment(comment.authorId) && comment.id != null
-                ? () => _showCommentOptions(context, comment.id!)
-                : null,
-          ),
-          if (replies.isNotEmpty)
-            ...replies.map((reply) {
-              final replyAuthor = _commentsViewModel.authors[reply.authorId];
-              final replyAuthorName =
-                  replyAuthor?['name'] as String? ?? ViewConstants.unknown.tr();
-              final replyAuthorPhotoUrl = replyAuthor?['photo_url'] as String?;
-              return Container(
-                key: reply.id != null ? _replyKey(reply.id!) : null,
-                child: Padding(
-                  padding: EdgeInsets.only(left: 40.w),
-                  child: CommentCard(
-                    comment: reply,
-                    authorName: replyAuthorName,
-                    authorPhotoUrl: replyAuthorPhotoUrl,
-                    onLikeTap: reply.id != null
-                        ? () => _commentsViewModel.toggleReplyLike(
-                              comment.id!,
-                              reply.id!,
-                            )
-                        : null,
-                    onMoreTap: _isOwnComment(reply.authorId) && reply.id != null
-                        ? () => _showCommentOptions(
-                              context,
-                              reply.id!,
-                              parentId: comment.id,
-                            )
-                        : null,
-                  ),
-                ),
-              );
-            }),
-          if (isLoadingReplies)
-            Container(
-              padding: EdgeInsets.only(left: 56.w),
-              height: 24.h,
-              alignment: Alignment.centerLeft,
-              child: SizedBox(
-                width: 16.w,
-                height: 16.w,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: theme.subText,
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CommentCard(
+          comment: comment,
+          authorName: authorName,
+          authorPhotoUrl: authorPhotoUrl,
+          onLikeTap: comment.id != null
+              ? isHighlighted
+                  ? () => _viewModel.toggleHighlightedCommentLike()
+                  : () => _viewModel.commentsViewModel.toggleLike(comment.id!)
+              : null,
+          onReplyTap: comment.id != null && comment.parentId == null
+              ? () => _startReply(comment.id!, authorName)
+              : null,
+          onMoreTap: _isOwnComment(comment.authorId) && comment.id != null
+              ? () => _showCommentOptions(
+                    context,
+                    comment.id!,
+                    parentId: comment.parentId,
+                    clearHighlightedOnDelete: isHighlighted,
+                  )
+              : null,
+        ),
+        if (replies.isNotEmpty)
+          ...replies.map((reply) {
+            final replyAuthor =
+                _viewModel.commentsViewModel.authors[reply.authorId];
+            final replyAuthorName =
+                replyAuthor?['name'] as String? ?? ViewConstants.unknown.tr();
+            final replyAuthorPhotoUrl = replyAuthor?['photo_url'] as String?;
+            return Padding(
+              padding: EdgeInsets.only(left: 40.w),
+              child: CommentCard(
+                comment: reply,
+                authorName: replyAuthorName,
+                authorPhotoUrl: replyAuthorPhotoUrl,
+                onLikeTap: reply.id != null
+                    ? () => _viewModel.commentsViewModel.toggleReplyLike(
+                          comment.id!,
+                          reply.id!,
+                        )
+                    : null,
+                onMoreTap: _isOwnComment(reply.authorId) && reply.id != null
+                    ? () => _showCommentOptions(
+                          context,
+                          reply.id!,
+                          parentId: comment.id,
+                        )
+                    : null,
+              ),
+            );
+          }),
+        if (isLoadingReplies)
+          Container(
+            padding: EdgeInsets.only(left: 56.w),
+            height: 24.h,
+            alignment: Alignment.centerLeft,
+            child: SizedBox(
+              width: 16.w,
+              height: 16.w,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: theme.subText,
               ),
             ),
-          if (!isLoadingReplies && hasMoreReplies)
-            _buildViewRepliesButton(theme, comment),
-        ],
-      ),
+          ),
+        if (!isLoadingReplies && hasMoreReplies)
+          _buildViewRepliesButton(theme, comment),
+      ],
     );
   }
 
   Widget _buildViewRepliesButton(BaseTheme theme, PostComment comment) {
-    final replies = _commentsViewModel.getRepliesForComment(comment.id!);
+    final replies =
+        _viewModel.commentsViewModel.getRepliesForComment(comment.id!);
     final remainingCount = comment.repliesCount - replies.length;
     final text = replies.isEmpty
         ? (remainingCount == 1
@@ -570,7 +437,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen>
         : ViewConstants.viewMoreReplies.tr();
 
     return GestureDetector(
-      onTap: () => _commentsViewModel.loadReplies(comment.id!),
+      onTap: () => _viewModel.commentsViewModel.loadReplies(comment.id!),
       child: Container(
         padding: EdgeInsets.only(left: 56.w),
         height: 24.h,
@@ -664,11 +531,11 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen>
             ),
           ),
           AnimatedBuilder(
-            animation: _commentsViewModel,
+            animation: _viewModel.commentsViewModel,
             builder: (context, child) {
               return CustomButton(
                 text: ViewConstants.postAction,
-                onPressed: _commentsViewModel.isCreating || !_canPost
+                onPressed: _viewModel.commentsViewModel.isCreating || !_canPost
                     ? null
                     : () => _handleComment(context),
                 width: null,
@@ -895,7 +762,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen>
 
     final imagePath = _compressedImagePath ?? _selectedImage?.path;
     final parentId = _replyingToCommentId;
-    final result = await _commentsViewModel.createComment(
+    final result = await _viewModel.commentsViewModel.createComment(
       content: content,
       imagePath: imagePath,
       parentId: parentId,

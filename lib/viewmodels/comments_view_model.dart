@@ -40,6 +40,12 @@ class CommentsViewModel extends ChangeNotifier {
   bool get hasMore => _hasMore;
   String? get errorMessage => _errorMessage;
 
+  void cacheAuthors(Map<int, Map<String, dynamic>> authors) {
+    if (authors.isEmpty) return;
+    _authors.addAll(authors);
+    notifyListeners();
+  }
+
   static const int _initialLimit = 25;
   static const int _loadMoreLimit = 25;
   static const int _loadMoreThreshold = 15;
@@ -60,6 +66,45 @@ class CommentsViewModel extends ChangeNotifier {
       return _repliesHasMore[comment.id]!;
     }
     return comment.repliesCount > loaded;
+  }
+
+  PostComment? findLoadedCommentById(int commentId) {
+    for (final comment in _comments) {
+      if (comment.id == commentId) return comment;
+    }
+
+    for (final replies in _replies.values) {
+      for (final reply in replies) {
+        if (reply.id == commentId) return reply;
+      }
+    }
+
+    return null;
+  }
+
+  bool updateLoadedComment(PostComment updatedComment) {
+    final updatedCommentId = updatedComment.id;
+    if (updatedCommentId == null) return false;
+
+    final commentIndex =
+        _comments.indexWhere((comment) => comment.id == updatedCommentId);
+    if (commentIndex != -1) {
+      _comments[commentIndex] = updatedComment;
+      notifyListeners();
+      return true;
+    }
+
+    for (final entry in _replies.entries) {
+      final replyIndex =
+          entry.value.indexWhere((reply) => reply.id == updatedCommentId);
+      if (replyIndex != -1) {
+        entry.value[replyIndex] = updatedComment;
+        notifyListeners();
+        return true;
+      }
+    }
+
+    return false;
   }
 
   Future<void> loadComments({bool refresh = false}) async {
@@ -416,7 +461,7 @@ class CommentsViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> deleteComment(int commentId, {int? parentId}) async {
+  Future<bool> deleteComment(int commentId, {int? parentId}) async {
     PostComment? deletedComment;
     int? commentIndex;
     List<PostComment>? parentReplies;
@@ -466,5 +511,7 @@ class CommentsViewModel extends ChangeNotifier {
       }
       notifyListeners();
     }
+
+    return result is DataSuccess;
   }
 }

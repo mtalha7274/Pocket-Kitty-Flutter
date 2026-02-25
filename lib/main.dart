@@ -21,6 +21,7 @@ import 'core/utils/device_orientation.dart';
 import 'injection_container.dart';
 import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/community_feed_view_model.dart';
+import 'viewmodels/notifications_view_model.dart';
 import 'viewmodels/providers/language_provider.dart';
 import 'viewmodels/providers/info_provider.dart';
 import 'viewmodels/providers/theme_provider.dart';
@@ -83,6 +84,15 @@ Future<void> initializeGoogleSignIn() async {
   }
 }
 
+void loadCameras() async {
+  try {
+    cameras = await availableCameras();
+  } catch (e) {
+    printLog('Camera initialization failed: $e');
+    cameras = [];
+  }
+}
+
 void main() async {
   await _loadEnv();
   WidgetsFlutterBinding.ensureInitialized();
@@ -94,13 +104,9 @@ void main() async {
 
   await initializeDependencies();
   await switchToPortraitMode();
-  await Future.delayed(const Duration(milliseconds: 200));
-  try {
-    cameras = await availableCameras();
-  } catch (e) {
-    printLog('Camera initialization failed: $e');
-    cameras = [];
-  }
+
+  loadCameras();
+
   try {
     await EasyLocalization.ensureInitialized();
     runApp(EasyLocalization(
@@ -125,6 +131,7 @@ class MainApp extends StatelessWidget {
       ChangeNotifierProvider<InfoProvider>(create: (_) => sl(), lazy: false),
       ChangeNotifierProvider<AuthViewModel>(create: (_) => sl()),
       ChangeNotifierProvider<CommunityFeedViewModel>(create: (_) => sl()),
+      ChangeNotifierProvider<NotificationsViewModel>(create: (_) => sl()),
     ], child: const BaseApp());
   }
 }

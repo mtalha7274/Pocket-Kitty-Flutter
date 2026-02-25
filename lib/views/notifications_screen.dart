@@ -5,14 +5,12 @@ import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/core/utils/enums.dart';
 import 'package:pet_assistant/core/utils/time_utils.dart';
-import 'package:pet_assistant/injection_container.dart';
 import 'package:pet_assistant/models/notifications_models.dart';
 import 'package:pet_assistant/viewmodels/notifications_view_model.dart';
 import 'package:pet_assistant/widgets/custom_app_bar.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
 import 'package:provider/provider.dart';
-import '../data/repositories/remote/notifications/notification_repository.dart';
 import '../widgets/skeleton_loader.dart';
 import '../views/community/notification_detail_screen.dart';
 import '../views/sheets/notification_option_sheet.dart';
@@ -33,84 +31,93 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   void initState() {
     super.initState();
-    _viewModel = NotificationsViewModel(sl<NotificationRepository>());
-    _viewModel.loadNotifications(refresh: true);
+    _viewModel = context.read<NotificationsViewModel>();
+    _scrollController.addListener(_onScroll);
+    _viewModel.setNotificationsScreenActive(true);
+    _viewModel.ensureLoadedForScreen();
   }
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _viewModel.setNotificationsScreenActive(false);
     _scrollController.dispose();
-    _viewModel.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent * 0.9) {
+      _viewModel.loadMoreNotifications();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider.value(
-      value: _viewModel,
-      child: Scaffold(
-        body: SafeArea(
-          child: Column(
-            children: [
-              CustomAppBar(title: ViewConstants.notifications),
-              Expanded(
-                child: Consumer<NotificationsViewModel>(
-                  builder: (context, vm, _) {
-                    if (vm.isLoading && vm.notifications.isEmpty) {
-                      return _buildLoadingSkeleton();
-                    }
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            CustomAppBar(title: ViewConstants.notifications),
+            Expanded(
+              child: Consumer<NotificationsViewModel>(
+                builder: (context, vm, _) {
+                  if (vm.isLoading && vm.notifications.isEmpty) {
+                    return _buildLoadingSkeleton();
+                  }
 
-                    if (vm.errorMessage != null && vm.notifications.isEmpty) {
-                      return Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              vm.errorMessage!,
-                              style: TextStyle(
-                                fontSize: AppConstants.font14Px.f,
-                                color: context
-                                    .read<ThemeProvider>()
-                                    .baseTheme
-                                    .subText,
-                              ),
+                  if (vm.errorMessage != null && vm.notifications.isEmpty) {
+                    return Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            vm.errorMessage!,
+                            style: TextStyle(
+                              fontSize: AppConstants.font14Px.f,
+                              color: context
+                                  .read<ThemeProvider>()
+                                  .baseTheme
+                                  .subText,
                             ),
-                            SizedBox(height: AppConstants.gap16Px.h),
-                            GestureDetector(
-                              onTap: () => vm.loadNotifications(refresh: true),
-                              child: Icon(
-                                Icons.refresh,
-                                color: context
-                                    .read<ThemeProvider>()
-                                    .baseTheme
-                                    .primary,
-                                size: 32.d,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-
-                    if (vm.notifications.isEmpty) {
-                      return Center(
-                        child: TranslatedText(
-                          ViewConstants.noNotifications,
-                          style: TextStyle(
-                            fontSize: AppConstants.font14Px.f,
-                            color:
-                                context.read<ThemeProvider>().baseTheme.subText,
                           ),
-                        ),
-                      );
-                    }
+                          SizedBox(height: AppConstants.gap16Px.h),
+                          GestureDetector(
+                            onTap: vm.refreshNotifications,
+                            child: Icon(
+                              Icons.refresh,
+                              color: context
+                                  .read<ThemeProvider>()
+                                  .baseTheme
+                                  .primary,
+                              size: 32.d,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
 
-                    return _buildNotificationsList(context, vm);
-                  },
-                ),
+                  if (vm.notifications.isEmpty) {
+                    return Center(
+                      child: TranslatedText(
+                        ViewConstants.noNotifications,
+                        style: TextStyle(
+                          fontSize: AppConstants.font14Px.f,
+                          color:
+                              context.read<ThemeProvider>().baseTheme.subText,
+                        ),
+                      ),
+                    );
+                  }
+
+                  return _buildNotificationsList(context, vm);
+                },
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -139,7 +146,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
 
     return RefreshIndicator(
-      onRefresh: () => vm.loadNotifications(refresh: true),
+      onRefresh: vm.refreshNotifications,
       color: theme.primary,
       child: ListView.builder(
         controller: _scrollController,
@@ -169,22 +176,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           }
 
           final notification = section.notification!;
-          final flatIndex =
-              vm.notifications.indexWhere((n) => n.id == notification.id);
-          if (flatIndex != -1) {
-            vm.loadMoreIfNeeded(flatIndex);
-          }
 
           return GestureDetector(
-            onTap: () {
+            onTap: () async {
               final notificationId = notification.id;
               final isUnread = !notification.isRead;
-              final didNavigate =
-                  _openNotificationDetail(context, notification, onOpened: () {
-                if (isUnread && notificationId != null) {
-                  vm.markAsRead(notificationId);
-                }
-              });
+              final didNavigate = await _openNotificationDetail(
+                context,
+                notification,
+                vm: vm,
+                onOpened: () {
+                  if (isUnread && notificationId != null) {
+                    vm.markAsRead(notificationId);
+                  }
+                },
+              );
               if (!didNavigate && isUnread && notificationId != null) {
                 vm.markAsRead(notificationId);
               }
@@ -424,9 +430,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
-  bool _openNotificationDetail(
-      BuildContext context, NotificationData notification,
-      {VoidCallback? onOpened}) {
+  Future<bool> _openNotificationDetail(
+    BuildContext context,
+    NotificationData notification, {
+    required NotificationsViewModel vm,
+    VoidCallback? onOpened,
+  }) async {
     final postId = _readMetadataInt(notification.metadata, 'post_id');
     if (postId == null) return false;
 
@@ -435,7 +444,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final parentCommentId =
         _readMetadataInt(notification.metadata, 'parent_comment_id');
 
-    AppRouter.push(
+    vm.setNotificationsScreenActive(false);
+    await AppRouter.push(
       context,
       NotificationDetailScreen(
         postId: postId,
@@ -445,6 +455,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         onOpened: onOpened,
       ),
     );
+    vm.setNotificationsScreenActive(true);
     return true;
   }
 

@@ -183,10 +183,14 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen>
             child: AnimatedBuilder(
               animation: _viewModel,
               builder: (context, child) {
-                if (_viewModel.isLoadingPost ||
-                    (_viewModel.commentsViewModel.isLoading &&
-                        _viewModel.commentsForDisplay.isEmpty &&
-                        !_viewModel.hasHighlightedComment)) {
+                final isInitialContentLoading =
+                    _viewModel.isLoadingInitialData ||
+                        _viewModel.isLoadingPost ||
+                        _viewModel.commentsViewModel.isLoading ||
+                        (_viewModel.expectsHighlightedComment &&
+                            _viewModel.isLoadingHighlightedComment);
+
+                if (isInitialContentLoading) {
                   return ListView.builder(
                     controller: _scrollController,
                     padding: EdgeInsets.symmetric(
@@ -215,10 +219,8 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen>
   Widget _buildBody(BaseTheme theme) {
     final comments = _viewModel.commentsForDisplay;
     final highlightedComment = _viewModel.highlightedComment;
-    final hasHighlightedSlot = _viewModel.expectsHighlightedComment &&
-        (highlightedComment != null ||
-            _viewModel.isLoadingHighlightedComment ||
-            _viewModel.isLoadingInitialData);
+    final hasHighlightedSlot =
+        _viewModel.expectsHighlightedComment && highlightedComment != null;
     final post = _viewModel.post;
 
     if (post == null) {
@@ -277,10 +279,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen>
         }
 
         if (hasHighlightedSlot && index == 1) {
-          if (highlightedComment != null) {
-            return _buildHighlightedComment(theme, highlightedComment);
-          }
-          return _buildHighlightedCommentPlaceholder();
+          return _buildHighlightedComment(theme, highlightedComment);
         }
 
         final commentIndex = index - commentStartIndex;
@@ -329,10 +328,6 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen>
       },
       child: _buildCommentItem(theme, comment, isHighlighted: true),
     );
-  }
-
-  Widget _buildHighlightedCommentPlaceholder() {
-    return const SkeletonCommentCard();
   }
 
   Widget _buildCommentItem(

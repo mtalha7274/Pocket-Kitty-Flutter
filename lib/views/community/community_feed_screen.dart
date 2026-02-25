@@ -13,8 +13,6 @@ import '../../core/constants/view_constants.dart';
 import '../../core/extensions/int.dart';
 import '../../core/extensions/double.dart';
 import '../../core/constants/app_constants.dart';
-import '../../data/repositories/remote/notifications/notification_repository.dart';
-import '../../injection_container.dart';
 import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/notifications_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
@@ -58,8 +56,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   @override
   void initState() {
     super.initState();
-    _notificationBadgeViewModel =
-        NotificationsViewModel(sl<NotificationRepository>());
+    _notificationBadgeViewModel = context.read<NotificationsViewModel>();
     _scrollController.addListener(_onScroll);
     final authViewModel = context.read<AuthViewModel>();
     authViewModel.addListener(_onAuthStateChanged);
@@ -74,7 +71,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     _scrollController.dispose();
     final authViewModel = context.read<AuthViewModel>();
     authViewModel.removeListener(_onAuthStateChanged);
-    _notificationBadgeViewModel.dispose();
     super.dispose();
   }
 

@@ -19,7 +19,7 @@ class NotificationRepository {
 
   Future<DataState<List<NotificationData>>> getNotifications({
     required int limit,
-    DateTime? lastCreatedAt,
+    int? cursorId,
   }) async {
     return await ErrorHandler.onNetworkRequest<List<NotificationData>>(
       fetch: () async {
@@ -28,12 +28,11 @@ class NotificationRepository {
             .select()
             .eq('recipient_id', _userId!);
 
-        if (lastCreatedAt != null) {
-          query = query.lt('created_at', lastCreatedAt.toIso8601String());
+        if (cursorId != null) {
+          query = query.lt('id', cursorId);
         }
 
-        final response =
-            await query.order('created_at', ascending: false).limit(limit);
+        final response = await query.order('id', ascending: false).limit(limit);
 
         return (response as List)
             .map((json) =>

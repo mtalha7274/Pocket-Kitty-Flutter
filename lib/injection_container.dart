@@ -30,6 +30,7 @@ import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/community_feed_view_model.dart';
 import 'viewmodels/create_post_view_model.dart';
 import 'viewmodels/location_search_view_model.dart';
+import 'viewmodels/notifications_view_model.dart';
 import 'viewmodels/providers/info_provider.dart';
 import 'viewmodels/providers/theme_provider.dart';
 
@@ -89,6 +90,8 @@ Future<void> initializeDependencies() async {
   sl.registerLazySingleton<LocationRepository>(() => LocationRepository(sl()));
   sl.registerLazySingleton<NotificationRepository>(
       () => NotificationRepository(sl()));
+  sl.registerLazySingleton<NotificationsViewModel>(
+      () => NotificationsViewModel(sl<NotificationRepository>()));
 
   // Providers
   sl.registerFactory<ThemeProvider>(() => ThemeProvider(sl<ThemeRepo>()));

@@ -34,6 +34,9 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
       TransformationController();
   late AnimationController _animationController;
   late Animation<Matrix4> _animation;
+  double _verticalDragOffset = 0.0;
+  bool _isDraggingVertically = false;
+  static const double _dismissDragThreshold = 48.0;
 
   @override
   void initState() {
@@ -108,6 +111,37 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
     return scaleX;
   }
 
+  void _onInteractionStart(ScaleStartDetails details) {
+    _isDraggingVertically = true;
+    _verticalDragOffset = 0.0;
+  }
+
+  void _onInteractionUpdate(ScaleUpdateDetails details) {
+    final currentScale = _getScale(_transformationController.value);
+    if (currentScale > 1.05) return;
+
+    setState(() {
+      _verticalDragOffset += details.focalPointDelta.dy;
+      _verticalDragOffset = _verticalDragOffset.clamp(-220.0, 220.0);
+    });
+  }
+
+  void _onInteractionEnd(ScaleEndDetails details) {
+    _isDraggingVertically = false;
+
+    if (_verticalDragOffset.abs() >= _dismissDragThreshold) {
+      if (!mounted) return;
+      AppRouter.pop(context);
+      return;
+    }
+
+    if (_verticalDragOffset == 0) return;
+
+    setState(() {
+      _verticalDragOffset = 0.0;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = context.read<ThemeProvider>().baseTheme;
@@ -127,26 +161,36 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
               showBottomBorder: false,
             ),
             Expanded(
-              child: InteractiveViewer(
-                transformationController: _transformationController,
-                minScale: 1.0,
-                maxScale: 4.0,
-                panEnabled: true,
-                scaleEnabled: true,
-                child: GestureDetector(
-                  onDoubleTapDown: _handleDoubleTap,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Hero(
-                        tag: 'image_${widget.imageReference}',
-                        child: SupabaseImage(
-                          key: Key(widget.imageReference),
-                          imageReference: widget.imageReference,
-                          bucket: AppConstants.communityStorageBucket,
+              child: AnimatedContainer(
+                duration: _isDraggingVertically
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                transform: Matrix4.translationValues(0, _verticalDragOffset, 0),
+                child: InteractiveViewer(
+                  transformationController: _transformationController,
+                  minScale: 1.0,
+                  maxScale: 4.0,
+                  panEnabled: true,
+                  scaleEnabled: true,
+                  onInteractionStart: _onInteractionStart,
+                  onInteractionUpdate: _onInteractionUpdate,
+                  onInteractionEnd: _onInteractionEnd,
+                  child: GestureDetector(
+                    onDoubleTapDown: _handleDoubleTap,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Hero(
+                          tag: 'image_${widget.imageReference}',
+                          child: SupabaseImage(
+                            key: Key(widget.imageReference),
+                            imageReference: widget.imageReference,
+                            bucket: AppConstants.communityStorageBucket,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

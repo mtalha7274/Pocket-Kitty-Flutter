@@ -38,6 +38,7 @@ class CommentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
+    final imageReferences = comment.mediaUrls ?? const <String>[];
     final initials = authorName
         .split(' ')
         .map((n) => n.isNotEmpty ? n[0].toUpperCase() : '')
@@ -167,13 +168,11 @@ class CommentCard extends StatelessWidget {
                     comment.content,
                     style: AppFonts.text,
                   ),
-                if (comment.content.isNotEmpty &&
-                    comment.mediaUrls != null &&
-                    comment.mediaUrls!.isNotEmpty)
+                if (comment.content.isNotEmpty && imageReferences.isNotEmpty)
                   SizedBox(height: AppConstants.gap8Px.h),
-                if (comment.mediaUrls != null && comment.mediaUrls!.isNotEmpty)
-                  _buildCommentImage(context, theme, comment.mediaUrls!.first),
-                if (comment.mediaUrls != null && comment.mediaUrls!.isNotEmpty)
+                if (imageReferences.isNotEmpty)
+                  _buildCommentImage(context, theme, imageReferences, 0),
+                if (imageReferences.isNotEmpty)
                   SizedBox(height: AppConstants.gap8Px.h),
                 SizedBox(height: AppConstants.gap8Px.h),
                 Row(
@@ -243,29 +242,31 @@ class CommentCard extends StatelessWidget {
     );
   }
 
-  Widget _buildCommentImage(
-      BuildContext context, BaseTheme theme, String imageReference) {
+  Widget _buildCommentImage(BuildContext context, BaseTheme theme,
+      List<String> imageReferences, int index) {
+    final imageReference = imageReferences[index];
     return GestureDetector(
       onTap: () {
         AppRouter.push(
           context,
-          ImageViewerScreen(imageReference: imageReference),
+          ImageViewerScreen(
+            imageReferences: imageReferences,
+            initialIndex: index,
+          ),
+          transition: RouteTransition.fade,
         );
       },
       child: Hero(
         tag: 'image_$imageReference',
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppConstants.radius10Px),
-            color: theme.dividerColor,
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppConstants.radius10Px),
-            child: SupabaseImage(
-              key: Key(imageReference),
-              imageReference: imageReference,
-              bucket: AppConstants.communityStorageBucket,
-              fit: BoxFit.contain,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppConstants.radius10Px),
+          child: SupabaseImage(
+            key: Key(imageReference),
+            imageReference: imageReference,
+            bucket: AppConstants.communityStorageBucket,
+            fit: BoxFit.cover,
+            placeholder: Container(
+              color: theme.dividerColor,
             ),
           ),
         ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
@@ -36,6 +38,8 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
   late final LocationSearchViewModel _viewModel;
   late final AuthViewModel authViewModel;
   late final CommunityFeedViewModel communityFeedViewModel;
+  Timer? _searchDebounce;
+  static const Duration _searchDebounceDuration = Duration(milliseconds: 300);
 
   @override
   void initState() {
@@ -49,6 +53,7 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     _searchFocusNode.dispose();
@@ -57,10 +62,15 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
 
   void _onSearchChanged() {
     final query = _searchController.text;
+    _searchDebounce?.cancel();
+    _viewModel.cancelOngoingSearch();
+
     if (query.isEmpty) {
       _viewModel.clearSearch();
     } else {
-      _viewModel.searchLocations(query);
+      _searchDebounce = Timer(_searchDebounceDuration, () {
+        _viewModel.searchLocations(query);
+      });
     }
   }
 

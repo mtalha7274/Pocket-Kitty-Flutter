@@ -15,6 +15,7 @@ class LocationSearchViewModel extends ChangeNotifier {
   bool _isLoading = false;
   bool _isSearching = false;
   String? _errorMessage;
+  int _activeSearchToken = 0;
 
   LocationSearchViewModel(
     this._locationRepository,
@@ -31,15 +32,18 @@ class LocationSearchViewModel extends ChangeNotifier {
 
   Future<void> searchLocations(String query) async {
     final searchQuery = query.trim();
+    final requestToken = ++_activeSearchToken;
 
     if (searchQuery.isEmpty) {
       _isSearching = false;
+      _isLoading = false;
       _filteredLocations = [];
       notifyListeners();
       return;
     }
 
     _isSearching = true;
+    _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
@@ -48,6 +52,10 @@ class LocationSearchViewModel extends ChangeNotifier {
       limit: 50,
     );
 
+    if (requestToken != _activeSearchToken) {
+      return;
+    }
+
     if (result is DataSuccess) {
       _filteredLocations = result.data ?? [];
     } else if (result is DataFailed) {
@@ -55,6 +63,7 @@ class LocationSearchViewModel extends ChangeNotifier {
       _filteredLocations = [];
     }
 
+    _isLoading = false;
     notifyListeners();
   }
 
@@ -102,8 +111,18 @@ class LocationSearchViewModel extends ChangeNotifier {
   }
 
   void clearSearch() {
+    _activeSearchToken++;
     _isSearching = false;
+    _isLoading = false;
     _filteredLocations = [];
     notifyListeners();
+  }
+
+  void cancelOngoingSearch() {
+    _activeSearchToken++;
+    if (_isLoading) {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 }

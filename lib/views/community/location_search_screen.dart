@@ -19,7 +19,12 @@ import '../../widgets/translated_text.dart';
 import 'package:provider/provider.dart';
 
 class LocationSearchScreen extends StatefulWidget {
-  const LocationSearchScreen({super.key});
+  final CommunityFeedViewModel? communityFeedViewModel;
+
+  const LocationSearchScreen({
+    super.key,
+    this.communityFeedViewModel,
+  });
 
   @override
   State<LocationSearchScreen> createState() => _LocationSearchScreenState();
@@ -29,13 +34,16 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   late final LocationSearchViewModel _viewModel;
-  late final authViewModel = context.read<AuthViewModel>();
-  late final communityFeedViewModel = context.read<CommunityFeedViewModel>();
+  late final AuthViewModel authViewModel;
+  late final CommunityFeedViewModel communityFeedViewModel;
 
   @override
   void initState() {
     super.initState();
     _viewModel = sl<LocationSearchViewModel>();
+    authViewModel = context.read<AuthViewModel>();
+    communityFeedViewModel =
+        widget.communityFeedViewModel ?? context.read<CommunityFeedViewModel>();
     _searchController.addListener(_onSearchChanged);
   }
 
@@ -58,9 +66,9 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
 
   void _selectLocation(AppUserLocation location) {
     _viewModel.addToRecentSearches(location);
-    communityFeedViewModel.setLocationType(LocationType.city);
     authViewModel
         .updateAppUser(authViewModel.appUser!.copyWith(location: location));
+    communityFeedViewModel.setLocationType(LocationType.city);
     AppRouter.pop(context, location);
   }
 
@@ -145,8 +153,9 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
           ),
           suffixIcon: Consumer<LocationSearchViewModel>(
             builder: (context, viewModel, child) {
-              if (_searchController.text.isEmpty)
+              if (_searchController.text.isEmpty) {
                 return const SizedBox.shrink();
+              }
               return IconButton(
                 icon: Icon(
                   Icons.clear,

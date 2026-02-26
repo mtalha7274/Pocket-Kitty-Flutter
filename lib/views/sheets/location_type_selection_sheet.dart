@@ -146,19 +146,13 @@ class LocationTypeSelectionSheet extends StatelessWidget {
                     showChevron: true,
                     onTap: () async {
                       AppRouter.pop(context);
-                      final selectedLocation =
-                          await AppRouter.push<AppUserLocation>(
+                      await AppRouter.push<AppUserLocation>(
                         context,
-                        const LocationSearchScreen(),
+                        LocationSearchScreen(
+                          communityFeedViewModel: viewModel,
+                        ),
                         transition: RouteTransition.bottomUp,
                       );
-                      if (selectedLocation != null && context.mounted) {
-                        authViewModel.updateAppUser(
-                          authViewModel.appUser!.copyWith(
-                            location: selectedLocation,
-                          ),
-                        );
-                      }
                     },
                   ),
                 ],

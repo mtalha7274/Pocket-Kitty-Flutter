@@ -11,6 +11,7 @@ import 'translated_text.dart';
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? leftIcon;
   final String? title;
+  final Color? titleColor;
   final Widget? rightAction;
   final VoidCallback? onLeftTap;
   final VoidCallback? onRightTap;
@@ -20,6 +21,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     this.leftIcon,
     this.title,
+    this.titleColor,
     this.rightAction,
     this.onLeftTap,
     this.onRightTap,
@@ -70,7 +72,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                       style: TextStyle(
                         fontSize: AppConstants.font16Px.f,
                         fontWeight: FontWeight.bold,
-                        color: theme.primaryText,
+                        color: titleColor ?? theme.primaryText,
                       ),
                     )
                   : null,

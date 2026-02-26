@@ -651,9 +651,13 @@ class _PostCardState extends State<PostCard>
       {double? placeholderHeight}) {
     return GestureDetector(
       onTap: () {
+        final allImageReferences = widget.post.mediaUrls ?? [imageReference];
         AppRouter.push(
           context,
-          ImageViewerScreen(imageReference: imageReference),
+          ImageViewerScreen(
+            imageReferences: allImageReferences,
+            initialIndex: index,
+          ),
           transition: RouteTransition.fade,
         );
       },

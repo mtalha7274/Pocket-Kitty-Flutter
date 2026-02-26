@@ -12,7 +12,7 @@ import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
 import 'package:provider/provider.dart';
 import '../widgets/skeleton_loader.dart';
-import '../views/community/notification_detail_screen.dart';
+import 'community/post_detail_screen.dart';
 import '../views/sheets/notification_option_sheet.dart';
 import '../viewmodels/providers/theme_provider.dart';
 import '../config/theme/base.dart';
@@ -447,7 +447,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     vm.setNotificationsScreenActive(false);
     await AppRouter.push(
       context,
-      NotificationDetailScreen(
+      PostDetailScreen(
         postId: postId,
         notificationType: notification.type,
         targetCommentId: targetCommentId,

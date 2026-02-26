@@ -366,6 +366,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           return PostCard(
             post: post,
             viewModel: viewModel,
+            heroTag:
+                post.id != null ? PostCard.heroTagForPostId(post.id!) : null,
           );
         },
         separatorBuilder: (context, index) {

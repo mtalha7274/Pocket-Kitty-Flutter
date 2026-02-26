@@ -1,53 +1,69 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:pet_assistant/config/router/app_router.dart';
-import 'package:pet_assistant/core/constants/app_constants.dart';
-import 'package:pet_assistant/core/constants/view_constants.dart';
-import 'package:pet_assistant/core/extensions/double.dart';
-import 'package:pet_assistant/core/extensions/int.dart';
-import 'package:pet_assistant/widgets/custom_app_bar.dart';
-import 'package:pet_assistant/widgets/translated_text.dart';
 import 'package:provider/provider.dart';
 
+import '../../config/router/app_router.dart';
 import '../../config/theme/base.dart';
+import '../../core/constants/app_constants.dart';
+import '../../core/constants/view_constants.dart';
+import '../../core/extensions/double.dart';
+import '../../core/extensions/int.dart';
 import '../../core/resources/data_state.dart';
+import '../../core/utils/enums.dart';
 import '../../data/repositories/remote/posts/post_repository.dart';
 import '../../data/repositories/remote/storage/storage_repository.dart';
 import '../../injection_container.dart';
 import '../../models/post_models.dart';
 import '../../viewmodels/auth_view_model.dart';
-import '../../viewmodels/comments_view_model.dart';
+import '../../viewmodels/post_detail_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
-import '../../widgets/custom_button.dart';
-import '../../widgets/custom_drag_handle.dart';
 import '../../widgets/community_feed_widgets/comment_card.dart';
+import '../../widgets/community_feed_widgets/post_card.dart';
 import '../../widgets/community_feed_widgets/skeleton_comment_card.dart';
+import '../../widgets/community_feed_widgets/skeleton_post_card.dart';
+import '../../widgets/custom_app_bar.dart';
+import '../../widgets/custom_button.dart';
+import '../../widgets/translated_text.dart';
 import '../mixins/image_editor.dart';
 import '../mixins/image_picker.dart';
 import '../sheets/comment_options_sheet.dart';
 
-class CommentsScreen extends StatefulWidget {
+class PostDetailScreen extends StatefulWidget {
   final int postId;
+  final NotificationType notificationType;
+  final int? targetCommentId;
+  final int? parentCommentId;
+  final Post? initialPost;
+  final String? postHeroTag;
+  final VoidCallback? onOpened;
 
-  const CommentsScreen({
+  const PostDetailScreen({
     super.key,
     required this.postId,
+    required this.notificationType,
+    this.targetCommentId,
+    this.parentCommentId,
+    this.initialPost,
+    this.postHeroTag,
+    this.onOpened,
   });
 
   @override
-  State<CommentsScreen> createState() => _CommentsScreenState();
+  State<PostDetailScreen> createState() => _NotificationDetailScreenState();
 }
 
-class _CommentsScreenState extends State<CommentsScreen>
+class _NotificationDetailScreenState extends State<PostDetailScreen>
     with ImagePickerMixin, ImageEditorMixin {
-  late final CommentsViewModel _viewModel;
+  late final PostDetailViewModel _viewModel;
   final TextEditingController _commentController = TextEditingController();
   final FocusNode _commentFocusNode = FocusNode();
-  ScrollController? _scrollController;
+  final ScrollController _scrollController = ScrollController();
+
   bool _hasText = false;
   XFile? _selectedImage;
   bool _isCompressing = false;
@@ -60,15 +76,36 @@ class _CommentsScreenState extends State<CommentsScreen>
   void initState() {
     super.initState();
     final authViewModel = context.read<AuthViewModel>();
-    _viewModel = CommentsViewModel(
-      sl<PostRepository>(),
-      authViewModel,
-      sl<StorageRepository>(),
-      widget.postId,
+    _viewModel = PostDetailViewModel(
+      postRepository: sl<PostRepository>(),
+      authViewModel: authViewModel,
+      storageRepository: sl<StorageRepository>(),
+      locationRepoLocal: sl(),
+      postId: widget.postId,
+      notificationType: widget.notificationType,
+      targetCommentId: widget.targetCommentId,
+      parentCommentId: widget.parentCommentId,
+      initialPost: widget.initialPost,
     );
+
     _commentController.addListener(_onTextChanged);
-    _loadInitialComments();
+    _scrollController.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      widget.onOpened?.call();
+    });
+    _viewModel.loadInitialData();
   }
+
+  @override
+  void dispose() {
+    _commentController.dispose();
+    _commentFocusNode.dispose();
+    _scrollController.dispose();
+    _viewModel.dispose();
+    super.dispose();
+  }
+
+  bool get _canPost => _hasText || _selectedImage != null;
 
   void _onTextChanged() {
     setState(() {
@@ -76,30 +113,13 @@ class _CommentsScreenState extends State<CommentsScreen>
     });
   }
 
-  bool get _canPost => _hasText || _selectedImage != null;
-
-  @override
-  void dispose() {
-    _scrollController?.removeListener(_onScroll);
-    _commentController.dispose();
-    _commentFocusNode.dispose();
-    super.dispose();
-  }
-
-  void _loadInitialComments() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _viewModel.loadComments(refresh: true);
-    });
-  }
-
   void _onScroll() {
-    if (_scrollController != null &&
-        _scrollController!.hasClients &&
-        _scrollController!.position.pixels >=
-            _scrollController!.position.maxScrollExtent * 0.9) {
-      final comments = _viewModel.comments;
+    if (_scrollController.hasClients &&
+        _scrollController.position.pixels >=
+            _scrollController.position.maxScrollExtent * 0.9) {
+      final comments = _viewModel.commentsViewModel.comments;
       if (comments.isNotEmpty) {
-        _viewModel.loadMoreIfNeeded(comments.length - 30);
+        _viewModel.commentsViewModel.loadMoreIfNeeded(comments.length - 15);
       }
     }
   }
@@ -125,13 +145,25 @@ class _CommentsScreenState extends State<CommentsScreen>
     return currentUser?.id != null && commentAuthorId == currentUser!.id;
   }
 
-  void _showCommentOptions(BuildContext context, int commentId,
-      {int? parentId}) {
+  void _showCommentOptions(
+    BuildContext context,
+    int commentId, {
+    int? parentId,
+    bool clearHighlightedOnDelete = false,
+  }) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) => CommentOptionsSheet(
-        onDelete: () => _viewModel.deleteComment(commentId, parentId: parentId),
+        onDelete: () async {
+          final didDelete = await _viewModel.commentsViewModel.deleteComment(
+            commentId,
+            parentId: parentId,
+          );
+          if (clearHighlightedOnDelete && didDelete) {
+            _viewModel.clearHighlightedComment(commentId);
+          }
+        },
       ),
     );
   }
@@ -139,87 +171,129 @@ class _CommentsScreenState extends State<CommentsScreen>
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
-    return NotificationListener<DraggableScrollableNotification>(
-      onNotification: (notification) {
-        if (notification.extent <= 0.0) {
-          AppRouter.pop(context);
-        }
-        return false;
-      },
-      child: DraggableScrollableSheet(
-        initialChildSize: 1.0,
-        minChildSize: 0.0,
-        maxChildSize: 1.0,
-        snap: true,
-        expand: false,
-        builder: (context, scrollController) {
-          _scrollController = scrollController;
-          _scrollController?.addListener(_onScroll);
-          return ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-            child: Scaffold(
-              backgroundColor: theme.surface,
-              body: Column(
-                children: [
-                  CustomDragHandle(),
-                  CustomAppBar(title: ViewConstants.comments),
-                  Expanded(
-                    child: AnimatedBuilder(
-                      animation: _viewModel,
-                      builder: (context, child) {
-                        if (_viewModel.isLoading &&
-                            _viewModel.comments.isEmpty) {
-                          return ListView.builder(
-                            controller: scrollController,
-                            padding: EdgeInsets.symmetric(
-                                vertical: AppConstants.gap12Px.h),
-                            itemCount: 5,
-                            itemBuilder: (context, index) =>
-                                const SkeletonCommentCard(),
-                          );
-                        }
 
-                        if (_viewModel.comments.isEmpty &&
-                            !_viewModel.isLoading) {
-                          return Center(
-                            child: TranslatedText(
-                              ViewConstants.noPosts,
-                              style: theme.themeData.textTheme.bodyMedium
-                                  ?.copyWith(
-                                color: theme.subText,
-                              ),
-                            ),
-                          );
-                        }
-
-                        return _buildCommentsList(
-                            theme, _viewModel, scrollController);
-                      },
-                    ),
-                  ),
-                  _buildBottomInput(context, theme),
-                ],
-              ),
+    return Scaffold(
+      backgroundColor: theme.surface,
+      body: Column(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: CustomAppBar(
+              title: '',
+              showBottomBorder: false,
             ),
-          );
-        },
+          ),
+          Expanded(
+            child: AnimatedBuilder(
+              animation: _viewModel,
+              builder: (context, child) {
+                final post = _viewModel.post ?? widget.initialPost;
+                final isInitialContentLoading =
+                    _viewModel.isLoadingInitialData ||
+                        _viewModel.isLoadingPost ||
+                        _viewModel.commentsViewModel.isLoading ||
+                        (_viewModel.expectsHighlightedComment &&
+                            _viewModel.isLoadingHighlightedComment);
+
+                if (isInitialContentLoading) {
+                  return _buildLoadingBody(post);
+                }
+
+                if (post == null) {
+                  return Center(
+                    child: TranslatedText(
+                      ViewConstants.noPosts,
+                      style: theme.themeData.textTheme.bodyMedium?.copyWith(
+                        color: theme.subText,
+                      ),
+                    ),
+                  );
+                }
+
+                return _buildBody(theme, post);
+              },
+            ),
+          ),
+          _buildBottomInput(context, theme),
+        ],
       ),
     );
   }
 
-  Widget _buildCommentsList(
-    BaseTheme theme,
-    CommentsViewModel viewModel,
-    ScrollController scrollController,
-  ) {
-    final comments = viewModel.comments;
+  Widget _buildLoadingBody(Post? post) {
+    return ListView.builder(
+      controller: _scrollController,
+      padding: EdgeInsets.symmetric(vertical: AppConstants.gap12Px.h),
+      itemCount: 6,
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          if (post == null) {
+            return const SkeletonPostCard();
+          }
+          return _buildPostCard(post);
+        }
+        return const SkeletonCommentCard();
+      },
+    );
+  }
+
+  Widget _buildPostCard(Post post) {
+    return PostCard(
+      post: post,
+      viewModel: _viewModel.feedViewModel,
+      heroTag: widget.postHeroTag,
+      onCommentTap: () => _commentFocusNode.requestFocus(),
+      onPostDeleted: () => AppRouter.pop(context),
+    );
+  }
+
+  Widget _buildBody(BaseTheme theme, Post post) {
+    final comments = _viewModel.commentsForDisplay;
+    final highlightedComment = _viewModel.highlightedComment;
+    final hasHighlightedSlot =
+        _viewModel.expectsHighlightedComment && highlightedComment != null;
+
+    if (comments.isEmpty &&
+        highlightedComment == null &&
+        !_viewModel.commentsViewModel.isLoading) {
+      return ListView(
+        controller: _scrollController,
+        children: [
+          _buildPostCard(post),
+          Container(
+            padding: EdgeInsets.symmetric(vertical: AppConstants.gap32Px.h),
+            alignment: Alignment.center,
+            child: TranslatedText(
+              ViewConstants.noPosts,
+              style: theme.themeData.textTheme.bodyMedium?.copyWith(
+                color: theme.subText,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final commentStartIndex = 1 + (hasHighlightedSlot ? 1 : 0);
 
     return ListView.builder(
-      controller: scrollController,
+      controller: _scrollController,
       padding: EdgeInsets.symmetric(vertical: AppConstants.gap12Px.h),
-      itemCount: comments.length + (viewModel.isLoadingMore ? 1 : 0),
+      itemCount: commentStartIndex +
+          comments.length +
+          (_viewModel.commentsViewModel.isLoadingMore ? 1 : 0),
       itemBuilder: (context, index) {
-        if (index >= comments.length) {
+        if (index == 0) {
+          return _buildPostCard(post);
+        }
+
+        if (hasHighlightedSlot && index == 1) {
+          return _buildHighlightedComment(theme, highlightedComment);
+        }
+
+        final commentIndex = index - commentStartIndex;
+
+        if (commentIndex >= comments.length) {
           return Padding(
             padding: EdgeInsets.symmetric(vertical: AppConstants.gap12Px.h),
             child: Row(
@@ -246,22 +320,42 @@ class _CommentsScreenState extends State<CommentsScreen>
           );
         }
 
-        return _buildCommentItem(theme, comments[index]);
+        return _buildCommentItem(theme, comments[commentIndex]);
       },
     );
   }
 
-  Widget _buildCommentItem(BaseTheme theme, PostComment comment) {
-    final author = _viewModel.authors[comment.authorId];
+  Widget _buildHighlightedComment(BaseTheme theme, PostComment comment) {
+    return TweenAnimationBuilder<double>(
+      duration: const Duration(seconds: 1),
+      tween: Tween<double>(begin: 1, end: 0),
+      builder: (context, opacity, child) {
+        return Container(
+          color: const Color(0xFFF0FDFD).withAlpha((opacity * 255).round()),
+          child: child,
+        );
+      },
+      child: _buildCommentItem(theme, comment, isHighlighted: true),
+    );
+  }
+
+  Widget _buildCommentItem(
+    BaseTheme theme,
+    PostComment comment, {
+    bool isHighlighted = false,
+  }) {
+    final author = _viewModel.commentsViewModel.authors[comment.authorId];
     final authorName = author?['name'] as String? ?? ViewConstants.unknown.tr();
     final authorPhotoUrl = author?['photo_url'] as String?;
 
     final replies = comment.id != null
-        ? _viewModel.getRepliesForComment(comment.id!)
+        ? _viewModel.filteredRepliesForComment(comment.id!)
         : <PostComment>[];
-    final isLoadingReplies =
-        comment.id != null && _viewModel.isLoadingRepliesFor(comment.id!);
-    final hasMoreReplies = _viewModel.hasMoreRepliesFor(comment);
+    final isLoadingReplies = comment.id != null &&
+        _viewModel.commentsViewModel.isLoadingRepliesFor(comment.id!);
+    final hasMoreReplies = _viewModel.commentsViewModel.hasMoreRepliesFor(
+      comment,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -271,18 +365,26 @@ class _CommentsScreenState extends State<CommentsScreen>
           authorName: authorName,
           authorPhotoUrl: authorPhotoUrl,
           onLikeTap: comment.id != null
-              ? () => _viewModel.toggleLike(comment.id!)
+              ? isHighlighted
+                  ? () => _viewModel.toggleHighlightedCommentLike()
+                  : () => _viewModel.commentsViewModel.toggleLike(comment.id!)
               : null,
-          onReplyTap: comment.id != null
+          onReplyTap: comment.id != null && comment.parentId == null
               ? () => _startReply(comment.id!, authorName)
               : null,
           onMoreTap: _isOwnComment(comment.authorId) && comment.id != null
-              ? () => _showCommentOptions(context, comment.id!)
+              ? () => _showCommentOptions(
+                    context,
+                    comment.id!,
+                    parentId: comment.parentId,
+                    clearHighlightedOnDelete: isHighlighted,
+                  )
               : null,
         ),
         if (replies.isNotEmpty)
           ...replies.map((reply) {
-            final replyAuthor = _viewModel.authors[reply.authorId];
+            final replyAuthor =
+                _viewModel.commentsViewModel.authors[reply.authorId];
             final replyAuthorName =
                 replyAuthor?['name'] as String? ?? ViewConstants.unknown.tr();
             final replyAuthorPhotoUrl = replyAuthor?['photo_url'] as String?;
@@ -293,11 +395,17 @@ class _CommentsScreenState extends State<CommentsScreen>
                 authorName: replyAuthorName,
                 authorPhotoUrl: replyAuthorPhotoUrl,
                 onLikeTap: reply.id != null
-                    ? () => _viewModel.toggleReplyLike(comment.id!, reply.id!)
+                    ? () => _viewModel.commentsViewModel.toggleReplyLike(
+                          comment.id!,
+                          reply.id!,
+                        )
                     : null,
                 onMoreTap: _isOwnComment(reply.authorId) && reply.id != null
-                    ? () => _showCommentOptions(context, reply.id!,
-                        parentId: comment.id)
+                    ? () => _showCommentOptions(
+                          context,
+                          reply.id!,
+                          parentId: comment.id,
+                        )
                     : null,
               ),
             );
@@ -323,7 +431,8 @@ class _CommentsScreenState extends State<CommentsScreen>
   }
 
   Widget _buildViewRepliesButton(BaseTheme theme, PostComment comment) {
-    final replies = _viewModel.getRepliesForComment(comment.id!);
+    final replies =
+        _viewModel.commentsViewModel.getRepliesForComment(comment.id!);
     final remainingCount = comment.repliesCount - replies.length;
     final text = replies.isEmpty
         ? (remainingCount == 1
@@ -332,7 +441,7 @@ class _CommentsScreenState extends State<CommentsScreen>
         : ViewConstants.viewMoreReplies.tr();
 
     return GestureDetector(
-      onTap: () => _viewModel.loadReplies(comment.id!),
+      onTap: () => _viewModel.commentsViewModel.loadReplies(comment.id!),
       child: Container(
         padding: EdgeInsets.only(left: 56.w),
         height: 24.h,
@@ -426,11 +535,11 @@ class _CommentsScreenState extends State<CommentsScreen>
             ),
           ),
           AnimatedBuilder(
-            animation: _viewModel,
+            animation: _viewModel.commentsViewModel,
             builder: (context, child) {
               return CustomButton(
                 text: ViewConstants.postAction,
-                onPressed: _viewModel.isCreating || !_canPost
+                onPressed: _viewModel.commentsViewModel.isCreating || !_canPost
                     ? null
                     : () => _handleComment(context),
                 width: null,
@@ -468,8 +577,9 @@ class _CommentsScreenState extends State<CommentsScreen>
         border: InputBorder.none,
         isDense: true,
         contentPadding: EdgeInsets.symmetric(
-            horizontal: AppConstants.gap16Px.w,
-            vertical: AppConstants.gap12Px.h),
+          horizontal: AppConstants.gap16Px.w,
+          vertical: AppConstants.gap12Px.h,
+        ),
       ),
       style: TextStyle(
         color: theme.primaryText,
@@ -590,7 +700,7 @@ class _CommentsScreenState extends State<CommentsScreen>
       const Duration(milliseconds: 50),
       (i) {
         final elapsed = stopwatch.elapsedMilliseconds;
-        final targetDuration = 2000;
+        const targetDuration = 2000;
         if (elapsed < targetDuration) {
           return elapsed / targetDuration;
         }
@@ -634,7 +744,7 @@ class _CommentsScreenState extends State<CommentsScreen>
           _compressionProgress = 0.0;
         });
       }
-    } catch (e) {
+    } catch (_) {
       compressionCompleted = true;
       await progressSubscription.cancel();
       stopwatch.stop();
@@ -656,7 +766,7 @@ class _CommentsScreenState extends State<CommentsScreen>
 
     final imagePath = _compressedImagePath ?? _selectedImage?.path;
     final parentId = _replyingToCommentId;
-    final result = await _viewModel.createComment(
+    final result = await _viewModel.commentsViewModel.createComment(
       content: content,
       imagePath: imagePath,
       parentId: parentId,

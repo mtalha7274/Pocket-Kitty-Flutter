@@ -11,23 +11,24 @@ import '../../core/constants/app_constants.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
+import '../../core/utils/enums.dart';
 import '../../core/utils/time_utils.dart';
-import '../../core/utils/ui_utils.dart';
 import '../../models/post_models.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
+import '../../views/community/image_viewer_screen.dart';
+import '../../views/community/post_detail_screen.dart';
+import '../../views/sheets/post_options_sheet.dart';
 import '../../widgets/supabase_image.dart';
 import '../../widgets/translated_text.dart';
-import '../../../views/community/comments_screen.dart';
-import '../../../views/community/image_viewer_screen.dart';
-import '../../../views/sheets/post_options_sheet.dart';
 
 class PostCard extends StatefulWidget {
   final Post post;
   final CommunityFeedViewModel viewModel;
   final VoidCallback? onCommentTap;
   final VoidCallback? onPostDeleted;
+  final String? heroTag;
 
   const PostCard({
     super.key,
@@ -35,7 +36,10 @@ class PostCard extends StatefulWidget {
     required this.viewModel,
     this.onCommentTap,
     this.onPostDeleted,
+    this.heroTag,
   });
+
+  static String heroTagForPostId(int postId) => 'community-post-$postId';
 
   @override
   State<PostCard> createState() => _PostCardState();
@@ -84,9 +88,10 @@ class _PostCardState extends State<PostCard>
 
     final imageReferences = widget.post.mediaUrls ?? [];
 
-    return Container(
+    final card = Container(
       color: theme.surface,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
@@ -193,6 +198,43 @@ class _PostCardState extends State<PostCard>
           ),
         ],
       ),
+    );
+
+    if (widget.heroTag == null) {
+      return card;
+    }
+
+    return Hero(
+      tag: widget.heroTag!,
+      transitionOnUserGestures: true,
+      flightShuttleBuilder: (
+        flightContext,
+        animation,
+        flightDirection,
+        fromHeroContext,
+        toHeroContext,
+      ) {
+        final fromHero = fromHeroContext.widget as Hero;
+        final toHero = toHeroContext.widget as Hero;
+        final shuttleChild = flightDirection == HeroFlightDirection.push
+            ? fromHero.child
+            : toHero.child;
+
+        return Material(
+          color: Colors.transparent,
+          child: ClipRect(
+            child: OverflowBox(
+              alignment: Alignment.topCenter,
+              minWidth: 0,
+              minHeight: 0,
+              maxWidth: double.infinity,
+              maxHeight: double.infinity,
+              child: shuttleChild,
+            ),
+          ),
+        );
+      },
+      child: card,
     );
   }
 
@@ -429,10 +471,15 @@ class _PostCardState extends State<PostCard>
           return;
         }
         if (widget.post.id != null) {
-          showModalSheet(
-            context: context,
-            isScrollControlled: true,
-            content: CommentsScreen(postId: widget.post.id!),
+          AppRouter.push(
+            context,
+            PostDetailScreen(
+              postId: widget.post.id!,
+              notificationType: NotificationType.system,
+              initialPost: widget.post,
+              postHeroTag:
+                  widget.heroTag ?? PostCard.heroTagForPostId(widget.post.id!),
+            ),
           );
         }
       },
@@ -649,6 +696,27 @@ class _PostCardState extends State<PostCard>
   Widget _buildTappableImage(BuildContext context, BaseTheme theme,
       String imageReference, int index, double width, double? height,
       {double? placeholderHeight}) {
+    final image = SupabaseImage(
+      key: Key(imageReference),
+      imageReference: imageReference,
+      bucket: AppConstants.communityStorageBucket,
+      fit: BoxFit.cover,
+      width: width,
+      height: height,
+      placeholder: Container(
+        width: width,
+        height: height ?? placeholderHeight,
+        color: theme.dividerColor,
+      ),
+    );
+
+    final imageChild = widget.heroTag == null
+        ? Hero(
+            tag: 'image_$imageReference',
+            child: image,
+          )
+        : image;
+
     return GestureDetector(
       onTap: () {
         final allImageReferences = widget.post.mediaUrls ?? [imageReference];
@@ -661,22 +729,7 @@ class _PostCardState extends State<PostCard>
           transition: RouteTransition.fade,
         );
       },
-      child: Hero(
-        tag: 'image_$imageReference',
-        child: SupabaseImage(
-          key: Key(imageReference),
-          imageReference: imageReference,
-          bucket: AppConstants.communityStorageBucket,
-          fit: BoxFit.cover,
-          width: width,
-          height: height,
-          placeholder: Container(
-            width: width,
-            height: height ?? placeholderHeight,
-            color: theme.dividerColor,
-          ),
-        ),
-      ),
+      child: imageChild,
     );
   }
 }

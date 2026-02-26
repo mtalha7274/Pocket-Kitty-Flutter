@@ -10,7 +10,7 @@ import 'auth_view_model.dart';
 import 'comments_view_model.dart';
 import 'community_feed_view_model.dart';
 
-class NotificationDetailViewModel extends ChangeNotifier {
+class PostDetailViewModel extends ChangeNotifier {
   final PostRepository _postRepository;
   final AuthViewModel _authViewModel;
   final int postId;
@@ -28,7 +28,7 @@ class NotificationDetailViewModel extends ChangeNotifier {
   bool _isDisposed = false;
   PostComment? _highlightedComment;
 
-  NotificationDetailViewModel({
+  PostDetailViewModel({
     required PostRepository postRepository,
     required StorageRepository storageRepository,
     required AuthViewModel authViewModel,
@@ -37,6 +37,7 @@ class NotificationDetailViewModel extends ChangeNotifier {
     required this.notificationType,
     this.targetCommentId,
     this.parentCommentId,
+    Post? initialPost,
   })  : _postRepository = postRepository,
         _authViewModel = authViewModel {
     commentsViewModel = CommentsViewModel(
@@ -46,6 +47,10 @@ class NotificationDetailViewModel extends ChangeNotifier {
       postId,
     );
     feedViewModel = CommunityFeedViewModel(postRepository, locationRepoLocal);
+
+    if (initialPost != null) {
+      feedViewModel.upsertPost(initialPost);
+    }
 
     commentsViewModel.addListener(_onChildUpdated);
     feedViewModel.addListener(_onChildUpdated);

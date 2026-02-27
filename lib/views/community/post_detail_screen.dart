@@ -71,10 +71,13 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
   String? _compressedImagePath;
   int? _replyingToCommentId;
   String? _replyingToAuthorName;
+  Animation<double>? _routeAnimation;
+  bool _showPostHero = true;
 
   @override
   void initState() {
     super.initState();
+    _showPostHero = widget.postHeroTag != null;
     final authViewModel = context.read<AuthViewModel>();
     _viewModel = PostDetailViewModel(
       postRepository: sl<PostRepository>(),
@@ -97,12 +100,45 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    final animation = ModalRoute.of(context)?.animation;
+    if (_routeAnimation == animation) return;
+
+    _routeAnimation?.removeStatusListener(_onRouteAnimationStatusChanged);
+    _routeAnimation = animation;
+    _routeAnimation?.addStatusListener(_onRouteAnimationStatusChanged);
+
+    final shouldShowPostHero = widget.postHeroTag != null &&
+        animation?.status != AnimationStatus.completed;
+    if (_showPostHero != shouldShowPostHero) {
+      setState(() {
+        _showPostHero = shouldShowPostHero;
+      });
+    }
+  }
+
+  @override
   void dispose() {
+    _routeAnimation?.removeStatusListener(_onRouteAnimationStatusChanged);
     _commentController.dispose();
     _commentFocusNode.dispose();
     _scrollController.dispose();
     _viewModel.dispose();
     super.dispose();
+  }
+
+  void _onRouteAnimationStatusChanged(AnimationStatus status) {
+    if (widget.postHeroTag == null) return;
+
+    final shouldShowPostHero = status != AnimationStatus.completed;
+    if (_showPostHero == shouldShowPostHero) return;
+    if (!mounted) return;
+
+    setState(() {
+      _showPostHero = shouldShowPostHero;
+    });
   }
 
   bool get _canPost => _hasText || _selectedImage != null;
@@ -223,7 +259,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
   Widget _buildLoadingBody(Post? post) {
     return ListView.builder(
       controller: _scrollController,
-      padding: EdgeInsets.symmetric(vertical: AppConstants.gap12Px.h),
+      padding: EdgeInsets.only(bottom: AppConstants.gap12Px.h),
       itemCount: 6,
       itemBuilder: (context, index) {
         if (index == 0) {
@@ -241,7 +277,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     return PostCard(
       post: post,
       viewModel: _viewModel.feedViewModel,
-      heroTag: widget.postHeroTag,
+      heroTag: _showPostHero ? widget.postHeroTag : null,
       onCommentTap: () => _commentFocusNode.requestFocus(),
       onPostDeleted: () => AppRouter.pop(context),
     );
@@ -256,17 +292,30 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     if (comments.isEmpty &&
         highlightedComment == null &&
         !_viewModel.commentsViewModel.isLoading) {
-      return ListView(
+      return CustomScrollView(
         controller: _scrollController,
-        children: [
-          _buildPostCard(post),
-          Container(
-            padding: EdgeInsets.symmetric(vertical: AppConstants.gap32Px.h),
-            alignment: Alignment.center,
-            child: TranslatedText(
-              ViewConstants.noPosts,
-              style: theme.themeData.textTheme.bodyMedium?.copyWith(
-                color: theme.subText,
+        slivers: [
+          SliverToBoxAdapter(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildPostCard(post),
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: theme.dividerColor,
+                ),
+              ],
+            ),
+          ),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: TranslatedText(
+                ViewConstants.noPosts,
+                style: theme.themeData.textTheme.bodyMedium?.copyWith(
+                  color: theme.subText,
+                ),
               ),
             ),
           ),
@@ -278,13 +327,23 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
 
     return ListView.builder(
       controller: _scrollController,
-      padding: EdgeInsets.symmetric(vertical: AppConstants.gap12Px.h),
+      padding: EdgeInsets.only(bottom: AppConstants.gap12Px.h),
       itemCount: commentStartIndex +
           comments.length +
           (_viewModel.commentsViewModel.isLoadingMore ? 1 : 0),
       itemBuilder: (context, index) {
         if (index == 0) {
-          return _buildPostCard(post);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildPostCard(post),
+              Divider(
+                height: 1,
+                thickness: 1,
+                color: theme.dividerColor,
+              ),
+            ],
+          );
         }
 
         if (hasHighlightedSlot && index == 1) {

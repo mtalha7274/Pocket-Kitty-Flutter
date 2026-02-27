@@ -48,8 +48,11 @@ class PostCard extends StatefulWidget {
 class _PostCardState extends State<PostCard>
     with SingleTickerProviderStateMixin {
   bool _isExpanded = false;
+  String? _transientHeroTag;
   late AnimationController _animationController;
   late Animation<double> _sizeAnimation;
+
+  String? get _effectiveHeroTag => widget.heroTag ?? _transientHeroTag;
 
   @override
   void initState() {
@@ -200,40 +203,15 @@ class _PostCardState extends State<PostCard>
       ),
     );
 
-    if (widget.heroTag == null) {
+    final effectiveHeroTag = _effectiveHeroTag;
+
+    if (effectiveHeroTag == null) {
       return card;
     }
 
     return Hero(
-      tag: widget.heroTag!,
+      tag: effectiveHeroTag,
       transitionOnUserGestures: true,
-      flightShuttleBuilder: (
-        flightContext,
-        animation,
-        flightDirection,
-        fromHeroContext,
-        toHeroContext,
-      ) {
-        final fromHero = fromHeroContext.widget as Hero;
-        final toHero = toHeroContext.widget as Hero;
-        final shuttleChild = flightDirection == HeroFlightDirection.push
-            ? fromHero.child
-            : toHero.child;
-
-        return Material(
-          color: Colors.transparent,
-          child: ClipRect(
-            child: OverflowBox(
-              alignment: Alignment.topCenter,
-              minWidth: 0,
-              minHeight: 0,
-              maxWidth: double.infinity,
-              maxHeight: double.infinity,
-              child: shuttleChild,
-            ),
-          ),
-        );
-      },
       child: card,
     );
   }
@@ -277,120 +255,125 @@ class _PostCardState extends State<PostCard>
   }
 
   Widget _buildExpandableText(BuildContext context, BaseTheme theme) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (widget.post.content.isEmpty) {
-          return const SizedBox.shrink();
-        }
+    if (widget.post.content.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
-        final textPainter = TextPainter(
-          text: TextSpan(
-            text: widget.post.content,
-            style: AppFonts.text,
-          ),
-          maxLines: 3,
-          textDirection: ui.TextDirection.ltr,
-        );
-        textPainter.layout(maxWidth: constraints.maxWidth);
-        final shouldShowSeeMore = textPainter.didExceedMaxLines;
+    final contentWidth =
+        MediaQuery.sizeOf(context).width - (AppConstants.gap16Px.w * 2);
 
-        if (!shouldShowSeeMore) {
-          return Text(
-            widget.post.content,
-            style: AppFonts.text,
-          );
-        }
+    final textPainter = TextPainter(
+      text: TextSpan(
+        text: widget.post.content,
+        style: AppFonts.text,
+      ),
+      maxLines: 3,
+      textDirection: ui.TextDirection.ltr,
+    );
+    textPainter.layout(maxWidth: contentWidth);
+    final shouldShowSeeMore = textPainter.didExceedMaxLines;
 
-        int start = 0;
-        int end = widget.post.content.length;
-        int bestFit = 0;
+    if (!shouldShowSeeMore) {
+      return SizedBox(
+        width: contentWidth,
+        child: Text(
+          widget.post.content,
+          style: AppFonts.text,
+        ),
+      );
+    }
 
-        while (start <= end) {
-          final mid = (start + end) ~/ 2;
-          final testText = widget.post.content.substring(0, mid);
-          final testPainter = TextPainter(
-            text: TextSpan(
-              text: testText,
+    int start = 0;
+    int end = widget.post.content.length;
+    int bestFit = 0;
+
+    while (start <= end) {
+      final mid = (start + end) ~/ 2;
+      final testText = widget.post.content.substring(0, mid);
+      final testPainter = TextPainter(
+        text: TextSpan(
+          text: testText,
+          style: AppFonts.text,
+        ),
+        maxLines: 3,
+        textDirection: ui.TextDirection.ltr,
+      );
+      testPainter.layout(maxWidth: contentWidth);
+
+      if (!testPainter.didExceedMaxLines) {
+        bestFit = mid;
+        start = mid + 1;
+      } else {
+        end = mid - 1;
+      }
+    }
+
+    while (bestFit > 0 &&
+        bestFit < widget.post.content.length &&
+        widget.post.content[bestFit - 1] != ' ' &&
+        widget.post.content[bestFit - 1] != '\n') {
+      bestFit--;
+    }
+
+    if (bestFit == 0) {
+      bestFit = widget.post.content.length;
+    }
+
+    final visibleText = widget.post.content.substring(0, bestFit).trim();
+    final hiddenText = widget.post.content.substring(bestFit).trim();
+
+    return SizedBox(
+      width: contentWidth,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GestureDetector(
+            onTap: _toggleExpansion,
+            behavior: HitTestBehavior.opaque,
+            child: Text(
+              visibleText,
               style: AppFonts.text,
+              maxLines: 3,
             ),
-            maxLines: 3,
-            textDirection: ui.TextDirection.ltr,
-          );
-          testPainter.layout(maxWidth: constraints.maxWidth);
-
-          if (!testPainter.didExceedMaxLines) {
-            bestFit = mid;
-            start = mid + 1;
-          } else {
-            end = mid - 1;
-          }
-        }
-
-        while (bestFit > 0 &&
-            bestFit < widget.post.content.length &&
-            widget.post.content[bestFit - 1] != ' ' &&
-            widget.post.content[bestFit - 1] != '\n') {
-          bestFit--;
-        }
-
-        if (bestFit == 0) {
-          bestFit = widget.post.content.length;
-        }
-
-        final visibleText = widget.post.content.substring(0, bestFit).trim();
-        final hiddenText = widget.post.content.substring(bestFit).trim();
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            GestureDetector(
-              onTap: _toggleExpansion,
-              behavior: HitTestBehavior.opaque,
-              child: Text(
-                visibleText,
-                style: AppFonts.text,
-                maxLines: 3,
-              ),
-            ),
-            ClipRect(
-              child: SizeTransition(
-                sizeFactor: _sizeAnimation,
-                axisAlignment: -1.0,
-                child: FadeTransition(
-                  opacity: _sizeAnimation,
-                  child: Padding(
-                    padding: EdgeInsets.only(top: AppConstants.gap4Px.h),
-                    child: GestureDetector(
-                      onTap: _toggleExpansion,
-                      behavior: HitTestBehavior.opaque,
-                      child: SizedBox(
-                        width: constraints.maxWidth,
-                        child: Text(
-                          hiddenText.trim(),
-                          style: AppFonts.text,
-                        ),
+          ),
+          ClipRect(
+            child: SizeTransition(
+              sizeFactor: _sizeAnimation,
+              axisAlignment: -1.0,
+              child: FadeTransition(
+                opacity: _sizeAnimation,
+                child: Padding(
+                  padding: EdgeInsets.only(top: AppConstants.gap4Px.h),
+                  child: GestureDetector(
+                    onTap: _toggleExpansion,
+                    behavior: HitTestBehavior.opaque,
+                    child: SizedBox(
+                      width: contentWidth,
+                      child: Text(
+                        hiddenText.trim(),
+                        style: AppFonts.text,
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-            GestureDetector(
-              onTap: _toggleExpansion,
-              child: Padding(
-                padding: EdgeInsets.only(top: AppConstants.gap4Px.h),
-                child: TranslatedText(
-                  _isExpanded ? ViewConstants.seeLess : ViewConstants.seeMore,
-                  style: AppFonts.text.copyWith(
-                    color: theme.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
+          ),
+          GestureDetector(
+            onTap: _toggleExpansion,
+            child: Padding(
+              padding: EdgeInsets.only(top: AppConstants.gap4Px.h),
+              child: TranslatedText(
+                _isExpanded ? ViewConstants.seeLess : ViewConstants.seeMore,
+                style: AppFonts.text.copyWith(
+                  color: theme.primaryText,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ),
-          ],
-        );
-      },
+          ),
+        ],
+      ),
     );
   }
 
@@ -465,22 +448,42 @@ class _PostCardState extends State<PostCard>
 
   Widget _buildCommentButton(BuildContext context, BaseTheme theme) {
     return GestureDetector(
-      onTap: () {
+      onTap: () async {
         if (widget.onCommentTap != null) {
           widget.onCommentTap!();
           return;
         }
-        if (widget.post.id != null) {
-          AppRouter.push(
-            context,
-            PostDetailScreen(
-              postId: widget.post.id!,
-              notificationType: NotificationType.system,
-              initialPost: widget.post,
-              postHeroTag:
-                  widget.heroTag ?? PostCard.heroTagForPostId(widget.post.id!),
-            ),
-          );
+        final postId = widget.post.id;
+        if (postId == null) return;
+
+        final hasCardHero = _effectiveHeroTag != null;
+        final postHeroTag =
+            _effectiveHeroTag ?? PostCard.heroTagForPostId(postId);
+
+        if (!hasCardHero) {
+          setState(() {
+            _transientHeroTag = postHeroTag;
+          });
+          await WidgetsBinding.instance.endOfFrame;
+          if (!context.mounted) return;
+        }
+
+        if (!context.mounted) return;
+        await AppRouter.push(
+          context,
+          PostDetailScreen(
+            postId: postId,
+            notificationType: NotificationType.system,
+            initialPost: widget.post,
+            postHeroTag: postHeroTag,
+          ),
+          transition: RouteTransition.bottomUp,
+        );
+
+        if (mounted && !hasCardHero) {
+          setState(() {
+            _transientHeroTag = null;
+          });
         }
       },
       behavior: HitTestBehavior.opaque,
@@ -710,7 +713,7 @@ class _PostCardState extends State<PostCard>
       ),
     );
 
-    final imageChild = widget.heroTag == null
+    final imageChild = _effectiveHeroTag == null
         ? Hero(
             tag: 'image_$imageReference',
             child: image,

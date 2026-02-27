@@ -292,14 +292,11 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     if (comments.isEmpty &&
         highlightedComment == null &&
         !_viewModel.commentsViewModel.isLoading) {
-      return CustomScrollView(
-        controller: _scrollController,
-        slivers: [
-          SliverToBoxAdapter(
-            child: _buildPostCard(post),
-          ),
-          SliverFillRemaining(
-            hasScrollBody: false,
+      return Column(
+        mainAxisSize: MainAxisSize.max,
+        children: [
+          _buildPostCard(post),
+          Expanded(
             child: Center(
               child: TranslatedText(
                 ViewConstants.noComments,

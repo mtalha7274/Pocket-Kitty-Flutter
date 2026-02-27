@@ -149,6 +149,7 @@ class ViewConstants {
   static const String termsAgreement = "termsAgreement";
   static const String youAgreeToOur = "youAgreeToOur";
   static const String noPosts = "noPosts";
+  static const String noComments = "noComments";
   static const String delete = "delete";
   static const String deleteComment = "deleteComment";
   static const String deleteCommentDescription = "deleteCommentDescription";

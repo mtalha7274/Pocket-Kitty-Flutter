@@ -296,23 +296,13 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
         controller: _scrollController,
         slivers: [
           SliverToBoxAdapter(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildPostCard(post),
-                Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: theme.dividerColor,
-                ),
-              ],
-            ),
+            child: _buildPostCard(post),
           ),
           SliverFillRemaining(
             hasScrollBody: false,
             child: Center(
               child: TranslatedText(
-                ViewConstants.noPosts,
+                ViewConstants.noComments,
                 style: theme.themeData.textTheme.bodyMedium?.copyWith(
                   color: theme.subText,
                 ),
@@ -342,6 +332,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
                 thickness: 1,
                 color: theme.dividerColor,
               ),
+              Gap(AppConstants.gap16Px.h),
             ],
           );
         }

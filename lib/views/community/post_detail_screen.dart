@@ -71,13 +71,10 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
   String? _compressedImagePath;
   int? _replyingToCommentId;
   String? _replyingToAuthorName;
-  Animation<double>? _routeAnimation;
-  bool _showPostHero = true;
 
   @override
   void initState() {
     super.initState();
-    _showPostHero = widget.postHeroTag != null;
     final authViewModel = context.read<AuthViewModel>();
     _viewModel = PostDetailViewModel(
       postRepository: sl<PostRepository>(),
@@ -100,45 +97,12 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-
-    final animation = ModalRoute.of(context)?.animation;
-    if (_routeAnimation == animation) return;
-
-    _routeAnimation?.removeStatusListener(_onRouteAnimationStatusChanged);
-    _routeAnimation = animation;
-    _routeAnimation?.addStatusListener(_onRouteAnimationStatusChanged);
-
-    final shouldShowPostHero = widget.postHeroTag != null &&
-        animation?.status != AnimationStatus.completed;
-    if (_showPostHero != shouldShowPostHero) {
-      setState(() {
-        _showPostHero = shouldShowPostHero;
-      });
-    }
-  }
-
-  @override
   void dispose() {
-    _routeAnimation?.removeStatusListener(_onRouteAnimationStatusChanged);
     _commentController.dispose();
     _commentFocusNode.dispose();
     _scrollController.dispose();
     _viewModel.dispose();
     super.dispose();
-  }
-
-  void _onRouteAnimationStatusChanged(AnimationStatus status) {
-    if (widget.postHeroTag == null) return;
-
-    final shouldShowPostHero = status != AnimationStatus.completed;
-    if (_showPostHero == shouldShowPostHero) return;
-    if (!mounted) return;
-
-    setState(() {
-      _showPostHero = shouldShowPostHero;
-    });
   }
 
   bool get _canPost => _hasText || _selectedImage != null;
@@ -277,7 +241,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     return PostCard(
       post: post,
       viewModel: _viewModel.feedViewModel,
-      heroTag: _showPostHero ? widget.postHeroTag : null,
+      heroTag: widget.postHeroTag,
       onCommentTap: () => _commentFocusNode.requestFocus(),
       onPostDeleted: () => AppRouter.pop(context),
     );
@@ -292,11 +256,14 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     if (comments.isEmpty &&
         highlightedComment == null &&
         !_viewModel.commentsViewModel.isLoading) {
-      return Column(
-        mainAxisSize: MainAxisSize.max,
-        children: [
-          _buildPostCard(post),
-          Expanded(
+      return CustomScrollView(
+        controller: _scrollController,
+        slivers: [
+          SliverToBoxAdapter(
+            child: _buildPostCard(post),
+          ),
+          SliverFillRemaining(
+            hasScrollBody: false,
             child: Center(
               child: TranslatedText(
                 ViewConstants.noComments,

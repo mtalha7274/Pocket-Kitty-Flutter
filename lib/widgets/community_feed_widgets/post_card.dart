@@ -212,6 +212,33 @@ class _PostCardState extends State<PostCard>
     return Hero(
       tag: effectiveHeroTag,
       transitionOnUserGestures: true,
+      flightShuttleBuilder: (
+        flightContext,
+        animation,
+        flightDirection,
+        fromHeroContext,
+        toHeroContext,
+      ) {
+        final fromHero = fromHeroContext.widget as Hero;
+        final toHero = toHeroContext.widget as Hero;
+        final shuttleChild = flightDirection == HeroFlightDirection.push
+            ? fromHero.child
+            : toHero.child;
+
+        return Material(
+          color: Colors.transparent,
+          child: ClipRect(
+            child: OverflowBox(
+              alignment: Alignment.topCenter,
+              minWidth: 0,
+              minHeight: 0,
+              maxWidth: double.infinity,
+              maxHeight: double.infinity,
+              child: shuttleChild,
+            ),
+          ),
+        );
+      },
       child: card,
     );
   }

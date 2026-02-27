@@ -508,8 +508,12 @@ class _PostCardState extends State<PostCard>
         );
 
         if (mounted && !hasCardHero) {
-          setState(() {
-            _transientHeroTag = null;
+          Future.delayed(const Duration(milliseconds: 350), () {
+            if (mounted) {
+              setState(() {
+                _transientHeroTag = null;
+              });
+            }
           });
         }
       },

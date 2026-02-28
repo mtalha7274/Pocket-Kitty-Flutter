@@ -172,7 +172,7 @@ class _PostCardState extends State<PostCard>
                         ),
                       ],
                     ),
-                    if (_isOwnPost(context) && !isUploading)
+                    if (_isOwnPost(context))
                       IconButton(
                         icon: Icon(Icons.more_horiz, color: theme.subText),
                         onPressed: () => _showDeleteSheet(context),

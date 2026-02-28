@@ -286,23 +286,24 @@ class CommentsViewModel extends ChangeNotifier {
     String? imagePath,
     int? parentId,
   }) async {
-    // 1. Instantly show optimistic comment
-    _insertNewComment(optimisticComment, parentId);
-    notifyListeners();
-
     final appUser = _authViewModel.appUser;
     if (appUser == null || appUser.id == null) {
       _errorMessage = ViewConstants.userNotFound;
-      // Revert optimistic insert on specific failure if needed (omitted for brevity here as UI is mostly unconcerned on hard-auth failure besides error)
       notifyListeners();
       return;
     }
 
-    // 2. Perform the actual create on server
+    _authors[appUser.id!] = {
+      'id': appUser.id,
+      'name': appUser.name,
+      'photo_url': appUser.photoUrl,
+    };
+    _insertNewComment(optimisticComment, parentId);
+    notifyListeners();
+
     final createResult = await _postRepository.createComment(optimisticComment);
 
     if (createResult is DataFailed) {
-      // Rollback optimistic comment on failure
       deleteComment(optimisticComment.id!, parentId: parentId);
       _errorMessage = createResult.error;
       notifyListeners();
@@ -315,7 +316,6 @@ class CommentsViewModel extends ChangeNotifier {
 
       List<PostMedia>? finalMediaUrls = optimisticComment.mediaUrls;
 
-      // 3. Upload image if present
       if (imagePath != null) {
         final file = File(imagePath);
         if (await file.exists()) {
@@ -330,8 +330,6 @@ class CommentsViewModel extends ChangeNotifier {
           );
 
           if (uploadResult is DataSuccess) {
-            // If there was an image, we structured it locally in `optimisticComment.mediaUrls.first`
-            // we'll swap out the local path URL for the supabase storage path, keeping dimensions
             if (finalMediaUrls != null && finalMediaUrls.isNotEmpty) {
               finalMediaUrls[0] = finalMediaUrls[0].copyWith(url: filePath);
             } else {
@@ -348,7 +346,6 @@ class CommentsViewModel extends ChangeNotifier {
         }
       }
 
-      // 4. Fetch final complete object to substitute
       final finalCommentResult =
           await _postRepository.getCommentById(newCommentId);
 
@@ -357,7 +354,6 @@ class CommentsViewModel extends ChangeNotifier {
           finalCommentResult.data != null) {
         finalComment = finalCommentResult.data!;
       } else {
-        // Fallback to update what we have if the direct fetch failed for some reason
         finalComment = createResult.data!.copyWith(
           isUploading: false,
           mediaUrls: finalMediaUrls,
@@ -366,7 +362,6 @@ class CommentsViewModel extends ChangeNotifier {
         );
       }
 
-      // Substitute the optimistic comment which has the fake ID
       final fakeId = optimisticComment.id;
       final commentIndex = _comments.indexWhere((c) => c.id == fakeId);
       if (commentIndex != -1) {
@@ -381,7 +376,6 @@ class CommentsViewModel extends ChangeNotifier {
         }
       }
 
-      // Ensure author is in map
       final authorData = {
         'id': appUser.id,
         'name': appUser.name,

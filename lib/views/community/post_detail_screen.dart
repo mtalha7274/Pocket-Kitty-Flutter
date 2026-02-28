@@ -359,8 +359,11 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     bool isHighlighted = false,
   }) {
     final author = _viewModel.commentsViewModel.authors[comment.authorId];
-    final authorName = author?['name'] as String? ?? ViewConstants.unknown.tr();
-    final authorPhotoUrl = author?['photo_url'] as String?;
+    final authorName = author?['name'] as String? ??
+        comment.authorName ??
+        ViewConstants.unknown.tr();
+    final authorPhotoUrl =
+        author?['photo_url'] as String? ?? comment.authorPhotoUrl;
 
     final replies = comment.id != null
         ? _viewModel.filteredRepliesForComment(comment.id!)
@@ -399,9 +402,11 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
           ...replies.map((reply) {
             final replyAuthor =
                 _viewModel.commentsViewModel.authors[reply.authorId];
-            final replyAuthorName =
-                replyAuthor?['name'] as String? ?? ViewConstants.unknown.tr();
-            final replyAuthorPhotoUrl = replyAuthor?['photo_url'] as String?;
+            final replyAuthorName = replyAuthor?['name'] as String? ??
+                reply.authorName ??
+                ViewConstants.unknown.tr();
+            final replyAuthorPhotoUrl =
+                replyAuthor?['photo_url'] as String? ?? reply.authorPhotoUrl;
             return Padding(
               padding: EdgeInsets.only(left: 40.w),
               child: CommentCard(

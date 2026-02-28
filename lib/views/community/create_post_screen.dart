@@ -17,7 +17,6 @@ import 'package:provider/provider.dart';
 
 import '../../config/router/app_router.dart';
 import '../../core/utils/enums.dart';
-import '../../views/camera.dart';
 import '../../config/theme/base.dart';
 import '../../core/resources/data_state.dart';
 import '../../injection_container.dart';
@@ -560,18 +559,6 @@ class _CreatePostScreenState extends State<CreatePostScreen>
           child: Row(
             children: [
               IconButton(
-                onPressed: _selectedImages.length >= 4 ? null : _openCamera,
-                icon: Icon(Icons.photo_camera,
-                    size: 28.d,
-                    color: _selectedImages.length >= 4
-                        ? theme.primary.withAlpha(100)
-                        : theme.primary),
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.transparent,
-                  hoverColor: theme.primary.withAlpha(13),
-                ),
-              ),
-              IconButton(
                 onPressed: _selectedImages.length >= 4 ? null : _openGallery,
                 icon: Icon(Icons.image,
                     size: 28.d,
@@ -586,17 +573,6 @@ class _CreatePostScreenState extends State<CreatePostScreen>
           ),
         ),
       ],
-    );
-  }
-
-  void _openCamera() async {
-    await AppRouter.push(
-      context,
-      CameraView(
-        onImageCaptured: (XFile image) async {
-          await _handleImageSelected(image);
-        },
-      ),
     );
   }
 

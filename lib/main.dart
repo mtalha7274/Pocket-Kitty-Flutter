@@ -1,6 +1,5 @@
 import 'dart:ui';
 
-import 'package:camera/camera.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -30,7 +29,6 @@ import 'views/auth/auth_screen.dart';
 import 'views/home.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
-late List<CameraDescription> cameras;
 
 Future<void> _loadEnv() async {
   try {
@@ -84,15 +82,6 @@ Future<void> initializeGoogleSignIn() async {
   }
 }
 
-void loadCameras() async {
-  try {
-    cameras = await availableCameras();
-  } catch (e) {
-    printLog('Camera initialization failed: $e');
-    cameras = [];
-  }
-}
-
 void main() async {
   await _loadEnv();
   WidgetsFlutterBinding.ensureInitialized();
@@ -104,8 +93,6 @@ void main() async {
 
   await initializeDependencies();
   await switchToPortraitMode();
-
-  loadCameras();
 
   try {
     await EasyLocalization.ensureInitialized();

@@ -36,6 +36,8 @@ class DarkTheme implements BaseTheme {
   final Color dividerColor = const Color(0xFF9E9E9E);
   @override
   final Color buttonShadow = const Color(0xFF000000).withOpacity(0.1);
+  @override
+  final Color critical = const Color(0xFFEF4444);
 
   @override
   final Color purpleLight = const Color(0xFFE9D5FF);

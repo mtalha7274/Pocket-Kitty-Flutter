@@ -278,15 +278,54 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
-          child: _buildActionItem(
-            theme,
-            icon: Icons.logout_outlined,
-            titleKey: ViewConstants.logout,
-            color: theme.primary,
-            onTap: () => _showLogoutConfirmation(context, authViewModel),
+          child: Column(
+            children: [
+              _buildActionItem(
+                theme,
+                icon: Icons.logout_outlined,
+                titleKey: ViewConstants.logout,
+                color: theme.primary,
+                onTap: () => _showLogoutConfirmation(context, authViewModel),
+              ),
+              Container(
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: theme.dividerColor, width: 1.0),
+                  ),
+                ),
+                child: _buildActionItem(
+                  theme,
+                  icon: Icons.delete_outline,
+                  titleKey: ViewConstants.deleteAccount,
+                  color: theme.critical,
+                  onTap: () =>
+                      _showDeleteAccountConfirmation(context, authViewModel),
+                ),
+              ),
+            ],
           ),
         ),
       ],
+    );
+  }
+
+  void _showDeleteAccountConfirmation(
+      BuildContext context, AuthViewModel authViewModel) {
+    showNativePopup(
+      context,
+      title: ViewConstants.deleteAccount,
+      description: ViewConstants.deleteAccountConfirmDescription,
+      secondaryActionTitle: ViewConstants.cancel,
+      primaryActionTitle: ViewConstants.deleteAccount,
+      secondaryAction: () {},
+      primaryAction: () {
+        if (context.mounted) {
+          context.read<NotificationsViewModel>().stopUnreadBadgeWorker();
+          AppRouter.pushAndRemoveUntil(context, const AuthScreen(),
+              predicate: (route) => false);
+        }
+        authViewModel.deleteAccount();
+      },
     );
   }
 

@@ -188,3 +188,6 @@ photoGallery,Photo Gallery
 logout,Logout
 logoutConfirmDescription,Are you sure you want to logout?
 deleteAccount,Delete Account
+deleteAccountConfirmDescription,Are you sure you want to delete your account? This action cannot be undone.
+accountDeletedTitle,Account Deleted
+accountDeletedDescription,Your account has been deleted. To reactivate your account, please contact our support team.

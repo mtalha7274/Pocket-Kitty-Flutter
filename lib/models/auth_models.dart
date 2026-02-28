@@ -1,3 +1,4 @@
+import '../core/utils/enums.dart';
 import '../core/utils/helpers.dart';
 
 enum DevicePlatform {
@@ -26,61 +27,6 @@ enum DevicePlatform {
         return DevicePlatform.web;
       default:
         return DevicePlatform.android;
-    }
-  }
-}
-
-enum UserTier {
-  free,
-  premium;
-
-  String get value {
-    switch (this) {
-      case UserTier.free:
-        return 'FREE';
-      case UserTier.premium:
-        return 'PREMIUM';
-    }
-  }
-
-  static UserTier fromString(String value) {
-    switch (value.toUpperCase()) {
-      case 'FREE':
-        return UserTier.free;
-      case 'PREMIUM':
-        return UserTier.premium;
-      default:
-        return UserTier.free;
-    }
-  }
-}
-
-enum AccountStatus {
-  active,
-  suspended,
-  deleted;
-
-  String get value {
-    switch (this) {
-      case AccountStatus.active:
-        return 'ACTIVE';
-      case AccountStatus.suspended:
-        return 'SUSPENDED';
-      case AccountStatus.deleted:
-        return 'DELETED';
-    }
-  }
-
-  static AccountStatus fromString(String value) {
-    switch (value.toUpperCase()) {
-      case 'ACTIVE':
-        return AccountStatus.active;
-      case 'SUSPENDED':
-        return AccountStatus.suspended;
-      case 'DELETED':
-        return AccountStatus.deleted;
-      default:
-        return AccountStatus.active;
     }
   }
 }

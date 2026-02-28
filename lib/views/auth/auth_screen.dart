@@ -13,9 +13,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/config.dart';
 import '../../config/router/app_router.dart';
+import '../../core/utils/helpers.dart';
 import '../../core/utils/ui_utils.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
+import '../../widgets/popups/native_popup.dart';
 import '../home.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -43,6 +45,19 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   void _onAuthStateChanged() {
+    if (_authViewModel.deletedAccountPopupPending && mounted) {
+      _authViewModel.clearDeletedAccountPopupPending();
+      showNativePopup(
+        context,
+        title: ViewConstants.accountDeletedTitle,
+        description: ViewConstants.accountDeletedDescription,
+        secondaryActionTitle: ViewConstants.cancel,
+        primaryActionTitle: ViewConstants.contactUs,
+        secondaryAction: () {},
+        primaryAction: contactUs,
+      );
+      return;
+    }
     if (_authViewModel.appUser != null && mounted) {
       AppRouter.pushAndRemoveUntil(context, const Home(),
           predicate: (route) => false);

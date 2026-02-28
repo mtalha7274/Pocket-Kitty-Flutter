@@ -100,6 +100,10 @@ class ViewConstants {
   static const String logout = "logout";
   static const String logoutConfirmDescription = "logoutConfirmDescription";
   static const String deleteAccount = "deleteAccount";
+  static const String deleteAccountConfirmDescription =
+      "deleteAccountConfirmDescription";
+  static const String accountDeletedTitle = "accountDeletedTitle";
+  static const String accountDeletedDescription = "accountDeletedDescription";
 
   // Health Dashboard
   static const String healthDashboard = "healthDashboard";

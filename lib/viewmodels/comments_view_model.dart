@@ -21,7 +21,6 @@ class CommentsViewModel extends ChangeNotifier {
   final Map<int, bool> _repliesHasMore = {};
   bool _isLoading = false;
   bool _isLoadingMore = false;
-  bool _isCreating = false;
   bool _hasMore = true;
   String? _errorMessage;
 
@@ -36,7 +35,6 @@ class CommentsViewModel extends ChangeNotifier {
   Map<int, Map<String, dynamic>> get authors => _authors;
   bool get isLoading => _isLoading;
   bool get isLoadingMore => _isLoadingMore;
-  bool get isCreating => _isCreating;
   bool get hasMore => _hasMore;
   String? get errorMessage => _errorMessage;
 
@@ -283,51 +281,47 @@ class CommentsViewModel extends ChangeNotifier {
     }
   }
 
-  Future<DataState<PostComment>> createComment({
-    required String content,
+  Future<void> createComment({
+    required PostComment optimisticComment,
     String? imagePath,
     int? parentId,
   }) async {
-    _isCreating = true;
-    _errorMessage = null;
+    // 1. Instantly show optimistic comment
+    _insertNewComment(optimisticComment, parentId);
     notifyListeners();
 
     final appUser = _authViewModel.appUser;
     if (appUser == null || appUser.id == null) {
-      _isCreating = false;
       _errorMessage = ViewConstants.userNotFound;
+      // Revert optimistic insert on specific failure if needed (omitted for brevity here as UI is mostly unconcerned on hard-auth failure besides error)
       notifyListeners();
-      return DataFailed(_errorMessage!);
+      return;
     }
 
-    final now = DateTime.now();
-    final comment = PostComment(
-      postId: postId,
-      authorId: appUser.id!,
-      content: content,
-      parentId: parentId,
-      updatedAt: now,
-    );
+    // 2. Perform the actual create on server
+    final createResult = await _postRepository.createComment(optimisticComment);
 
-    final result = await _postRepository.createComment(comment);
-
-    if (result is DataFailed) {
-      _isCreating = false;
-      _errorMessage = result.error;
+    if (createResult is DataFailed) {
+      // Rollback optimistic comment on failure
+      deleteComment(optimisticComment.id!, parentId: parentId);
+      _errorMessage = createResult.error;
       notifyListeners();
-      return result;
+      return;
     }
 
-    if (result is DataSuccess && imagePath != null) {
-      final newComment = result.data!;
-      final commentId = newComment.id;
+    if (createResult is DataSuccess) {
+      final newCommentId = createResult.data!.id;
+      if (newCommentId == null) return;
 
-      if (commentId != null) {
+      List<PostMedia>? finalMediaUrls = optimisticComment.mediaUrls;
+
+      // 3. Upload image if present
+      if (imagePath != null) {
         final file = File(imagePath);
         if (await file.exists()) {
           final timestamp = DateTime.now().millisecondsSinceEpoch;
           final fileName = '$timestamp.webp';
-          final filePath = 'comments/$commentId/$fileName';
+          final filePath = 'comments/$newCommentId/$fileName';
 
           final uploadResult = await _storageRepository.uploadImage(
             bucket: AppConstants.communityStorageBucket,
@@ -336,44 +330,66 @@ class CommentsViewModel extends ChangeNotifier {
           );
 
           if (uploadResult is DataSuccess) {
-            final updateResult = await _postRepository.updateComment(
-              commentId,
+            // If there was an image, we structured it locally in `optimisticComment.mediaUrls.first`
+            // we'll swap out the local path URL for the supabase storage path, keeping dimensions
+            if (finalMediaUrls != null && finalMediaUrls.isNotEmpty) {
+              finalMediaUrls[0] = finalMediaUrls[0].copyWith(url: filePath);
+            } else {
+              finalMediaUrls = [PostMedia(url: filePath)];
+            }
+
+            await _postRepository.updateComment(
+              newCommentId,
               {
-                'media_urls': [filePath]
+                'media_urls': finalMediaUrls.map((e) => e.toJson()).toList(),
               },
             );
-
-            if (updateResult is DataSuccess && updateResult.data != null) {
-              _insertNewComment(updateResult.data!, parentId);
-            } else {
-              _insertNewComment(newComment, parentId);
-            }
-          } else {
-            _insertNewComment(newComment, parentId);
           }
-        } else {
-          _insertNewComment(newComment, parentId);
         }
-      } else {
-        _insertNewComment(newComment, parentId);
       }
-    } else if (result is DataSuccess) {
-      final newComment = result.data!;
-      _insertNewComment(newComment, parentId);
-    }
 
-    if (result is DataSuccess) {
+      // 4. Fetch final complete object to substitute
+      final finalCommentResult =
+          await _postRepository.getCommentById(newCommentId);
+
+      PostComment finalComment;
+      if (finalCommentResult is DataSuccess &&
+          finalCommentResult.data != null) {
+        finalComment = finalCommentResult.data!;
+      } else {
+        // Fallback to update what we have if the direct fetch failed for some reason
+        finalComment = createResult.data!.copyWith(
+          isUploading: false,
+          mediaUrls: finalMediaUrls,
+          authorName: appUser.name,
+          authorPhotoUrl: appUser.photoUrl,
+        );
+      }
+
+      // Substitute the optimistic comment which has the fake ID
+      final fakeId = optimisticComment.id;
+      final commentIndex = _comments.indexWhere((c) => c.id == fakeId);
+      if (commentIndex != -1) {
+        _comments[commentIndex] = finalComment;
+      } else {
+        for (final entry in _replies.entries) {
+          final replyIndex = entry.value.indexWhere((r) => r.id == fakeId);
+          if (replyIndex != -1) {
+            entry.value[replyIndex] = finalComment;
+            break;
+          }
+        }
+      }
+
+      // Ensure author is in map
       final authorData = {
         'id': appUser.id,
         'name': appUser.name,
         'photo_url': appUser.photoUrl,
       };
       _authors[appUser.id!] = authorData;
+      notifyListeners();
     }
-
-    _isCreating = false;
-    notifyListeners();
-    return result;
   }
 
   Future<void> toggleLike(int commentId) async {

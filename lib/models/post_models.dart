@@ -246,12 +246,13 @@ class PostComment {
   final String? authorPhotoUrl;
   final int? parentId;
   final String content;
-  final List<String>? mediaUrls;
+  final List<PostMedia>? mediaUrls;
   final DateTime? createdAt;
   final DateTime updatedAt;
   final int likesCount;
   final bool isLikedByMe;
   final int repliesCount;
+  final bool isUploading;
 
   PostComment({
     this.id,
@@ -267,6 +268,7 @@ class PostComment {
     this.likesCount = 0,
     this.isLikedByMe = false,
     this.repliesCount = 0,
+    this.isUploading = false,
   });
 
   Map<String, dynamic> toJson() {
@@ -275,7 +277,8 @@ class PostComment {
       'author_id': authorId,
       if (parentId != null) 'parent_id': parentId,
       'content': content,
-      if (mediaUrls != null) 'media_urls': mediaUrls,
+      if (mediaUrls != null)
+        'media_urls': mediaUrls!.map((media) => media.toJson()).toList(),
       'updated_at': updatedAt.toUtc().toIso8601String(),
     };
   }
@@ -290,7 +293,9 @@ class PostComment {
       parentId: json['parent_id'] as int?,
       content: json['content'] as String,
       mediaUrls: json['media_urls'] != null
-          ? List<String>.from(json['media_urls'] as List)
+          ? (json['media_urls'] as List)
+              .map((item) => PostMedia.fromJson(item))
+              .toList()
           : null,
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'] as String).toLocal()
@@ -310,12 +315,13 @@ class PostComment {
     String? authorPhotoUrl,
     int? parentId,
     String? content,
-    List<String>? mediaUrls,
+    List<PostMedia>? mediaUrls,
     DateTime? createdAt,
     DateTime? updatedAt,
     int? likesCount,
     bool? isLikedByMe,
     int? repliesCount,
+    bool? isUploading,
   }) {
     return PostComment(
       id: id ?? this.id,
@@ -331,6 +337,7 @@ class PostComment {
       likesCount: likesCount ?? this.likesCount,
       isLikedByMe: isLikedByMe ?? this.isLikedByMe,
       repliesCount: repliesCount ?? this.repliesCount,
+      isUploading: isUploading ?? this.isUploading,
     );
   }
 }

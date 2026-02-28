@@ -142,6 +142,7 @@ class ViewConstants {
   static const String cuteMoment = "cuteMoment";
   static const String question = "question";
   static const String funny = "funny";
+  static const String commentAction = "commentAction";
 
   // Comments
   static const String comments = "comments";

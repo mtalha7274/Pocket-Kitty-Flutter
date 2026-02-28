@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:pet_assistant/core/services/firebase_messaging_service.dart';
 import 'package:pet_assistant/views/tasks_screen.dart';
 import 'package:pet_assistant/widgets/custom_bottom_bar.dart';
 import 'package:pet_assistant/injection_container.dart';
@@ -22,6 +23,7 @@ class _HomeState extends State<Home> {
   void initState() {
     super.initState();
     _communityFeedViewModel = sl<CommunityFeedViewModel>();
+    FirebaseMessagingService().requestPermission();
   }
 
   List<Widget> get _pages => [

@@ -7,6 +7,7 @@ class ViewConstants {
   static const String cameraAccessDenied = 'cameraAccessDenied';
   static const String googleSignInError = 'googleSignInError';
   static const String userNotFound = 'userNotFound';
+  static const String somethingWentWrong = 'somethingWentWrong';
 
   // Info Messages
   static const String noEmailAppAvailable = "noEmailAppAvailable";
@@ -94,6 +95,11 @@ class ViewConstants {
   static const String profile = "profile";
   static const String health = "health";
   static const String notifications = "notifications";
+  static const String setReminders = "setReminders";
+  static const String photoGallery = "photoGallery";
+  static const String logout = "logout";
+  static const String logoutConfirmDescription = "logoutConfirmDescription";
+  static const String deleteAccount = "deleteAccount";
 
   // Health Dashboard
   static const String healthDashboard = "healthDashboard";
@@ -136,6 +142,10 @@ class ViewConstants {
   // Comments
   static const String comments = "comments";
   static const String reply = "reply";
+  static const String viewOneReply = "viewOneReply";
+  static const String viewReplies = "viewReplies";
+  static const String viewMoreReplies = "viewMoreReplies";
+  static const String replyingTo = "replyingTo";
   static const String loadingMore = "loadingMore";
   static const String addCommentPlaceholder = "addCommentPlaceholder";
   static const String signInToApp = "signInToApp";
@@ -144,7 +154,10 @@ class ViewConstants {
   static const String termsAgreement = "termsAgreement";
   static const String youAgreeToOur = "youAgreeToOur";
   static const String noPosts = "noPosts";
+  static const String noComments = "noComments";
   static const String delete = "delete";
+  static const String deleteComment = "deleteComment";
+  static const String deleteCommentDescription = "deleteCommentDescription";
   static const String deletePost = "deletePost";
   static const String deletePostDescription = "deletePostDescription";
   static const String unknownTime = "unknownTime";
@@ -154,6 +167,20 @@ class ViewConstants {
   static const String saveImage = "saveImage";
   static const String imageSaved = "imageSaved";
   static const String errorSavingImage = "errorSavingImage";
+  static const String worldwide = "worldwide";
+  static const String searchLocation = "searchLocation";
+  static const String searchLocationHint = "searchLocationHint";
+  static const String noLocationsFound = "noLocationsFound";
+  static const String useCurrentLocation = "useCurrentLocation";
+  static const String nearbyCities = "nearbyCities";
+  static const String recentSearches = "recentSearches";
+  static const String milesAway = "milesAway";
+  static const String selectLocationSubtitle = "selectLocationSubtitle";
+  static const String currentCity = "currentCity";
+  static const String currentCountry = "currentCountry";
+  static const String allPetStories = "allPetStories";
+  static const String changeLocation = "changeLocation";
+  static const String searchForNewCity = "searchForNewCity";
 
   // Post Topics
   static const String funnyAndCute = "funnyAndCute";
@@ -165,6 +192,7 @@ class ViewConstants {
   static const String petProducts = "petProducts";
   static const String recommendations = "recommendations";
   static const String otherTopics = "otherTopics";
+  static const String random = "random";
 
   // Time Utils
   static const String justNow = "justNow";
@@ -173,4 +201,12 @@ class ViewConstants {
   static const String daysAgo = "daysAgo";
   static const String monthsAgo = "monthsAgo";
   static const String yearsAgo = "yearsAgo";
+
+  static const String newNotifications = "newNotifications";
+  static const String earlierNotifications = "earlierNotifications";
+  static const String noNotifications = "noNotifications";
+  static const String markAllAsRead = "markAllAsRead";
+  static const String deleteNotification = "deleteNotification";
+  static const String deleteNotificationDescription =
+      "deleteNotificationDescription";
 }

@@ -12,7 +12,9 @@ import 'data/managers/local/local_storage.dart';
 import 'data/managers/local/shared_preference.dart';
 import 'data/managers/remote/api_manager.dart';
 import 'data/managers/remote/dio_api_manager.dart';
+import 'data/repositories/local/auth/auth_repo_local.dart';
 import 'data/repositories/local/language.dart';
+import 'data/repositories/local/location/location_repo_local.dart';
 import 'data/repositories/local/theme.dart';
 import 'data/repositories/remote/settings/country.dart';
 import 'models/settings.dart';
@@ -20,11 +22,15 @@ import 'viewmodels/providers/language_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/services/supabase_auth_service.dart';
 import 'data/repositories/remote/auth/auth_repository.dart';
+import 'data/repositories/remote/location/location_repository.dart';
+import 'data/repositories/remote/notifications/notification_repository.dart';
 import 'data/repositories/remote/posts/post_repository.dart';
 import 'data/repositories/remote/storage/storage_repository.dart';
 import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/community_feed_view_model.dart';
 import 'viewmodels/create_post_view_model.dart';
+import 'viewmodels/location_search_view_model.dart';
+import 'viewmodels/notifications_view_model.dart';
 import 'viewmodels/providers/info_provider.dart';
 import 'viewmodels/providers/theme_provider.dart';
 
@@ -69,6 +75,9 @@ Future<void> initializeDependencies() async {
   sl.registerSingleton<LanguageRepo>(LanguageRepo(sl<LocalStorageManager>()));
   sl.registerSingleton<CountryRepo>(
       CountryRepo(sl<ApiManager>(instanceName: AppConstants.countryUrl)));
+  sl.registerSingleton<AuthRepoLocal>(AuthRepoLocal(sl<LocalStorageManager>()));
+  sl.registerSingleton<LocationRepoLocal>(
+      LocationRepoLocal(sl<LocalStorageManager>()));
 
   // Supabase & Auth
   sl.registerLazySingleton(() => Supabase.instance.client);
@@ -78,6 +87,11 @@ Future<void> initializeDependencies() async {
   sl.registerLazySingleton<AuthRepository>(() => AuthRepository(sl(), sl()));
   sl.registerLazySingleton<PostRepository>(() => PostRepository(sl()));
   sl.registerLazySingleton<StorageRepository>(() => StorageRepository(sl()));
+  sl.registerLazySingleton<LocationRepository>(() => LocationRepository(sl()));
+  sl.registerLazySingleton<NotificationRepository>(
+      () => NotificationRepository(sl()));
+  sl.registerLazySingleton<NotificationsViewModel>(
+      () => NotificationsViewModel(sl<NotificationRepository>()));
 
   // Providers
   sl.registerFactory<ThemeProvider>(() => ThemeProvider(sl<ThemeRepo>()));
@@ -86,8 +100,10 @@ Future<void> initializeDependencies() async {
   sl.registerFactory<InfoProvider>(
       () => InfoProvider(sl<CountryRepo>(), sl<LocalStorageManager>()));
   sl.registerFactory<AuthViewModel>(() => AuthViewModel(sl<AuthRepository>()));
-  sl.registerFactory<CommunityFeedViewModel>(
-      () => CommunityFeedViewModel(sl<PostRepository>(), sl<AuthViewModel>()));
-  sl.registerLazySingleton<CreatePostViewModel>(() => CreatePostViewModel(
-      sl<PostRepository>(), sl<AuthViewModel>(), sl<StorageRepository>()));
+  sl.registerFactory<CommunityFeedViewModel>(() =>
+      CommunityFeedViewModel(sl<PostRepository>(), sl<LocationRepoLocal>()));
+  sl.registerLazySingleton<CreatePostViewModel>(
+      () => CreatePostViewModel(sl<PostRepository>(), sl<StorageRepository>()));
+  sl.registerFactory<LocationSearchViewModel>(() => LocationSearchViewModel(
+      sl<LocationRepository>(), sl<LocalStorageManager>()));
 }

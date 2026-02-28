@@ -48,7 +48,8 @@ class CustomButton extends StatelessWidget {
           ),
           elevation: isSecondary ? 0 : 4,
           shadowColor: isSecondary ? Colors.transparent : theme.buttonShadow,
-          textStyle: textStyle ?? AppFonts.buttonText,
+          textStyle:
+              textStyle ?? AppFonts.boldText.copyWith(color: theme.onPrimary),
           disabledBackgroundColor: theme.primary.withAlpha(77),
           disabledForegroundColor: theme.onPrimary.withAlpha(153),
         ),

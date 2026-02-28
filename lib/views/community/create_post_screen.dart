@@ -10,17 +10,16 @@ import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
-import 'package:pet_assistant/widgets/community_view_widgets.dart';
+import 'package:pet_assistant/widgets/community_feed_widgets/topics_tile.dart';
 import 'package:pet_assistant/widgets/custom_app_bar.dart';
 import 'package:pet_assistant/widgets/custom_button.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/router/app_router.dart';
-import '../../views/camera.dart';
+import '../../core/utils/enums.dart';
 import '../../config/theme/base.dart';
 import '../../core/resources/data_state.dart';
 import '../../injection_container.dart';
-import '../../models/post_models.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/create_post_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
@@ -43,36 +42,13 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   final Map<int, double> _compressionProgress = {};
   int _selectedChipIndex = 0;
 
-  final List<String> _chips = [
-    PostTopic.funnyAndCute.getLocalizedString(),
-    PostTopic.healthUpdate.getLocalizedString(),
-    PostTopic.diet.getLocalizedString(),
-    PostTopic.helpAndSupport.getLocalizedString(),
-    PostTopic.training.getLocalizedString(),
-    PostTopic.lostAndFound.getLocalizedString(),
-    PostTopic.adoptionAndRescue.getLocalizedString(),
-    PostTopic.memorial.getLocalizedString(),
-    PostTopic.petProducts.getLocalizedString(),
-    PostTopic.recommendations.getLocalizedString(),
-    PostTopic.others.getLocalizedString(),
-  ];
+  final List<PostTopic> _topics = PostTopic.values;
+  List<String> get _chips =>
+      _topics.map((topic) => topic.localizedString).toList();
 
   PostTopic _getTopicFromChipIndex(int index) {
-    final topics = [
-      PostTopic.funnyAndCute,
-      PostTopic.healthUpdate,
-      PostTopic.diet,
-      PostTopic.helpAndSupport,
-      PostTopic.training,
-      PostTopic.lostAndFound,
-      PostTopic.adoptionAndRescue,
-      PostTopic.memorial,
-      PostTopic.petProducts,
-      PostTopic.recommendations,
-      PostTopic.others,
-    ];
-    if (index >= 0 && index < topics.length) {
-      return topics[index];
+    if (index >= 0 && index < _topics.length) {
+      return _topics[index];
     }
     return PostTopic.funnyAndCute;
   }
@@ -276,6 +252,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       controller: _controller,
       autofocus: true,
       maxLines: null,
+      minLines: 1,
       style: TextStyle(
         fontSize: AppConstants.font16Px.f,
         color: theme.primaryText,
@@ -566,7 +543,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
             ],
           ),
         ),
-        CommunityFilterChips(
+        TopicsTile(
           items: _chips,
           selectedIndex: _selectedChipIndex,
           onSelected: (index) => setState(() => _selectedChipIndex = index),
@@ -582,18 +559,6 @@ class _CreatePostScreenState extends State<CreatePostScreen>
           child: Row(
             children: [
               IconButton(
-                onPressed: _selectedImages.length >= 4 ? null : _openCamera,
-                icon: Icon(Icons.photo_camera,
-                    size: 28.d,
-                    color: _selectedImages.length >= 4
-                        ? theme.primary.withAlpha(100)
-                        : theme.primary),
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.transparent,
-                  hoverColor: theme.primary.withAlpha(13),
-                ),
-              ),
-              IconButton(
                 onPressed: _selectedImages.length >= 4 ? null : _openGallery,
                 icon: Icon(Icons.image,
                     size: 28.d,
@@ -608,17 +573,6 @@ class _CreatePostScreenState extends State<CreatePostScreen>
           ),
         ),
       ],
-    );
-  }
-
-  void _openCamera() async {
-    await AppRouter.push(
-      context,
-      CameraView(
-        onImageCaptured: (XFile image) async {
-          await _handleImageSelected(image);
-        },
-      ),
     );
   }
 

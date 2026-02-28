@@ -13,7 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/config.dart';
 import '../../config/router/app_router.dart';
-import '../../core/utils/ui.dart';
+import '../../core/utils/ui_utils.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../home.dart';
@@ -27,24 +27,23 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   late final theme = context.read<ThemeProvider>().baseTheme;
+  late final AuthViewModel _authViewModel;
 
   @override
   void initState() {
     super.initState();
-    final authViewModel = context.read<AuthViewModel>();
-    authViewModel.addListener(_onAuthStateChanged);
+    _authViewModel = context.read<AuthViewModel>();
+    _authViewModel.addListener(_onAuthStateChanged);
   }
 
   @override
   void dispose() {
-    final authViewModel = context.read<AuthViewModel>();
-    authViewModel.removeListener(_onAuthStateChanged);
+    _authViewModel.removeListener(_onAuthStateChanged);
     super.dispose();
   }
 
   void _onAuthStateChanged() {
-    final authViewModel = context.read<AuthViewModel>();
-    if (authViewModel.user != null && mounted) {
+    if (_authViewModel.appUser != null && mounted) {
       AppRouter.pushAndRemoveUntil(context, const Home(),
           predicate: (route) => false);
     }

@@ -23,6 +23,7 @@ class CommentCard extends StatelessWidget {
   final String? authorPhotoUrl;
   final VoidCallback? onLikeTap;
   final VoidCallback? onReplyTap;
+  final VoidCallback? onMoreTap;
 
   const CommentCard({
     super.key,
@@ -31,11 +32,13 @@ class CommentCard extends StatelessWidget {
     this.authorPhotoUrl,
     this.onLikeTap,
     this.onReplyTap,
+    this.onMoreTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
+    final imageReferences = comment.mediaUrls ?? const <String>[];
     final initials = authorName
         .split(' ')
         .map((n) => n.isNotEmpty ? n[0].toUpperCase() : '')
@@ -50,7 +53,8 @@ class CommentCard extends StatelessWidget {
     final likesCount = comment.likesCount;
 
     return Padding(
-      padding: EdgeInsets.all(AppConstants.gap16Px.w),
+      padding: EdgeInsets.symmetric(
+          vertical: AppConstants.gap12Px.h, horizontal: AppConstants.gap16Px.w),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -58,12 +62,12 @@ class CommentCard extends StatelessWidget {
             ClipOval(
               child: CachedNetworkImage(
                 imageUrl: authorPhotoUrl!,
-                width: 36.w,
-                height: 36.h,
+                width: 36.d,
+                height: 36.d,
                 fit: BoxFit.cover,
                 placeholder: (context, url) => Container(
-                  width: 36.w,
-                  height: 36.h,
+                  width: 36.d,
+                  height: 36.d,
                   color: theme.dividerColor,
                   child: Center(
                     child: CircularProgressIndicator(
@@ -116,25 +120,46 @@ class CommentCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
                   children: [
-                    Text(
-                      authorName,
-                      style: TextStyle(
-                        fontSize: AppConstants.font14Px.f,
-                        fontWeight: FontWeight.bold,
-                        color: theme.primaryText,
+                    Expanded(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            authorName,
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: AppConstants.font14Px.f,
+                              fontWeight: FontWeight.bold,
+                              color: theme.primaryText,
+                            ),
+                          ),
+                          SizedBox(width: AppConstants.gap6Px.w),
+                          Text(
+                            "• $timeAgo",
+                            style: TextStyle(
+                              fontSize: AppConstants.font12Px.f,
+                              color: theme.subText,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    SizedBox(width: AppConstants.gap6Px.w),
-                    Text(
-                      "• $timeAgo",
-                      style: TextStyle(
-                        fontSize: AppConstants.font12Px.f,
-                        color: theme.subText,
+                    if (onMoreTap != null)
+                      GestureDetector(
+                        onTap: onMoreTap,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: AppConstants.gap8Px.w),
+                          child: Icon(
+                            Icons.more_horiz,
+                            color: theme.subText,
+                            size: 20.d,
+                          ),
+                        ),
                       ),
-                    ),
                   ],
                 ),
                 SizedBox(height: AppConstants.gap4Px.h),
@@ -143,13 +168,11 @@ class CommentCard extends StatelessWidget {
                     comment.content,
                     style: AppFonts.text,
                   ),
-                if (comment.content.isNotEmpty &&
-                    comment.mediaUrls != null &&
-                    comment.mediaUrls!.isNotEmpty)
+                if (comment.content.isNotEmpty && imageReferences.isNotEmpty)
                   SizedBox(height: AppConstants.gap8Px.h),
-                if (comment.mediaUrls != null && comment.mediaUrls!.isNotEmpty)
-                  _buildCommentImage(context, theme, comment.mediaUrls!.first),
-                if (comment.mediaUrls != null && comment.mediaUrls!.isNotEmpty)
+                if (imageReferences.isNotEmpty)
+                  _buildCommentImage(context, theme, imageReferences, 0),
+                if (imageReferences.isNotEmpty)
                   SizedBox(height: AppConstants.gap8Px.h),
                 SizedBox(height: AppConstants.gap8Px.h),
                 Row(
@@ -219,26 +242,32 @@ class CommentCard extends StatelessWidget {
     );
   }
 
-  Widget _buildCommentImage(
-      BuildContext context, BaseTheme theme, String imageReference) {
+  Widget _buildCommentImage(BuildContext context, BaseTheme theme,
+      List<String> imageReferences, int index) {
+    final imageReference = imageReferences[index];
     return GestureDetector(
       onTap: () {
         AppRouter.push(
           context,
-          ImageViewerScreen(imageReference: imageReference),
+          ImageViewerScreen(
+            imageReferences: imageReferences,
+            initialIndex: index,
+          ),
+          transition: RouteTransition.fade,
         );
       },
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppConstants.radius10Px),
-          color: theme.dividerColor,
-        ),
+      child: Hero(
+        tag: 'image_$imageReference',
         child: ClipRRect(
           borderRadius: BorderRadius.circular(AppConstants.radius10Px),
           child: SupabaseImage(
+            key: Key(imageReference),
             imageReference: imageReference,
             bucket: AppConstants.communityStorageBucket,
-            fit: BoxFit.contain,
+            fit: BoxFit.cover,
+            placeholder: Container(
+              color: theme.dividerColor,
+            ),
           ),
         ),
       ),

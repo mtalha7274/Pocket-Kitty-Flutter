@@ -19,7 +19,6 @@ class AppConstants {
   static const double font6Px = 6.0;
   static const double font8Px = 8.0;
   static const double font10Px = 10.0;
-  static const double font11Px = 11.0;
   static const double font12Px = 12.0;
   static const double font14Px = 14.0;
   static const double font16Px = 16.0;
@@ -50,6 +49,7 @@ class AppConstants {
   static const String theme = 'theme';
   static const String language = 'language';
   static const String skippedVersion = 'skippedVersion';
+  static const String recentLocationSearches = 'recentLocationSearches';
 
   // App Links
   static const String countryUrl = "http://ip-api.com";
@@ -73,10 +73,13 @@ class AppConstants {
   static const String postCommentsTable = 'post_comments';
   static const String postLikesTable = 'post_likes';
   static const String commentLikesTable = 'comment_likes';
+  static const String locationsTable = 'locations';
+  static const String notificationsTable = 'notifications';
 
   // Supabase Views
   static const String postsFeedView = 'posts_feed';
   static const String postCommentsView = 'comments_view';
+  static const String notificationsView = 'notifications_view';
 
   // Supabase Storage
   static const String communityStorageBucket = 'community';

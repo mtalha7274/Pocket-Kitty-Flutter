@@ -4,7 +4,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/resources/data_state.dart';
 import '../../../../core/resources/error_handler.dart';
+import '../../../../core/utils/enums.dart';
 import '../../../../models/post_models.dart';
+import '../../../../models/notifications_models.dart';
 import '../../../../viewmodels/auth_view_model.dart';
 
 class PostRepository {
@@ -17,10 +19,43 @@ class PostRepository {
     return appUser?.id;
   }
 
+  Future<DataState<void>> _createNotification({
+    required int recipientId,
+    required NotificationType type,
+    required String titleSuffix,
+    required String body,
+    Map<String, dynamic>? metadata,
+  }) async {
+    final context = navigatorKey.currentContext;
+    if (context == null) return DataFailed('No context');
+    final appUser = context.read<AuthViewModel>().appUser;
+    if (appUser == null) return DataFailed('No user');
+    if (appUser.id == recipientId) return DataFailed('Self notification');
+
+    final notification = NotificationData(
+      recipientId: recipientId,
+      actorId: appUser.id,
+      type: type,
+      title: '${appUser.name} $titleSuffix',
+      body: body,
+      metadata: metadata,
+    );
+
+    return await ErrorHandler.onNetworkRequest<void>(
+      fetch: () async {
+        await _supabase
+            .from(AppConstants.notificationsTable)
+            .insert(notification.toJson());
+      },
+    );
+  }
+
   Future<DataState<List<Post>>> getPosts({
     required int limit,
-    required int offset,
+    DateTime? lastCreatedAt,
     PostTopic? topic,
+    int? cityId,
+    int? countryId,
   }) async {
     return await ErrorHandler.onNetworkRequest<List<Post>>(
       fetch: () async {
@@ -30,9 +65,18 @@ class PostRepository {
           query = query.eq('topic', topic.value);
         }
 
-        final response = await query
-            .order('created_at', ascending: false)
-            .range(offset, offset + limit - 1);
+        if (cityId != null) {
+          query = query.eq('location_id', cityId);
+        } else if (countryId != null) {
+          query = query.eq('country_id', countryId);
+        }
+
+        if (lastCreatedAt != null) {
+          query = query.lt('created_at', lastCreatedAt.toIso8601String());
+        }
+
+        final response =
+            await query.order('created_at', ascending: false).limit(limit);
 
         final List<Post> posts = (response as List)
             .map((json) => Post.fromJson(json as Map<String, dynamic>))
@@ -77,6 +121,20 @@ class PostRepository {
     );
   }
 
+  Future<DataState<Post>> getPostById(int postId) async {
+    return await ErrorHandler.onNetworkRequest<Post>(
+      fetch: () async {
+        final response = await _supabase
+            .from(AppConstants.postsFeedView)
+            .select()
+            .eq('id', postId)
+            .single();
+
+        return Post.fromJson(response);
+      },
+    );
+  }
+
   Future<DataState<Post>> updatePost(
       int postId, Map<String, dynamic> updates) async {
     return await ErrorHandler.onNetworkRequest<Post>(
@@ -105,21 +163,68 @@ class PostRepository {
   Future<DataState<List<PostComment>>> getComments({
     required int postId,
     required int limit,
-    required int offset,
+    DateTime? lastCreatedAt,
   }) async {
     return await ErrorHandler.onNetworkRequest<List<PostComment>>(
       fetch: () async {
-        final response = await _supabase
+        var query = _supabase
             .from(AppConstants.postCommentsView)
             .select()
             .eq('post_id', postId)
-            .order('created_at', ascending: false)
-            .range(offset, offset + limit - 1);
+            .filter('parent_id', 'is', null);
+
+        if (lastCreatedAt != null) {
+          query = query.lt('created_at', lastCreatedAt.toIso8601String());
+        }
+
+        final response =
+            await query.order('created_at', ascending: false).limit(limit);
 
         final List<PostComment> comments = (response as List)
             .map((json) => PostComment.fromJson(json as Map<String, dynamic>))
             .toList();
         return comments;
+      },
+    );
+  }
+
+  Future<DataState<List<PostComment>>> getReplies({
+    required int parentId,
+    required int limit,
+    DateTime? lastCreatedAt,
+  }) async {
+    return await ErrorHandler.onNetworkRequest<List<PostComment>>(
+      fetch: () async {
+        var query = _supabase
+            .from(AppConstants.postCommentsView)
+            .select()
+            .eq('parent_id', parentId);
+
+        if (lastCreatedAt != null) {
+          query = query.lt('created_at', lastCreatedAt.toIso8601String());
+        }
+
+        final response =
+            await query.order('created_at', ascending: false).limit(limit);
+
+        final List<PostComment> comments = (response as List)
+            .map((json) => PostComment.fromJson(json as Map<String, dynamic>))
+            .toList();
+        return comments;
+      },
+    );
+  }
+
+  Future<DataState<PostComment>> getCommentById(int commentId) async {
+    return await ErrorHandler.onNetworkRequest<PostComment>(
+      fetch: () async {
+        final response = await _supabase
+            .from(AppConstants.postCommentsView)
+            .select()
+            .eq('id', commentId)
+            .single();
+
+        return PostComment.fromJson(response);
       },
     );
   }
@@ -134,7 +239,50 @@ class PostRepository {
             .select()
             .single();
 
-        return PostComment.fromJson(response);
+        final createdComment = PostComment.fromJson(response);
+
+        if (comment.parentId == null) {
+          final postResponse = await _supabase
+              .from(AppConstants.postsTable)
+              .select('author_id')
+              .eq('id', comment.postId)
+              .single();
+
+          final postAuthorId = postResponse['author_id'] as int;
+
+          _createNotification(
+            recipientId: postAuthorId,
+            type: NotificationType.comment,
+            titleSuffix: 'commented on your post',
+            body: comment.content,
+            metadata: {
+              'post_id': comment.postId,
+              'comment_id': createdComment.id,
+            },
+          );
+        } else {
+          final parentCommentResponse = await _supabase
+              .from(AppConstants.postCommentsTable)
+              .select('author_id')
+              .eq('id', comment.parentId!)
+              .single();
+
+          final parentAuthorId = parentCommentResponse['author_id'] as int;
+
+          _createNotification(
+            recipientId: parentAuthorId,
+            type: NotificationType.commentReply,
+            titleSuffix: 'replied to your comment',
+            body: comment.content,
+            metadata: {
+              'post_id': comment.postId,
+              'comment_id': createdComment.id,
+              'parent_comment_id': comment.parentId,
+            },
+          );
+        }
+
+        return createdComment;
       },
     );
   }
@@ -155,6 +303,17 @@ class PostRepository {
     );
   }
 
+  Future<DataState<void>> deleteComment(int commentId) async {
+    return await ErrorHandler.onNetworkRequest<void>(
+      fetch: () async {
+        await _supabase
+            .from(AppConstants.postCommentsTable)
+            .delete()
+            .eq('id', commentId);
+      },
+    );
+  }
+
   Future<DataState<void>> likePost(int postId, int userId) async {
     return await ErrorHandler.onNetworkRequest<void>(
       fetch: () async {
@@ -162,6 +321,27 @@ class PostRepository {
           'post_id': postId,
           'user_id': userId,
         });
+
+        final postResponse = await _supabase
+            .from(AppConstants.postsTable)
+            .select('author_id, content')
+            .eq('id', postId)
+            .single();
+
+        final postAuthorId = postResponse['author_id'] as int;
+        final postContent = postResponse['content'] as String;
+
+        _createNotification(
+          recipientId: postAuthorId,
+          type: NotificationType.postLike,
+          titleSuffix: 'liked your post',
+          body: postContent.length > 100
+              ? '${postContent.substring(0, 100)}...'
+              : postContent,
+          metadata: {
+            'post_id': postId,
+          },
+        );
       },
     );
   }
@@ -185,6 +365,31 @@ class PostRepository {
           'comment_id': commentId,
           'user_id': userId,
         });
+
+        final commentResponse = await _supabase
+            .from(AppConstants.postCommentsTable)
+            .select('author_id, content, post_id, parent_id')
+            .eq('id', commentId)
+            .single();
+
+        final commentAuthorId = commentResponse['author_id'] as int;
+        final commentContent = commentResponse['content'] as String;
+        final postId = commentResponse['post_id'] as int;
+        final parentId = commentResponse['parent_id'] as int?;
+
+        _createNotification(
+          recipientId: commentAuthorId,
+          type: NotificationType.commentLike,
+          titleSuffix: 'liked your comment',
+          body: commentContent.length > 100
+              ? '${commentContent.substring(0, 100)}...'
+              : commentContent,
+          metadata: {
+            'post_id': postId,
+            'comment_id': commentId,
+            if (parentId != null) 'parent_comment_id': parentId,
+          },
+        );
       },
     );
   }

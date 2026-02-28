@@ -11,27 +11,35 @@ import '../../core/constants/app_constants.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
+import '../../core/utils/enums.dart';
 import '../../core/utils/time_utils.dart';
-import '../../core/utils/ui.dart';
 import '../../models/post_models.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
-import '../../widgets/popups/native_popup.dart';
+import '../../views/community/image_viewer_screen.dart';
+import '../../views/community/post_detail_screen.dart';
+import '../../views/sheets/post_options_sheet.dart';
 import '../../widgets/supabase_image.dart';
 import '../../widgets/translated_text.dart';
-import '../../../views/community/comments_screen.dart';
-import '../../../views/community/image_viewer_screen.dart';
 
 class PostCard extends StatefulWidget {
   final Post post;
   final CommunityFeedViewModel viewModel;
+  final VoidCallback? onCommentTap;
+  final VoidCallback? onPostDeleted;
+  final String? heroTag;
 
   const PostCard({
     super.key,
     required this.post,
     required this.viewModel,
+    this.onCommentTap,
+    this.onPostDeleted,
+    this.heroTag,
   });
+
+  static String heroTagForPostId(int postId) => 'community-post-$postId';
 
   @override
   State<PostCard> createState() => _PostCardState();
@@ -40,8 +48,11 @@ class PostCard extends StatefulWidget {
 class _PostCardState extends State<PostCard>
     with SingleTickerProviderStateMixin {
   bool _isExpanded = false;
+  String? _transientHeroTag;
   late AnimationController _animationController;
   late Animation<double> _sizeAnimation;
+
+  String? get _effectiveHeroTag => widget.heroTag ?? _transientHeroTag;
 
   @override
   void initState() {
@@ -78,14 +89,12 @@ class _PostCardState extends State<PostCard>
         ? formatTimeAgo(widget.post.createdAt!)
         : ViewConstants.unknownTime.tr();
 
-    final topicColor = _getTopicColor(widget.post.topic);
-    final topicKey = _getTopicTranslationKey(widget.post.topic);
-
     final imageReferences = widget.post.mediaUrls ?? [];
 
-    return Container(
+    final card = Container(
       color: theme.surface,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
@@ -105,62 +114,26 @@ class _PostCardState extends State<PostCard>
                           width: 40.w,
                           height: 40.h,
                           fit: BoxFit.cover,
+                          filterQuality: FilterQuality.none,
                           placeholder: (context, url) => Container(
                             width: 40.w,
                             height: 40.h,
                             color: theme.dividerColor,
-                            child: Center(
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: theme.primary,
-                              ),
-                            ),
                           ),
-                          errorWidget: (context, url, error) => Container(
-                            width: 40.w,
-                            height: 40.h,
-                            decoration: BoxDecoration(
-                              color: theme.dividerColor,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Center(
-                              child: Text(
-                                initials,
-                                style: TextStyle(
-                                  color: theme.primaryText,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: AppConstants.font14Px.f,
-                                ),
-                              ),
-                            ),
-                          ),
+                          errorWidget: (context, url, error) =>
+                              _noImagePlaceholder(theme, initials),
                         ),
                       )
                     else
-                      Container(
-                        width: 40.w,
-                        height: 40.h,
-                        decoration: BoxDecoration(
-                          color: theme.dividerColor,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Center(
-                          child: Text(
-                            initials,
-                            style: TextStyle(
-                              color: theme.primaryText,
-                              fontWeight: FontWeight.bold,
-                              fontSize: AppConstants.font14Px.f,
-                            ),
-                          ),
-                        ),
-                      ),
+                      _noImagePlaceholder(theme, initials),
                     SizedBox(width: AppConstants.gap12Px.w),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           authorName,
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
                           style: theme.themeData.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.bold,
                             color: theme.primaryText,
@@ -177,10 +150,10 @@ class _PostCardState extends State<PostCard>
                               ),
                             ),
                             TranslatedText(
-                              topicKey,
+                              widget.post.topic.localizedString,
                               style:
                                   theme.themeData.textTheme.bodySmall?.copyWith(
-                                color: topicColor,
+                                color: widget.post.topic.color,
                                 fontWeight: FontWeight.bold,
                                 fontSize: AppConstants.font12Px.f,
                               ),
@@ -191,7 +164,11 @@ class _PostCardState extends State<PostCard>
                     ),
                   ],
                 ),
-                if (_isOwnPost(context)) _buildMoreMenu(context, theme),
+                if (_isOwnPost(context))
+                  IconButton(
+                    icon: Icon(Icons.more_horiz, color: theme.subText),
+                    onPressed: () => _showDeleteSheet(context),
+                  ),
               ],
             ),
           ),
@@ -225,6 +202,66 @@ class _PostCardState extends State<PostCard>
         ],
       ),
     );
+
+    final effectiveHeroTag = _effectiveHeroTag;
+
+    if (effectiveHeroTag == null) {
+      return card;
+    }
+
+    return Hero(
+      tag: effectiveHeroTag,
+      transitionOnUserGestures: true,
+      flightShuttleBuilder: (
+        flightContext,
+        animation,
+        flightDirection,
+        fromHeroContext,
+        toHeroContext,
+      ) {
+        final fromHero = fromHeroContext.widget as Hero;
+        final toHero = toHeroContext.widget as Hero;
+        final shuttleChild = flightDirection == HeroFlightDirection.push
+            ? fromHero.child
+            : toHero.child;
+
+        return Material(
+          color: Colors.transparent,
+          child: ClipRect(
+            child: OverflowBox(
+              alignment: Alignment.topCenter,
+              minWidth: 0,
+              minHeight: 0,
+              maxWidth: double.infinity,
+              maxHeight: double.infinity,
+              child: shuttleChild,
+            ),
+          ),
+        );
+      },
+      child: card,
+    );
+  }
+
+  Container _noImagePlaceholder(BaseTheme theme, String initials) {
+    return Container(
+      width: 40.w,
+      height: 40.h,
+      decoration: BoxDecoration(
+        color: theme.dividerColor,
+        shape: BoxShape.circle,
+      ),
+      child: Center(
+        child: Text(
+          initials,
+          style: TextStyle(
+            color: theme.primaryText,
+            fontWeight: FontWeight.bold,
+            fontSize: AppConstants.font14Px.f,
+          ),
+        ),
+      ),
+    );
   }
 
   bool _isOwnPost(BuildContext context) {
@@ -245,171 +282,142 @@ class _PostCardState extends State<PostCard>
   }
 
   Widget _buildExpandableText(BuildContext context, BaseTheme theme) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (widget.post.content.isEmpty) {
-          return const SizedBox.shrink();
-        }
+    if (widget.post.content.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
-        final textPainter = TextPainter(
-          text: TextSpan(
-            text: widget.post.content,
-            style: AppFonts.text,
-          ),
-          maxLines: 3,
-          textDirection: ui.TextDirection.ltr,
-        );
-        textPainter.layout(maxWidth: constraints.maxWidth);
-        final shouldShowSeeMore = textPainter.didExceedMaxLines;
+    final contentWidth =
+        MediaQuery.sizeOf(context).width - (AppConstants.gap16Px.w * 2);
 
-        if (!shouldShowSeeMore) {
-          return Text(
-            widget.post.content,
-            style: AppFonts.text,
-          );
-        }
+    final textPainter = TextPainter(
+      text: TextSpan(
+        text: widget.post.content,
+        style: AppFonts.text,
+      ),
+      maxLines: 3,
+      textDirection: ui.TextDirection.ltr,
+    );
+    textPainter.layout(maxWidth: contentWidth);
+    final shouldShowSeeMore = textPainter.didExceedMaxLines;
 
-        int start = 0;
-        int end = widget.post.content.length;
-        int bestFit = 0;
+    if (!shouldShowSeeMore) {
+      return SizedBox(
+        width: contentWidth,
+        child: Text(
+          widget.post.content,
+          style: AppFonts.text,
+        ),
+      );
+    }
 
-        while (start <= end) {
-          final mid = (start + end) ~/ 2;
-          final testText = widget.post.content.substring(0, mid);
-          final testPainter = TextPainter(
-            text: TextSpan(
-              text: testText,
+    int start = 0;
+    int end = widget.post.content.length;
+    int bestFit = 0;
+
+    while (start <= end) {
+      final mid = (start + end) ~/ 2;
+      final testText = widget.post.content.substring(0, mid);
+      final testPainter = TextPainter(
+        text: TextSpan(
+          text: testText,
+          style: AppFonts.text,
+        ),
+        maxLines: 3,
+        textDirection: ui.TextDirection.ltr,
+      );
+      testPainter.layout(maxWidth: contentWidth);
+
+      if (!testPainter.didExceedMaxLines) {
+        bestFit = mid;
+        start = mid + 1;
+      } else {
+        end = mid - 1;
+      }
+    }
+
+    while (bestFit > 0 &&
+        bestFit < widget.post.content.length &&
+        widget.post.content[bestFit - 1] != ' ' &&
+        widget.post.content[bestFit - 1] != '\n') {
+      bestFit--;
+    }
+
+    if (bestFit == 0) {
+      bestFit = widget.post.content.length;
+    }
+
+    final visibleText = widget.post.content.substring(0, bestFit).trim();
+    final hiddenText = widget.post.content.substring(bestFit).trim();
+
+    return SizedBox(
+      width: contentWidth,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GestureDetector(
+            onTap: _toggleExpansion,
+            behavior: HitTestBehavior.opaque,
+            child: Text(
+              visibleText,
               style: AppFonts.text,
+              maxLines: 3,
             ),
-            maxLines: 3,
-            textDirection: ui.TextDirection.ltr,
-          );
-          testPainter.layout(maxWidth: constraints.maxWidth);
-
-          if (!testPainter.didExceedMaxLines) {
-            bestFit = mid;
-            start = mid + 1;
-          } else {
-            end = mid - 1;
-          }
-        }
-
-        while (bestFit > 0 &&
-            bestFit < widget.post.content.length &&
-            widget.post.content[bestFit - 1] != ' ' &&
-            widget.post.content[bestFit - 1] != '\n') {
-          bestFit--;
-        }
-
-        if (bestFit == 0) {
-          bestFit = widget.post.content.length;
-        }
-
-        final visibleText = widget.post.content.substring(0, bestFit).trim();
-        final hiddenText = widget.post.content.substring(bestFit).trim();
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            GestureDetector(
-              onTap: _toggleExpansion,
-              behavior: HitTestBehavior.opaque,
-              child: Text(
-                visibleText,
-                style: AppFonts.text,
-                maxLines: 3,
-              ),
-            ),
-            ClipRect(
-              child: SizeTransition(
-                sizeFactor: _sizeAnimation,
-                axisAlignment: -1.0,
-                child: FadeTransition(
-                  opacity: _sizeAnimation,
-                  child: Padding(
-                    padding: EdgeInsets.only(top: AppConstants.gap4Px.h),
-                    child: GestureDetector(
-                      onTap: _toggleExpansion,
-                      behavior: HitTestBehavior.opaque,
-                      child: SizedBox(
-                        width: constraints.maxWidth,
-                        child: Text(
-                          hiddenText.trim(),
-                          style: AppFonts.text,
-                        ),
+          ),
+          ClipRect(
+            child: SizeTransition(
+              sizeFactor: _sizeAnimation,
+              axisAlignment: -1.0,
+              child: FadeTransition(
+                opacity: _sizeAnimation,
+                child: Padding(
+                  padding: EdgeInsets.only(top: AppConstants.gap4Px.h),
+                  child: GestureDetector(
+                    onTap: _toggleExpansion,
+                    behavior: HitTestBehavior.opaque,
+                    child: SizedBox(
+                      width: contentWidth,
+                      child: Text(
+                        hiddenText.trim(),
+                        style: AppFonts.text,
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-            GestureDetector(
-              onTap: _toggleExpansion,
-              child: Padding(
-                padding: EdgeInsets.only(top: AppConstants.gap4Px.h),
-                child: TranslatedText(
-                  _isExpanded ? ViewConstants.seeLess : ViewConstants.seeMore,
-                  style: AppFonts.text.copyWith(
-                    color: theme.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
+          ),
+          GestureDetector(
+            onTap: _toggleExpansion,
+            child: Padding(
+              padding: EdgeInsets.only(top: AppConstants.gap4Px.h),
+              child: TranslatedText(
+                _isExpanded ? ViewConstants.seeLess : ViewConstants.seeMore,
+                style: AppFonts.text.copyWith(
+                  color: theme.primaryText,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildMoreMenu(BuildContext context, BaseTheme theme) {
-    return PopupMenuButton<String>(
-      icon: Icon(Icons.more_horiz, color: theme.subText),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppConstants.radius10Px),
-      ),
-      color: theme.surface,
-      itemBuilder: (context) => [
-        PopupMenuItem<String>(
-          value: 'delete',
-          child: TranslatedText(
-            ViewConstants.delete,
-            style: TextStyle(
-              color: theme.primaryText,
-              fontSize: AppConstants.font14Px.f,
-            ),
           ),
-        ),
-      ],
-      onSelected: (value) {
-        if (value == 'delete') {
-          _showDeleteDialog(context);
-        }
-      },
+        ],
+      ),
     );
   }
 
-  void _showDeleteDialog(BuildContext context) {
-    showNativePopup(
-      context,
-      title: ViewConstants.deletePost,
-      description: ViewConstants.deletePostDescription,
-      secondaryActionTitle: ViewConstants.cancel,
-      primaryActionTitle: ViewConstants.delete,
-      secondaryAction: () {},
-      primaryAction: () async {
-        if (widget.post.id != null) {
-          final success = await widget.viewModel.deletePost(widget.post.id!);
-          if (success && context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: TranslatedText(ViewConstants.delete),
-                duration: const Duration(seconds: 2),
-              ),
-            );
+  void _showDeleteSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => PostOptionsSheet(
+        onDelete: () async {
+          if (widget.post.id != null) {
+            final deleted = await widget.viewModel.deletePost(widget.post.id!);
+            if (deleted) {
+              widget.onPostDeleted?.call();
+            }
           }
-        }
-      },
+        },
+      ),
     );
   }
 
@@ -467,13 +475,46 @@ class _PostCardState extends State<PostCard>
 
   Widget _buildCommentButton(BuildContext context, BaseTheme theme) {
     return GestureDetector(
-      onTap: () {
-        if (widget.post.id != null) {
-          showModalSheet(
-            context: context,
-            isScrollControlled: true,
-            content: CommentsScreen(postId: widget.post.id!),
-          );
+      onTap: () async {
+        if (widget.onCommentTap != null) {
+          widget.onCommentTap!();
+          return;
+        }
+        final postId = widget.post.id;
+        if (postId == null) return;
+
+        final hasCardHero = _effectiveHeroTag != null;
+        final postHeroTag =
+            _effectiveHeroTag ?? PostCard.heroTagForPostId(postId);
+
+        if (!hasCardHero) {
+          setState(() {
+            _transientHeroTag = postHeroTag;
+          });
+          await WidgetsBinding.instance.endOfFrame;
+          if (!context.mounted) return;
+        }
+
+        if (!context.mounted) return;
+        await AppRouter.push(
+          context,
+          PostDetailScreen(
+            postId: postId,
+            notificationType: NotificationType.system,
+            initialPost: widget.post,
+            postHeroTag: postHeroTag,
+          ),
+          transition: RouteTransition.bottomUp,
+        );
+
+        if (mounted && !hasCardHero) {
+          Future.delayed(const Duration(milliseconds: 350), () {
+            if (mounted) {
+              setState(() {
+                _transientHeroTag = null;
+              });
+            }
+          });
         }
       },
       behavior: HitTestBehavior.opaque,
@@ -508,55 +549,27 @@ class _PostCardState extends State<PostCard>
     );
   }
 
-  Color _getTopicColor(PostTopic topic) {
-    switch (topic) {
-      case PostTopic.funnyAndCute:
-        return Colors.teal;
-      case PostTopic.healthUpdate:
-        return Colors.blue;
-      case PostTopic.diet:
-        return Colors.green;
-      case PostTopic.helpAndSupport:
-        return Colors.orange;
-      case PostTopic.training:
-        return Colors.purple;
-      case PostTopic.lostAndFound:
-        return Colors.red;
-      case PostTopic.adoptionAndRescue:
-        return Colors.pink;
-      case PostTopic.memorial:
-        return Colors.indigo;
-      case PostTopic.petProducts:
-        return Colors.cyan;
-      case PostTopic.recommendations:
-        return Colors.amber;
-      case PostTopic.others:
-        return Colors.grey;
-    }
-  }
-
-  String _getTopicTranslationKey(PostTopic topic) {
-    return topic.getTranslationKey();
-  }
-
   Widget _buildImageGrid(
       BuildContext context, BaseTheme theme, List<String> imageReferences) {
     final screenWidth = MediaQuery.of(context).size.width;
+    final screenHeight = MediaQuery.of(context).size.height;
     final imageSize = screenWidth;
     final halfSize = (screenWidth - 1.d) / 2;
+    final maxSingleImageHeight = screenHeight * 0.8;
 
     if (imageReferences.length == 1) {
       return Container(
         width: imageSize,
-        height: imageSize,
+        constraints: BoxConstraints(maxHeight: maxSingleImageHeight),
         color: theme.surface,
         child: _buildTappableImage(
           context,
           theme,
           imageReferences[0],
           0,
-          imageSize,
-          imageSize,
+          halfSize,
+          null,
+          placeholderHeight: imageSize,
         ),
       );
     }
@@ -714,29 +727,43 @@ class _PostCardState extends State<PostCard>
     return const SizedBox.shrink();
   }
 
-  Widget _buildTappableImage(
-    BuildContext context,
-    BaseTheme theme,
-    String imageReference,
-    int index,
-    double width,
-    double height,
-  ) {
+  Widget _buildTappableImage(BuildContext context, BaseTheme theme,
+      String imageReference, int index, double width, double? height,
+      {double? placeholderHeight}) {
+    final image = SupabaseImage(
+      key: Key(imageReference),
+      imageReference: imageReference,
+      bucket: AppConstants.communityStorageBucket,
+      fit: BoxFit.cover,
+      width: width,
+      height: height,
+      placeholder: Container(
+        width: width,
+        height: height ?? placeholderHeight,
+        color: theme.dividerColor,
+      ),
+    );
+
+    final imageChild = _effectiveHeroTag == null
+        ? Hero(
+            tag: 'image_$imageReference',
+            child: image,
+          )
+        : image;
+
     return GestureDetector(
       onTap: () {
+        final allImageReferences = widget.post.mediaUrls ?? [imageReference];
         AppRouter.push(
           context,
-          ImageViewerScreen(imageReference: imageReference),
+          ImageViewerScreen(
+            imageReferences: allImageReferences,
+            initialIndex: index,
+          ),
+          transition: RouteTransition.fade,
         );
       },
-      child: SupabaseImage(
-        key: Key(imageReference),
-        imageReference: imageReference,
-        bucket: AppConstants.communityStorageBucket,
-        fit: BoxFit.cover,
-        width: width,
-        height: height,
-      ),
+      child: imageChild,
     );
   }
 }

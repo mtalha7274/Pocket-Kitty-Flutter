@@ -1,7 +1,11 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import '../../config/theme/fonts.dart';
+import '../../core/utils/enums.dart';
 import '../../widgets/custom_refresh_indicator.dart';
+import '../notifications_screen.dart';
+import '../settings_screen.dart';
 import 'create_post_screen.dart';
 import 'package:provider/provider.dart';
 import '../../config/router/app_router.dart';
@@ -10,13 +14,16 @@ import '../../core/constants/view_constants.dart';
 import '../../core/extensions/int.dart';
 import '../../core/extensions/double.dart';
 import '../../core/constants/app_constants.dart';
-import '../../models/post_models.dart';
 import '../../viewmodels/community_feed_view_model.dart';
+import '../../viewmodels/notifications_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
-import '../../widgets/community_view_widgets.dart';
+import '../../widgets/community_feed_widgets/topics_tile.dart';
 import '../../widgets/translated_text.dart';
 import '../../widgets/community_feed_widgets/post_card.dart';
+import '../../widgets/community_feed_widgets/skeleton_post_card.dart';
 import '../../viewmodels/auth_view_model.dart';
+import '../../core/utils/ui_utils.dart';
+import '../sheets/location_type_selection_sheet.dart';
 
 class CommunityFeedScreen extends StatefulWidget {
   const CommunityFeedScreen({super.key});
@@ -27,41 +34,23 @@ class CommunityFeedScreen extends StatefulWidget {
 
 class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   final ScrollController _scrollController = ScrollController();
+  late final NotificationsViewModel _notificationBadgeViewModel;
+  late final AuthViewModel _authViewModel;
   int _selectedFilterIndex = 0;
   bool _hasLoadedInitialPosts = false;
+  bool _isInitialLoad = true;
+  bool _hasStartedNotificationBadgeWorker = false;
 
-  final List<String> _filters = [
-    ViewConstants.allPosts,
-    PostTopic.funnyAndCute.getLocalizedString(),
-    PostTopic.healthUpdate.getLocalizedString(),
-    PostTopic.diet.getLocalizedString(),
-    PostTopic.helpAndSupport.getLocalizedString(),
-    PostTopic.training.getLocalizedString(),
-    PostTopic.lostAndFound.getLocalizedString(),
-    PostTopic.adoptionAndRescue.getLocalizedString(),
-    PostTopic.memorial.getLocalizedString(),
-    PostTopic.petProducts.getLocalizedString(),
-    PostTopic.recommendations.getLocalizedString(),
-    PostTopic.others.getLocalizedString(),
-  ];
+  final List<PostTopic> _topics = PostTopic.values;
+  List<String> get _filters => [
+        ViewConstants.allPosts.tr(),
+        ..._topics.map((topic) => topic.localizedString),
+      ];
 
   PostTopic? _getTopicFromFilter(int index) {
     if (index == 0) return null;
-    final topics = [
-      PostTopic.funnyAndCute,
-      PostTopic.healthUpdate,
-      PostTopic.diet,
-      PostTopic.helpAndSupport,
-      PostTopic.training,
-      PostTopic.lostAndFound,
-      PostTopic.adoptionAndRescue,
-      PostTopic.memorial,
-      PostTopic.petProducts,
-      PostTopic.recommendations,
-      PostTopic.others,
-    ];
-    if (index > 0 && index <= topics.length) {
-      return topics[index - 1];
+    if (index > 0 && index <= _topics.length) {
+      return _topics[index - 1];
     }
     return null;
   }
@@ -69,17 +58,20 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   @override
   void initState() {
     super.initState();
+    _notificationBadgeViewModel = context.read<NotificationsViewModel>();
+    _authViewModel = context.read<AuthViewModel>();
     _scrollController.addListener(_onScroll);
-    final authViewModel = context.read<AuthViewModel>();
-    authViewModel.addListener(_onAuthStateChanged);
+    _authViewModel.addListener(_onAuthStateChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkAndLoadPosts();
+    });
   }
 
   @override
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
-    final authViewModel = context.read<AuthViewModel>();
-    authViewModel.removeListener(_onAuthStateChanged);
+    _authViewModel.removeListener(_onAuthStateChanged);
     super.dispose();
   }
 
@@ -90,13 +82,23 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   }
 
   void _checkAndLoadPosts() {
-    final authViewModel = context.read<AuthViewModel>();
-    if (authViewModel.authLoadingState == AuthLoadingState.fetched &&
-        !_hasLoadedInitialPosts &&
-        mounted) {
-      _hasLoadedInitialPosts = true;
+    if (_authViewModel.authLoadingState == LoadingState.fetched && mounted) {
+      if (!_hasStartedNotificationBadgeWorker) {
+        _hasStartedNotificationBadgeWorker = true;
+        _notificationBadgeViewModel.startUnreadBadgeWorker();
+      }
+
+      if (_hasLoadedInitialPosts) return;
+
       final viewModel = context.read<CommunityFeedViewModel>();
-      viewModel.loadPosts(refresh: true);
+      viewModel.loadPosts(refresh: true).whenComplete(() {
+        if (mounted) {
+          setState(() {
+            _isInitialLoad = false;
+            _hasLoadedInitialPosts = true;
+          });
+        }
+      });
     }
   }
 
@@ -119,6 +121,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
+
     return Scaffold(
       body: Column(
         children: [
@@ -137,18 +140,69 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                         style: AppFonts.title,
                       ),
                       const Spacer(),
-                      IconButton(
-                        onPressed: () {},
-                        icon: Icon(
-                          Icons.notifications_outlined,
-                          color: theme.primaryText,
-                          size: 24.d,
-                        ),
-                        padding: EdgeInsets.zero,
-                        constraints: BoxConstraints(),
+                      AnimatedBuilder(
+                        animation: _notificationBadgeViewModel,
+                        builder: (context, child) {
+                          return Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              IconButton(
+                                onPressed: () {
+                                  AppRouter.push(
+                                    context,
+                                    const NotificationsScreen(),
+                                  ).then((_) {
+                                    _notificationBadgeViewModel
+                                        .fetchUnreadBadgeCount();
+                                  });
+                                },
+                                icon: Icon(
+                                  Icons.notifications_outlined,
+                                  color: theme.primaryText,
+                                  size: 24.d,
+                                ),
+                                padding: EdgeInsets.zero,
+                                constraints: BoxConstraints(),
+                              ),
+                              if (_notificationBadgeViewModel.hasUnreadBadge)
+                                Positioned(
+                                  right: 8.w,
+                                  top: 8.h,
+                                  child: Container(
+                                    constraints: BoxConstraints(
+                                      minWidth: 16.w,
+                                      minHeight: 16.h,
+                                    ),
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: AppConstants.gap4Px.w,
+                                      vertical: AppConstants.gap2Px.h,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFEF4444),
+                                      borderRadius: BorderRadius.circular(
+                                        AppConstants.radiusMax,
+                                      ),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      _notificationBadgeViewModel
+                                          .unreadBadgeLabel,
+                                      style: TextStyle(
+                                        color: theme.white,
+                                        fontSize: AppConstants.font10Px.f,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
                       ),
                       IconButton(
-                        onPressed: () {},
+                        onPressed: () {
+                          AppRouter.push(context, const SettingsScreen());
+                        },
                         icon: Icon(
                           Icons.person_outline,
                           color: theme.primaryText,
@@ -160,7 +214,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                       Gap(AppConstants.gap8Px.w),
                     ],
                   ),
-                  CommunityFilterChips(
+                  TopicsTile(
                     items: _filters,
                     selectedIndex: _selectedFilterIndex,
                     onSelected: (index) {
@@ -171,8 +225,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                         refresh: true,
                       );
                     },
-                    height: 56.h,
+                    height: 44.h,
                   ),
+                  _locationSelection(theme),
                 ],
               ),
             ),
@@ -180,10 +235,23 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           Expanded(
             child: Consumer<CommunityFeedViewModel>(
               builder: (context, viewModel, child) {
-                if (viewModel.isLoading && viewModel.posts.isEmpty) {
-                  return Center(
-                    child: CircularProgressIndicator(
-                      color: theme.primary,
+                final authViewModel = context.watch<AuthViewModel>();
+                final isAuthLoading =
+                    authViewModel.authLoadingState == LoadingState.fetching;
+
+                if (_isInitialLoad ||
+                    isAuthLoading ||
+                    (viewModel.isLoading && viewModel.posts.isEmpty)) {
+                  return CustomRefreshIndicator(
+                    onRefresh: () => _onRefresh(viewModel),
+                    child: ListView.builder(
+                      padding: EdgeInsets.only(
+                        bottom: MediaQuery.paddingOf(context).bottom,
+                      ),
+                      itemCount: 2,
+                      itemBuilder: (context, index) => SkeletonPostCard(
+                        showDivider: index < 1,
+                      ),
                     ),
                   );
                 }
@@ -222,6 +290,52 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
+  }
+
+  Widget _locationSelection(BaseTheme theme) {
+    return Consumer<CommunityFeedViewModel>(builder: (context, viewModel, _) {
+      return InkWell(
+        onTap: () {
+          showModalSheet(
+            context: context,
+            content: LocationTypeSelectionSheet(
+              communityFeedViewModel: viewModel,
+            ),
+            backgroundColor: Colors.transparent,
+            isScrollControlled: true,
+          );
+        },
+        child: Container(
+          height: 44.h,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: theme.dividerColor),
+            ),
+          ),
+          padding: EdgeInsets.symmetric(horizontal: AppConstants.gap20Px.w),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.location_on_outlined,
+                color: theme.primaryText,
+                size: 20.d,
+              ),
+              Gap(AppConstants.gap4Px.w),
+              Text(
+                context
+                        .read<AuthViewModel>()
+                        .formattedLocation(viewModel.locationType) ??
+                    ViewConstants.worldwide.tr(),
+                style: AppFonts.text.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        ),
+      );
+    });
   }
 
   Widget _buildFeed(BaseTheme theme, CommunityFeedViewModel viewModel) {

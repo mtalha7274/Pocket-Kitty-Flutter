@@ -1,6 +1,5 @@
 import 'dart:ui';
 
-import 'package:camera/camera.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -16,9 +15,12 @@ import 'config/config.dart';
 import 'config/languages/language_config.dart';
 import 'core/constants/app_assets.dart';
 import 'core/constants/app_constants.dart';
+import 'core/services/firebase_messaging_service.dart';
 import 'core/utils/device_orientation.dart';
 import 'injection_container.dart';
 import 'viewmodels/auth_view_model.dart';
+import 'viewmodels/community_feed_view_model.dart';
+import 'viewmodels/notifications_view_model.dart';
 import 'viewmodels/providers/language_provider.dart';
 import 'viewmodels/providers/info_provider.dart';
 import 'viewmodels/providers/theme_provider.dart';
@@ -27,7 +29,6 @@ import 'views/auth/auth_screen.dart';
 import 'views/home.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
-late List<CameraDescription> cameras;
 
 Future<void> _loadEnv() async {
   try {
@@ -87,17 +88,12 @@ void main() async {
 
   await initializeSupabase();
   await initializeFirebase();
-  await initializeGoogleSignIn();
+  FirebaseMessagingService().init();
+  initializeGoogleSignIn();
 
   await initializeDependencies();
   await switchToPortraitMode();
-  await Future.delayed(const Duration(milliseconds: 200));
-  try {
-    cameras = await availableCameras();
-  } catch (e) {
-    printLog('Camera initialization failed: $e');
-    cameras = [];
-  }
+
   try {
     await EasyLocalization.ensureInitialized();
     runApp(EasyLocalization(
@@ -121,6 +117,8 @@ class MainApp extends StatelessWidget {
       ChangeNotifierProvider<LanguageProvider>(create: (_) => sl()),
       ChangeNotifierProvider<InfoProvider>(create: (_) => sl(), lazy: false),
       ChangeNotifierProvider<AuthViewModel>(create: (_) => sl()),
+      ChangeNotifierProvider<CommunityFeedViewModel>(create: (_) => sl()),
+      ChangeNotifierProvider<NotificationsViewModel>(create: (_) => sl()),
     ], child: const BaseApp());
   }
 }

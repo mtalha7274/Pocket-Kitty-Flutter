@@ -8,7 +8,7 @@ import '../../main.dart';
 import '../../viewmodels/providers/info_provider.dart';
 import '../constants/app_constants.dart';
 import '../constants/view_constants.dart';
-import 'ui.dart';
+import 'ui_utils.dart';
 
 KeyboardActionsConfig keyboardActionbuildConfig(
     BuildContext context, List<FocusNode> nodes) {
@@ -63,4 +63,12 @@ String getCallerFunctionName() {
   final callerLine = traceLines.length > 2 ? traceLines[2] : '';
   final match = RegExp(r'#\d+\s+([^\s]+)').firstMatch(callerLine);
   return match?.group(1) ?? 'unknown_function';
+}
+
+double? jsonToDouble(dynamic value) {
+  if (value == null) return null;
+  if (value is double) return value;
+  if (value is int) return value.toDouble();
+  if (value is num) return value.toDouble();
+  return null;
 }

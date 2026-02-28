@@ -1,6 +1,5 @@
 import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../../core/constants/view_constants.dart';
 import '../../../../core/resources/data_state.dart';
 import '../../../../core/resources/error_handler.dart';
 import '../../../../core/services/supabase_auth_service.dart';
@@ -21,30 +20,17 @@ class AuthRepository {
       fetch: () async {
         final response = await _supabase
             .from(AppConstants.usersTable)
-            .select()
+            .select('*, locations(*, countries(*))')
             .eq('auth_id', authId)
-            .maybeSingle();
-        if (response == null) {
-          throw ViewConstants.userNotFound;
-        }
+            .single();
         return AppUser.fromJson(response);
       },
     );
   }
 
   Future<DataState<AuthResponse>> signInWithGoogle() async {
-    final result = await ErrorHandler.onNetworkRequest<AuthResponse>(
-      fetch: () async => await _authService.signInWithGoogle(),
-    );
-
-    if (result is DataSuccess) {
-      final authUser = _authService.currentUser;
-      if (authUser != null) {
-        await _createOrUpdateUser(authUser);
-      }
-    }
-
-    return result;
+    return await ErrorHandler.onNetworkRequest<AuthResponse>(
+        fetch: () async => await _authService.signInWithGoogle());
   }
 
   Future<DataState<void>> signOut() async {
@@ -53,7 +39,21 @@ class AuthRepository {
     );
   }
 
-  Future<void> _createOrUpdateUser(User authUser) async {
+  Future<DataState<AppUser>> updateUser(AppUser appUser) async {
+    return await ErrorHandler.onNetworkRequest<AppUser>(
+      fetch: () async {
+        final response = await _supabase
+            .from(AppConstants.usersTable)
+            .update(appUser.toJson())
+            .eq('auth_id', appUser.authId)
+            .select()
+            .single();
+        return AppUser.fromJson(response);
+      },
+    );
+  }
+
+  Future<DataState<AppUser>> createOrUpdateUser(User authUser) async {
     final existingUserResult = await getUserByAuthId(authUser.id);
     final userExists = existingUserResult is DataSuccess;
 
@@ -67,9 +67,7 @@ class AuthRepository {
     final now = DateTime.now();
 
     AppUser appUser;
-    if (userExists &&
-        existingUserResult is DataSuccess &&
-        existingUserResult.data != null) {
+    if (userExists) {
       appUser = existingUserResult.data!.copyWith(
         name: name,
         email: email,
@@ -90,18 +88,16 @@ class AuthRepository {
     final userData = appUser.toJson();
 
     if (userExists) {
-      await ErrorHandler.onNetworkRequest<void>(
-        fetch: () async {
-          await _supabase
-              .from(AppConstants.usersTable)
-              .update(userData)
-              .eq('auth_id', authUser.id);
-        },
-      );
+      return await updateUser(appUser);
     } else {
-      await ErrorHandler.onNetworkRequest<void>(
+      return await ErrorHandler.onNetworkRequest<AppUser>(
         fetch: () async {
-          await _supabase.from(AppConstants.usersTable).insert(userData);
+          final response = await _supabase
+              .from(AppConstants.usersTable)
+              .upsert(userData, onConflict: 'auth_id')
+              .select()
+              .single();
+          return AppUser.fromJson(response);
         },
       );
     }

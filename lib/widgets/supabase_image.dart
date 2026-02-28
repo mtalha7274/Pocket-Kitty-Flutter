@@ -37,14 +37,10 @@ class SupabaseImage extends StatefulWidget {
   State<SupabaseImage> createState() => _SupabaseImageState();
 }
 
-class _SupabaseImageState extends State<SupabaseImage>
-    with SingleTickerProviderStateMixin {
+class _SupabaseImageState extends State<SupabaseImage> {
   String? _signedUrl;
   bool _isLoading = true;
   bool _hasError = false;
-  bool _isFromCache = false;
-  late AnimationController _fadeController;
-  late Animation<double> _fadeAnimation;
 
   static final CacheManager _cacheManager = CacheManager(
     Config(
@@ -54,42 +50,43 @@ class _SupabaseImageState extends State<SupabaseImage>
     ),
   );
 
+  static final Map<String, String> _pathCache = {};
+
   @override
   void initState() {
     super.initState();
-    _fadeController = AnimationController(
-      duration: const Duration(milliseconds: 300),
-      vsync: this,
-    );
-    _fadeAnimation = CurvedAnimation(
-      parent: _fadeController,
-      curve: Curves.easeIn,
-    );
-    _loadImage();
+    _loadImageSync();
   }
 
-  @override
-  void dispose() {
-    _fadeController.dispose();
-    super.dispose();
+  void _loadImageSync() {
+    final cachedPath = _pathCache[widget.imageReference];
+    if (cachedPath != null && File(cachedPath).existsSync()) {
+      _signedUrl = cachedPath;
+      _isLoading = false;
+      return;
+    }
+
+    _cacheManager
+        .getFileFromCache('supabase_${widget.imageReference}')
+        .then((cachedFile) {
+      if (cachedFile != null && cachedFile.file.existsSync()) {
+        _pathCache[widget.imageReference] = cachedFile.file.path;
+        if (mounted) {
+          setState(() {
+            _signedUrl = cachedFile.file.path;
+            _isLoading = false;
+          });
+        }
+      } else {
+        _loadImage();
+      }
+    }).catchError((_) {
+      _loadImage();
+    });
   }
 
   Future<void> _loadImage() async {
     try {
-      final cachedFile = await _cacheManager.getFileFromCache(
-        'supabase_${widget.imageReference}',
-      );
-
-      if (cachedFile != null && cachedFile.file.existsSync()) {
-        setState(() {
-          _signedUrl = cachedFile.file.path;
-          _isLoading = false;
-          _isFromCache = true;
-        });
-        _fadeController.value = 1.0;
-        return;
-      }
-
       final supabase = Supabase.instance.client;
       final String imageUrl;
 
@@ -109,13 +106,12 @@ class _SupabaseImageState extends State<SupabaseImage>
         key: 'supabase_${widget.imageReference}',
       );
 
+      _pathCache[widget.imageReference] = fileInfo.file.path;
       if (mounted) {
         setState(() {
           _signedUrl = fileInfo.file.path;
           _isLoading = false;
-          _isFromCache = false;
         });
-        _fadeController.forward();
       }
     } catch (e) {
       if (mounted) {
@@ -170,13 +166,6 @@ class _SupabaseImageState extends State<SupabaseImage>
       },
     );
 
-    if (_isFromCache) {
-      return imageWidget;
-    }
-
-    return FadeTransition(
-      opacity: _fadeAnimation,
-      child: imageWidget,
-    );
+    return imageWidget;
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:provider/provider.dart';
 import '../../config/config.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/resources/data_state.dart';
@@ -7,11 +8,12 @@ import '../../data/repositories/remote/posts/post_repository.dart';
 import '../../data/repositories/remote/storage/storage_repository.dart';
 import '../../models/post_models.dart';
 import '../core/constants/view_constants.dart';
+import '../core/utils/enums.dart';
+import '../main.dart';
 import 'auth_view_model.dart';
 
 class CreatePostViewModel extends ChangeNotifier {
   final PostRepository _postRepository;
-  final AuthViewModel _authViewModel;
   final StorageRepository _storageRepository;
 
   bool _isCreating = false;
@@ -19,8 +21,7 @@ class CreatePostViewModel extends ChangeNotifier {
   String? _errorMessage;
   final Map<String, String> _compressedImages = {};
 
-  CreatePostViewModel(
-      this._postRepository, this._authViewModel, this._storageRepository);
+  CreatePostViewModel(this._postRepository, this._storageRepository);
 
   bool get isCreating => _isCreating;
   double get progress => _progress;
@@ -38,7 +39,7 @@ class CreatePostViewModel extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
 
-    final appUser = _authViewModel.appUser;
+    final appUser = navigatorKey.currentContext?.read<AuthViewModel>().appUser;
     if (appUser == null || appUser.id == null) {
       _isCreating = false;
       _errorMessage = ViewConstants.userNotFound;
@@ -57,6 +58,7 @@ class CreatePostViewModel extends ChangeNotifier {
       mediaUrls: null,
       status: Config.debug ? PostStatus.approved : PostStatus.pendingAi,
       updatedAt: now,
+      locationId: appUser.location?.id,
     );
 
     _progress = 0.3;

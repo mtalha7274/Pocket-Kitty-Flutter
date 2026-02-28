@@ -4,17 +4,16 @@ import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/viewmodels/providers/theme_provider.dart';
-import 'package:pet_assistant/widgets/translated_text.dart';
 import 'package:provider/provider.dart';
 
-class CommunityFilterChips extends StatelessWidget {
+class TopicsTile extends StatelessWidget {
   final List<String> items;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
   final double? height;
   final EdgeInsets? padding;
 
-  const CommunityFilterChips({
+  const TopicsTile({
     super.key,
     required this.items,
     required this.selectedIndex,
@@ -40,13 +39,8 @@ class CommunityFilterChips extends StatelessWidget {
       },
     );
 
-    return Container(
+    return SizedBox(
       height: height ?? 54.h,
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: theme.dividerColor),
-        ),
-      ),
       child: content,
     );
   }
@@ -62,11 +56,15 @@ class CommunityFilterChips extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         GestureDetector(
-          onTap: () => onSelected(index),
+          onTap: () {
+            if (!isSelected) {
+              onSelected(index);
+            }
+          },
           child: Container(
+            height: 32.h,
             padding: EdgeInsets.symmetric(
-              horizontal: AppConstants.gap16Px.w,
-              vertical: AppConstants.gap6Px.h,
+              horizontal: AppConstants.gap8Px.w,
             ),
             decoration: BoxDecoration(
               color: isSelected ? theme.primary : theme.surface,
@@ -85,7 +83,7 @@ class CommunityFilterChips extends StatelessWidget {
                   : null,
             ),
             child: Center(
-              child: TranslatedText(
+              child: Text(
                 label,
                 style: theme.themeData.textTheme.bodySmall?.copyWith(
                   color: isSelected ? Colors.white : theme.subText,

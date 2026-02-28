@@ -1,12 +1,17 @@
 import 'package:flutter/foundation.dart';
+import 'package:provider/provider.dart';
 import '../../core/resources/data_state.dart';
 import '../../data/repositories/remote/posts/post_repository.dart';
 import '../../models/post_models.dart';
+import '../core/utils/enums.dart';
+import '../data/repositories/local/location/location_repo_local.dart';
+import '../main.dart';
+import '../models/auth_models.dart';
 import 'auth_view_model.dart';
 
 class CommunityFeedViewModel extends ChangeNotifier {
   final PostRepository _postRepository;
-  final AuthViewModel _authViewModel;
+  final LocationRepoLocal _locationRepoLocal;
 
   List<Post> _posts = [];
   final Set<int> _likedPosts = {};
@@ -16,7 +21,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
   String? _errorMessage;
   PostTopic? _selectedTopic;
 
-  CommunityFeedViewModel(this._postRepository, this._authViewModel);
+  CommunityFeedViewModel(this._postRepository, this._locationRepoLocal);
 
   List<Post> get posts => _posts;
   Set<int> get likedPosts => _likedPosts;
@@ -26,13 +31,48 @@ class CommunityFeedViewModel extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   PostTopic? get selectedTopic => _selectedTopic;
 
+  AppUser? get appUser =>
+      navigatorKey.currentContext?.read<AuthViewModel>().appUser;
+
+  LocationType? _locationType;
+  LocationType? get locationType =>
+      _locationType ?? _locationRepoLocal.getLocationType();
+  void setLocationType(LocationType locationType) {
+    _locationRepoLocal.saveLocationType(locationType);
+    _locationType = locationType;
+    notifyListeners();
+    loadPosts(refresh: true, topic: _selectedTopic);
+  }
+
   bool isPostLiked(int? postId) {
     return postId != null && _likedPosts.contains(postId);
   }
 
-  static const int _initialLimit = 50;
-  static const int _loadMoreLimit = 50;
-  static const int _loadMoreThreshold = 30;
+  Post? getPostById(int postId) {
+    final index = _posts.indexWhere((post) => post.id == postId);
+    if (index == -1) return null;
+    return _posts[index];
+  }
+
+  static const int _initialLimit = 20;
+  static const int _loadMoreLimit = 20;
+  static const int _loadMoreThreshold = 10;
+
+  Future<DataState<List<Post>>> _getPosts({
+    required int limit,
+    DateTime? lastCreatedAt,
+    PostTopic? topic,
+  }) async {
+    return await _postRepository.getPosts(
+        limit: limit,
+        lastCreatedAt: lastCreatedAt,
+        topic: topic,
+        cityId:
+            locationType == LocationType.city ? appUser?.location?.id : null,
+        countryId: locationType == LocationType.country
+            ? appUser?.location?.countryId
+            : null);
+  }
 
   Future<void> loadPosts({PostTopic? topic, bool refresh = false}) async {
     if (refresh) {
@@ -47,12 +87,16 @@ class CommunityFeedViewModel extends ChangeNotifier {
     _selectedTopic = topic;
     notifyListeners();
 
-    final offset = refresh ? 0 : _posts.length;
     final limit = refresh ? _initialLimit : _loadMoreLimit;
+    final lastCreatedAt = refresh
+        ? null
+        : _posts.isNotEmpty
+            ? _posts.last.createdAt
+            : null;
 
-    final result = await _postRepository.getPosts(
+    final result = await _getPosts(
       limit: limit,
-      offset: offset,
+      lastCreatedAt: lastCreatedAt,
       topic: topic,
     );
 
@@ -90,9 +134,9 @@ class CommunityFeedViewModel extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
 
-    final result = await _postRepository.getPosts(
+    final result = await _getPosts(
       limit: _initialLimit,
-      offset: 0,
+      lastCreatedAt: null,
       topic: topic,
     );
 
@@ -127,9 +171,11 @@ class CommunityFeedViewModel extends ChangeNotifier {
       _isLoadingMore = true;
       notifyListeners();
 
-      final result = await _postRepository.getPosts(
+      final lastCreatedAt = _posts.isNotEmpty ? _posts.last.createdAt : null;
+
+      final result = await _getPosts(
         limit: _loadMoreLimit,
-        offset: _posts.length,
+        lastCreatedAt: lastCreatedAt,
         topic: _selectedTopic,
       );
 
@@ -154,6 +200,24 @@ class CommunityFeedViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void upsertPost(Post post) {
+    final index = _posts.indexWhere((item) => item.id == post.id);
+    if (index == -1) {
+      _posts.insert(0, post);
+    } else {
+      _posts[index] = post;
+    }
+
+    if (post.id != null) {
+      if (post.isLikedByMe) {
+        _likedPosts.add(post.id!);
+      } else {
+        _likedPosts.remove(post.id!);
+      }
+    }
+    notifyListeners();
+  }
+
   Future<bool> deletePost(int postId) async {
     final result = await _postRepository.deletePost(postId);
 
@@ -167,7 +231,6 @@ class CommunityFeedViewModel extends ChangeNotifier {
   }
 
   Future<void> toggleLike(int postId) async {
-    final appUser = _authViewModel.appUser;
     if (appUser?.id == null) return;
 
     final postIndex = _posts.indexWhere((post) => post.id == postId);

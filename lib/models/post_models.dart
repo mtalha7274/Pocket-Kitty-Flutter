@@ -51,6 +51,7 @@ class Post {
   final int commentsCount;
   final bool isLikedByMe;
   final int? locationId;
+  final bool isUploading;
 
   Post({
     this.id,
@@ -58,7 +59,7 @@ class Post {
     required this.content,
     this.mediaUrls,
     required this.topic,
-    this.status = PostStatus.pendingAi,
+    this.status = PostStatus.approved,
     this.moderationNote,
     this.createdAt,
     required this.updatedAt,
@@ -68,6 +69,7 @@ class Post {
     this.authorPhotoUrl,
     this.isLikedByMe = false,
     this.locationId,
+    this.isUploading = false,
   });
 
   Map<String, dynamic> toJson() {
@@ -125,6 +127,7 @@ class Post {
     int? commentsCount,
     bool? isLikedByMe,
     int? locationId,
+    bool? isUploading,
   }) {
     return Post(
       id: id ?? this.id,
@@ -142,6 +145,7 @@ class Post {
       commentsCount: commentsCount ?? this.commentsCount,
       isLikedByMe: isLikedByMe ?? this.isLikedByMe,
       locationId: locationId ?? this.locationId,
+      isUploading: isUploading ?? this.isUploading,
     );
   }
 }

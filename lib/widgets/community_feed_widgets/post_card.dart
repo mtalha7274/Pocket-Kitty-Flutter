@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -91,115 +92,125 @@ class _PostCardState extends State<PostCard>
 
     final imageReferences = widget.post.mediaUrls ?? [];
 
-    final card = Container(
-      color: theme.surface,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: AppConstants.gap16Px.w,
-              vertical: AppConstants.gap16Px.h,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
+    final isUploading = widget.post.isUploading;
+
+    final card = IgnorePointer(
+      ignoring: isUploading,
+      child: Opacity(
+        opacity: isUploading ? 0.5 : 1.0,
+        child: Container(
+          color: theme.surface,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: AppConstants.gap16Px.w,
+                  vertical: AppConstants.gap16Px.h,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    if (authorPhotoUrl != null)
-                      ClipOval(
-                        child: CachedNetworkImage(
-                          imageUrl: authorPhotoUrl,
-                          width: 40.w,
-                          height: 40.h,
-                          fit: BoxFit.cover,
-                          filterQuality: FilterQuality.none,
-                          placeholder: (context, url) => Container(
-                            width: 40.w,
-                            height: 40.h,
-                            color: theme.dividerColor,
-                          ),
-                          errorWidget: (context, url, error) =>
-                              _noImagePlaceholder(theme, initials),
-                        ),
-                      )
-                    else
-                      _noImagePlaceholder(theme, initials),
-                    SizedBox(width: AppConstants.gap12Px.w),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    Row(
                       children: [
-                        Text(
-                          authorName,
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 1,
-                          style: theme.themeData.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: theme.primaryText,
-                          ),
-                        ),
-                        Row(
+                        if (authorPhotoUrl != null)
+                          ClipOval(
+                            child: CachedNetworkImage(
+                              imageUrl: authorPhotoUrl,
+                              width: 40.w,
+                              height: 40.h,
+                              fit: BoxFit.cover,
+                              filterQuality: FilterQuality.none,
+                              placeholder: (context, url) => Container(
+                                width: 40.w,
+                                height: 40.h,
+                                color: theme.dividerColor,
+                              ),
+                              errorWidget: (context, url, error) =>
+                                  _noImagePlaceholder(theme, initials),
+                            ),
+                          )
+                        else
+                          _noImagePlaceholder(theme, initials),
+                        SizedBox(width: AppConstants.gap12Px.w),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              "$timeAgo • ",
-                              style:
-                                  theme.themeData.textTheme.bodySmall?.copyWith(
-                                color: theme.subText,
-                                fontSize: AppConstants.font12Px.f,
+                              authorName,
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                              style: theme.themeData.textTheme.titleSmall
+                                  ?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: theme.primaryText,
                               ),
                             ),
-                            TranslatedText(
-                              widget.post.topic.localizedString,
-                              style:
-                                  theme.themeData.textTheme.bodySmall?.copyWith(
-                                color: widget.post.topic.color,
-                                fontWeight: FontWeight.bold,
-                                fontSize: AppConstants.font12Px.f,
-                              ),
+                            Row(
+                              children: [
+                                Text(
+                                  "$timeAgo • ",
+                                  style: theme.themeData.textTheme.bodySmall
+                                      ?.copyWith(
+                                    color: theme.subText,
+                                    fontSize: AppConstants.font12Px.f,
+                                  ),
+                                ),
+                                TranslatedText(
+                                  widget.post.topic.localizedString,
+                                  style: theme.themeData.textTheme.bodySmall
+                                      ?.copyWith(
+                                    color: widget.post.topic.color,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: AppConstants.font12Px.f,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
                       ],
                     ),
+                    if (_isOwnPost(context) && !isUploading)
+                      IconButton(
+                        icon: Icon(Icons.more_horiz, color: theme.subText),
+                        onPressed: () => _showDeleteSheet(context),
+                      ),
                   ],
                 ),
-                if (_isOwnPost(context))
-                  IconButton(
-                    icon: Icon(Icons.more_horiz, color: theme.subText),
-                    onPressed: () => _showDeleteSheet(context),
-                  ),
+              ),
+              if (widget.post.content.isNotEmpty)
+                Padding(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
+                  child: _buildExpandableText(context, theme),
+                ),
+              if (imageReferences.isNotEmpty) ...[
+                if (widget.post.content.isNotEmpty)
+                  SizedBox(height: AppConstants.gap12Px.h),
+                _buildImageGrid(context, theme, imageReferences),
               ],
-            ),
-          ),
-          if (widget.post.content.isNotEmpty)
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
-              child: _buildExpandableText(context, theme),
-            ),
-          if (imageReferences.isNotEmpty) ...[
-            if (widget.post.content.isNotEmpty)
-              SizedBox(height: AppConstants.gap12Px.h),
-            _buildImageGrid(context, theme, imageReferences),
-          ],
-          Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: AppConstants.gap16Px.w,
-              vertical: AppConstants.gap16Px.h,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: AppConstants.gap16Px.w,
+                  vertical: AppConstants.gap16Px.h,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _buildLikeButton(context, theme),
-                    _buildCommentButton(context, theme),
+                    Row(
+                      children: [
+                        _buildLikeButton(context, theme),
+                        _buildCommentButton(context, theme),
+                      ],
+                    ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
 
@@ -730,6 +741,20 @@ class _PostCardState extends State<PostCard>
   Widget _buildTappableImage(BuildContext context, BaseTheme theme,
       String imageReference, int index, double width, double? height,
       {double? placeholderHeight}) {
+    if (widget.post.isUploading) {
+      return Image.file(
+        File(imageReference),
+        fit: BoxFit.cover,
+        width: width,
+        height: height,
+        errorBuilder: (context, error, stackTrace) => Container(
+          width: width,
+          height: height ?? placeholderHeight,
+          color: theme.dividerColor,
+        ),
+      );
+    }
+
     final image = SupabaseImage(
       key: Key(imageReference),
       imageReference: imageReference,

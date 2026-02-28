@@ -46,7 +46,8 @@ class PostDetailViewModel extends ChangeNotifier {
       storageRepository,
       postId,
     );
-    feedViewModel = CommunityFeedViewModel(postRepository, locationRepoLocal);
+    feedViewModel = CommunityFeedViewModel(
+        postRepository, locationRepoLocal, storageRepository);
 
     if (initialPost != null) {
       feedViewModel.upsertPost(initialPost);

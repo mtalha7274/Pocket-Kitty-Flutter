@@ -18,7 +18,7 @@ import 'package:provider/provider.dart';
 import '../../config/router/app_router.dart';
 import '../../core/utils/enums.dart';
 import '../../config/theme/base.dart';
-import '../../core/resources/data_state.dart';
+import '../../models/post_models.dart';
 import '../../injection_container.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/create_post_view_model.dart';
@@ -74,19 +74,44 @@ class _CreatePostScreenState extends State<CreatePostScreen>
 
     if (content.isEmpty && !hasImages) return;
 
+    final authViewModel = context.read<AuthViewModel>();
+    final appUser = authViewModel.appUser;
+    if (appUser == null || appUser.id == null) return;
+
     final topic = _getTopicFromChipIndex(_selectedChipIndex);
     final originalImagePaths =
         _selectedImages.map((image) => image.path).toList();
-    final result = await _viewModel.createPost(
+
+    final compressedImagesMap =
+        Map<String, String>.from(_viewModel.compressedImages);
+    final localImagePaths = originalImagePaths
+        .map((path) => compressedImagesMap[path] ?? path)
+        .toList();
+
+    final optimisticPost = Post(
+      authorId: appUser.id!,
+      authorName: appUser.name,
+      authorPhotoUrl: appUser.photoUrl,
       content: content,
       topic: topic,
-      originalImagePaths: originalImagePaths,
+      mediaUrls: localImagePaths.isNotEmpty ? localImagePaths : null,
+      updatedAt: DateTime.now(),
+      createdAt: DateTime.now(),
+      isUploading: true,
+      locationId: appUser.location?.id,
     );
 
-    if (result is DataSuccess && mounted) {
-      _viewModel.reset();
-      AppRouter.pop(context, result.data);
-    }
+    final uploadData = {
+      'optimisticPost': optimisticPost,
+      'content': content,
+      'topic': topic,
+      'originalImagePaths': originalImagePaths,
+      'compressedImages': Map<String, String>.from(_viewModel.compressedImages),
+      'locationId': appUser.location?.id,
+    };
+
+    _viewModel.reset();
+    AppRouter.pop(context, uploadData);
   }
 
   @override

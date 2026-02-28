@@ -193,6 +193,7 @@ class ViewConstants {
   static const String recommendations = "recommendations";
   static const String otherTopics = "otherTopics";
   static const String random = "random";
+  static const String postIsLive = "postIsLive";
 
   // Time Utils
   static const String justNow = "justNow";

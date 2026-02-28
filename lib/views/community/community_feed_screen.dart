@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import '../../config/theme/fonts.dart';
 import '../../core/utils/enums.dart';
+import '../../models/post_models.dart';
 import '../../widgets/custom_refresh_indicator.dart';
 import '../notifications_screen.dart';
 import '../settings_screen.dart';
@@ -277,8 +278,29 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          AppRouter.push(context, const CreatePostScreen());
+        onPressed: () async {
+          final viewModel = context.read<CommunityFeedViewModel>();
+          final result =
+              await AppRouter.push(context, const CreatePostScreen());
+          if (result is Map<String, dynamic>) {
+            final optimisticPost = result['optimisticPost'] as Post;
+            final content = result['content'] as String;
+            final topic = result['topic'] as PostTopic;
+            final originalImagePaths =
+                result['originalImagePaths'] as List<String>;
+            final compressedImages =
+                result['compressedImages'] as Map<String, String>;
+            final locationId = result['locationId'] as int?;
+
+            viewModel.uploadPostInBackground(
+              optimisticPost: optimisticPost,
+              content: content,
+              topic: topic,
+              originalImagePaths: originalImagePaths,
+              compressedImages: compressedImages,
+              locationId: locationId,
+            );
+          }
         },
         shape: CircleBorder(),
         backgroundColor: theme.primary,

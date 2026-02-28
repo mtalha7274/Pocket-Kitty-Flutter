@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -84,9 +85,25 @@ class _CreatePostScreenState extends State<CreatePostScreen>
 
     final compressedImagesMap =
         Map<String, String>.from(_viewModel.compressedImages);
-    final localImagePaths = originalImagePaths
-        .map((path) => compressedImagesMap[path] ?? path)
-        .toList();
+
+    final localMediaItems = <PostMedia>[];
+    for (final originalPath in originalImagePaths) {
+      final displayPath = compressedImagesMap[originalPath] ?? originalPath;
+      final file = File(displayPath);
+      if (await file.exists()) {
+        final bytes = await file.readAsBytes();
+        final codec = await ui.instantiateImageCodec(bytes);
+        final frame = await codec.getNextFrame();
+        localMediaItems.add(PostMedia(
+          url: displayPath,
+          width: frame.image.width,
+          height: frame.image.height,
+        ));
+        frame.image.dispose();
+      } else {
+        localMediaItems.add(PostMedia(url: displayPath));
+      }
+    }
 
     final optimisticPost = Post(
       authorId: appUser.id!,
@@ -94,7 +111,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       authorPhotoUrl: appUser.photoUrl,
       content: content,
       topic: topic,
-      mediaUrls: localImagePaths.isNotEmpty ? localImagePaths : null,
+      mediaUrls: localMediaItems.isNotEmpty ? localMediaItems : null,
       updatedAt: DateTime.now(),
       createdAt: DateTime.now(),
       isUploading: true,

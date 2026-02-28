@@ -90,7 +90,7 @@ class _PostCardState extends State<PostCard>
         ? formatTimeAgo(widget.post.createdAt!)
         : ViewConstants.unknownTime.tr();
 
-    final imageReferences = widget.post.mediaUrls ?? [];
+    final mediaItems = widget.post.mediaUrls ?? [];
 
     final isUploading = widget.post.isUploading;
 
@@ -186,10 +186,10 @@ class _PostCardState extends State<PostCard>
                       EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
                   child: _buildExpandableText(context, theme),
                 ),
-              if (imageReferences.isNotEmpty) ...[
+              if (mediaItems.isNotEmpty) ...[
                 if (widget.post.content.isNotEmpty)
                   SizedBox(height: AppConstants.gap12Px.h),
-                _buildImageGrid(context, theme, imageReferences),
+                _buildImageGrid(context, theme, mediaItems),
               ],
               Padding(
                 padding: EdgeInsets.symmetric(
@@ -561,14 +561,23 @@ class _PostCardState extends State<PostCard>
   }
 
   Widget _buildImageGrid(
-      BuildContext context, BaseTheme theme, List<String> imageReferences) {
+      BuildContext context, BaseTheme theme, List<PostMedia> mediaItems) {
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
     final imageSize = screenWidth;
     final halfSize = (screenWidth - 1.d) / 2;
     final maxSingleImageHeight = screenHeight * 0.8;
 
-    if (imageReferences.length == 1) {
+    if (mediaItems.length == 1) {
+      final firstMedia = mediaItems[0];
+      double? singleImageHeight;
+      if (firstMedia.width != null &&
+          firstMedia.height != null &&
+          firstMedia.width! > 0) {
+        singleImageHeight =
+            (firstMedia.height! / firstMedia.width!) * screenWidth;
+      }
+
       return Container(
         width: imageSize,
         constraints: BoxConstraints(maxHeight: maxSingleImageHeight),
@@ -576,16 +585,16 @@ class _PostCardState extends State<PostCard>
         child: _buildTappableImage(
           context,
           theme,
-          imageReferences[0],
+          firstMedia.url,
           0,
           halfSize,
           null,
-          placeholderHeight: imageSize,
+          placeholderHeight: singleImageHeight ?? imageSize,
         ),
       );
     }
 
-    if (imageReferences.length == 2) {
+    if (mediaItems.length == 2) {
       return Container(
         width: imageSize,
         height: imageSize,
@@ -596,7 +605,7 @@ class _PostCardState extends State<PostCard>
               child: _buildTappableImage(
                 context,
                 theme,
-                imageReferences[0],
+                mediaItems[0].url,
                 0,
                 halfSize,
                 imageSize,
@@ -607,7 +616,7 @@ class _PostCardState extends State<PostCard>
               child: _buildTappableImage(
                 context,
                 theme,
-                imageReferences[1],
+                mediaItems[1].url,
                 1,
                 halfSize,
                 imageSize,
@@ -618,7 +627,7 @@ class _PostCardState extends State<PostCard>
       );
     }
 
-    if (imageReferences.length == 3) {
+    if (mediaItems.length == 3) {
       return Container(
         width: imageSize,
         height: imageSize,
@@ -632,7 +641,7 @@ class _PostCardState extends State<PostCard>
                     child: _buildTappableImage(
                       context,
                       theme,
-                      imageReferences[0],
+                      mediaItems[0].url,
                       0,
                       halfSize,
                       halfSize,
@@ -643,7 +652,7 @@ class _PostCardState extends State<PostCard>
                     child: _buildTappableImage(
                       context,
                       theme,
-                      imageReferences[1],
+                      mediaItems[1].url,
                       1,
                       halfSize,
                       halfSize,
@@ -657,7 +666,7 @@ class _PostCardState extends State<PostCard>
               child: _buildTappableImage(
                 context,
                 theme,
-                imageReferences[2],
+                mediaItems[2].url,
                 2,
                 halfSize,
                 imageSize,
@@ -668,7 +677,7 @@ class _PostCardState extends State<PostCard>
       );
     }
 
-    if (imageReferences.length == 4) {
+    if (mediaItems.length == 4) {
       return Container(
         width: imageSize,
         height: imageSize,
@@ -682,7 +691,7 @@ class _PostCardState extends State<PostCard>
                     child: _buildTappableImage(
                       context,
                       theme,
-                      imageReferences[0],
+                      mediaItems[0].url,
                       0,
                       halfSize,
                       halfSize,
@@ -693,7 +702,7 @@ class _PostCardState extends State<PostCard>
                     child: _buildTappableImage(
                       context,
                       theme,
-                      imageReferences[1],
+                      mediaItems[1].url,
                       1,
                       halfSize,
                       halfSize,
@@ -710,7 +719,7 @@ class _PostCardState extends State<PostCard>
                     child: _buildTappableImage(
                       context,
                       theme,
-                      imageReferences[2],
+                      mediaItems[2].url,
                       2,
                       halfSize,
                       halfSize,
@@ -721,7 +730,7 @@ class _PostCardState extends State<PostCard>
                     child: _buildTappableImage(
                       context,
                       theme,
-                      imageReferences[3],
+                      mediaItems[3].url,
                       3,
                       halfSize,
                       halfSize,
@@ -778,11 +787,13 @@ class _PostCardState extends State<PostCard>
 
     return GestureDetector(
       onTap: () {
-        final allImageReferences = widget.post.mediaUrls ?? [imageReference];
+        final allUrls =
+            (widget.post.mediaUrls ?? []).map((m) => m.url).toList();
+        if (allUrls.isEmpty) allUrls.add(imageReference);
         AppRouter.push(
           context,
           ImageViewerScreen(
-            imageReferences: allImageReferences,
+            imageReferences: allUrls,
             initialIndex: index,
           ),
           transition: RouteTransition.fade,

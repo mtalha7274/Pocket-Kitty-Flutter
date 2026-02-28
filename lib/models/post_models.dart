@@ -35,13 +35,57 @@ enum PostStatus {
   }
 }
 
+class PostMedia {
+  final String url;
+  final int? height;
+  final int? width;
+
+  PostMedia({
+    required this.url,
+    this.height,
+    this.width,
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'url': url,
+      if (height != null) 'height': height,
+      if (width != null) 'width': width,
+    };
+  }
+
+  factory PostMedia.fromJson(dynamic json) {
+    if (json is String) {
+      return PostMedia(url: json);
+    }
+    final map = json as Map<String, dynamic>;
+    return PostMedia(
+      url: map['url'] as String,
+      height: map['height'] as int?,
+      width: map['width'] as int?,
+    );
+  }
+
+  PostMedia copyWith({
+    String? url,
+    int? height,
+    int? width,
+  }) {
+    return PostMedia(
+      url: url ?? this.url,
+      height: height ?? this.height,
+      width: width ?? this.width,
+    );
+  }
+}
+
 class Post {
   final int? id;
   final int authorId;
   final String? authorName;
   final String? authorPhotoUrl;
   final String content;
-  final List<String>? mediaUrls;
+  final List<PostMedia>? mediaUrls;
   final PostTopic topic;
   final PostStatus? status;
   final String? moderationNote;
@@ -76,7 +120,8 @@ class Post {
     return {
       'author_id': authorId,
       'content': content,
-      if (mediaUrls != null) 'media_urls': mediaUrls,
+      if (mediaUrls != null)
+        'media_urls': mediaUrls!.map((m) => m.toJson()).toList(),
       'topic_id': topic.value,
       if (status != null) 'status': status!.value,
       if (moderationNote != null) 'moderation_note': moderationNote,
@@ -93,7 +138,9 @@ class Post {
       authorPhotoUrl: json['author_avatar'] as String?,
       content: json['content'] as String,
       mediaUrls: json['media_urls'] != null
-          ? List<String>.from(json['media_urls'] as List)
+          ? (json['media_urls'] as List)
+              .map((item) => PostMedia.fromJson(item))
+              .toList()
           : null,
       topic: PostTopic.fromValue(json['topic_id'] as int? ?? 1),
       status: json['status'] != null
@@ -117,7 +164,7 @@ class Post {
     String? authorName,
     String? authorPhotoUrl,
     String? content,
-    List<String>? mediaUrls,
+    List<PostMedia>? mediaUrls,
     PostTopic? topic,
     PostStatus? status,
     String? moderationNote,

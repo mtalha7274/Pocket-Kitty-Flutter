@@ -320,11 +320,12 @@ class CommunityFeedViewModel extends ChangeNotifier {
     }
 
     final postId = result.data!.id!;
-    List<String> mediaUrls = [];
+    List<PostMedia> uploadedMedia = [];
 
     if (originalImagePaths.isNotEmpty) {
       final compressedFiles = <File>[];
       final filePaths = <String>[];
+      final mediaIndexes = <int>[];
       final timestamp = DateTime.now().millisecondsSinceEpoch;
 
       for (int i = 0; i < originalImagePaths.length; i++) {
@@ -338,6 +339,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
             final filePath = 'posts/$postId/$fileName';
             compressedFiles.add(file);
             filePaths.add(filePath);
+            mediaIndexes.add(i);
           }
         }
       }
@@ -356,12 +358,27 @@ class CommunityFeedViewModel extends ChangeNotifier {
         }
 
         if (uploadResult is DataSuccess) {
-          mediaUrls = uploadResult.data!;
+          final uploadedPaths = uploadResult.data!;
+          final optimisticMedia = optimisticPost.mediaUrls ?? [];
+
+          for (int j = 0; j < uploadedPaths.length; j++) {
+            final origIndex = mediaIndexes[j];
+            final dims = origIndex < optimisticMedia.length
+                ? optimisticMedia[origIndex]
+                : null;
+            uploadedMedia.add(PostMedia(
+              url: uploadedPaths[j],
+              width: dims?.width,
+              height: dims?.height,
+            ));
+          }
         }
 
         final updateResult = await _postRepository.updatePost(
           postId,
-          {'media_urls': mediaUrls},
+          {
+            'media_urls': uploadedMedia.map((m) => m.toJson()).toList(),
+          },
         );
 
         if (updateResult is DataFailed) {

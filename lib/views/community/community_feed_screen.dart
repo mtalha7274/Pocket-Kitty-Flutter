@@ -5,6 +5,7 @@ import '../../config/theme/fonts.dart';
 import '../../core/utils/enums.dart';
 import '../../widgets/custom_refresh_indicator.dart';
 import '../notifications_screen.dart';
+import '../settings_screen.dart';
 import 'create_post_screen.dart';
 import 'package:provider/provider.dart';
 import '../../config/router/app_router.dart';
@@ -34,6 +35,7 @@ class CommunityFeedScreen extends StatefulWidget {
 class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   final ScrollController _scrollController = ScrollController();
   late final NotificationsViewModel _notificationBadgeViewModel;
+  late final AuthViewModel _authViewModel;
   int _selectedFilterIndex = 0;
   bool _hasLoadedInitialPosts = false;
   bool _isInitialLoad = true;
@@ -57,9 +59,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   void initState() {
     super.initState();
     _notificationBadgeViewModel = context.read<NotificationsViewModel>();
+    _authViewModel = context.read<AuthViewModel>();
     _scrollController.addListener(_onScroll);
-    final authViewModel = context.read<AuthViewModel>();
-    authViewModel.addListener(_onAuthStateChanged);
+    _authViewModel.addListener(_onAuthStateChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkAndLoadPosts();
     });
@@ -69,8 +71,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
-    final authViewModel = context.read<AuthViewModel>();
-    authViewModel.removeListener(_onAuthStateChanged);
+    _authViewModel.removeListener(_onAuthStateChanged);
     super.dispose();
   }
 
@@ -81,8 +82,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   }
 
   void _checkAndLoadPosts() {
-    final authViewModel = context.read<AuthViewModel>();
-    if (authViewModel.authLoadingState == LoadingState.fetched && mounted) {
+    if (_authViewModel.authLoadingState == LoadingState.fetched && mounted) {
       if (!_hasStartedNotificationBadgeWorker) {
         _hasStartedNotificationBadgeWorker = true;
         _notificationBadgeViewModel.startUnreadBadgeWorker();
@@ -200,7 +200,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                         },
                       ),
                       IconButton(
-                        onPressed: () {},
+                        onPressed: () {
+                          AppRouter.push(context, const SettingsScreen());
+                        },
                         icon: Icon(
                           Icons.person_outline,
                           color: theme.primaryText,

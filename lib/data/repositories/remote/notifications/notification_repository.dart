@@ -21,12 +21,17 @@ class NotificationRepository {
     required int limit,
     int? cursorId,
   }) async {
+    final userId = _userId;
+    if (userId == null) {
+      return DataSuccess<List<NotificationData>>([]);
+    }
+
     return await ErrorHandler.onNetworkRequest<List<NotificationData>>(
       fetch: () async {
         var query = _supabase
             .from(AppConstants.notificationsView)
             .select()
-            .eq('recipient_id', _userId!);
+            .eq('recipient_id', userId);
 
         if (cursorId != null) {
           query = query.lt('id', cursorId);
@@ -53,25 +58,31 @@ class NotificationRepository {
   }
 
   Future<DataState<void>> markAllAsRead() async {
+    final userId = _userId;
+    if (userId == null) return const DataSuccess(null);
+
     return await ErrorHandler.onNetworkRequest<void>(
       fetch: () async {
         await _supabase
             .from(AppConstants.notificationsTable)
             .update({'is_read': true})
-            .eq('recipient_id', _userId!)
+            .eq('recipient_id', userId)
             .eq('is_read', false);
       },
     );
   }
 
   Future<DataState<void>> deleteNotification(int notificationId) async {
+    final userId = _userId;
+    if (userId == null) return const DataSuccess(null);
+
     return await ErrorHandler.onNetworkRequest<void>(
       fetch: () async {
         await _supabase
             .from(AppConstants.notificationsTable)
             .delete()
             .eq('id', notificationId)
-            .eq('recipient_id', _userId!);
+            .eq('recipient_id', userId);
       },
     );
   }

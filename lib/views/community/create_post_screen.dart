@@ -18,6 +18,8 @@ import 'package:provider/provider.dart';
 
 import '../../config/router/app_router.dart';
 import '../../core/utils/enums.dart';
+import '../../models/auth_models.dart';
+import '../../viewmodels/community_feed_view_model.dart';
 import '../../config/theme/base.dart';
 import '../../models/post_models.dart';
 import '../../injection_container.dart';
@@ -26,6 +28,7 @@ import '../../viewmodels/create_post_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../mixins/image_editor.dart';
 import '../mixins/image_picker.dart';
+import 'location_search_screen.dart';
 
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
@@ -76,8 +79,27 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     if (content.isEmpty && !hasImages) return;
 
     final authViewModel = context.read<AuthViewModel>();
-    final appUser = authViewModel.appUser;
+    var appUser = authViewModel.appUser;
     if (appUser == null || appUser.id == null) return;
+
+    if (appUser.location == null) {
+      final communityFeedViewModel = context.read<CommunityFeedViewModel>();
+      final location = await AppRouter.push<AppUserLocation>(
+        context,
+        LocationSearchScreen(
+          communityFeedViewModel: communityFeedViewModel,
+        ),
+        transition: RouteTransition.bottomUp,
+      );
+      if (location == null || !context.mounted) return;
+      final updatedUser = authViewModel.appUser;
+      if (updatedUser == null ||
+          updatedUser.id == null ||
+          updatedUser.location == null) {
+        return;
+      }
+      appUser = updatedUser;
+    }
 
     final topic = _getTopicFromChipIndex(_selectedChipIndex);
     final originalImagePaths =

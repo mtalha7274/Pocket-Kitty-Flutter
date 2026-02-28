@@ -141,22 +141,22 @@ class CommunityFeedViewModel extends ChangeNotifier {
     );
 
     if (result is DataSuccess) {
-      final newPosts = result.data ?? [];
-      final existingPostIds = _posts.map((post) => post.id).toSet();
+      final freshPosts = result.data ?? [];
+      final freshIds =
+          freshPosts.where((p) => p.id != null).map((p) => p.id!).toSet();
 
-      final postsToAdd = newPosts
-          .where(
-              (post) => post.id != null && !existingPostIds.contains(post.id))
-          .toList();
+      final merged = <Post>[
+        ...freshPosts,
+        ..._posts.where((p) => p.id != null && !freshIds.contains(p.id)),
+      ];
 
-      if (postsToAdd.isNotEmpty) {
-        _posts.insertAll(0, postsToAdd);
-        _likedPosts.addAll(
-          postsToAdd
-              .where((post) => post.isLikedByMe && post.id != null)
-              .map((post) => post.id!),
-        );
-      }
+      _posts = merged;
+      _likedPosts.clear();
+      _likedPosts.addAll(
+        _posts
+            .where((post) => post.isLikedByMe && post.id != null)
+            .map((post) => post.id!),
+      );
     } else if (result is DataFailed) {
       _errorMessage = result.error;
     }

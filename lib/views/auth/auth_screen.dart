@@ -9,7 +9,6 @@ import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/config.dart';
 import '../../config/router/app_router.dart';
@@ -286,7 +285,7 @@ class _AuthScreenState extends State<AuthScreen> {
               recognizer: TapGestureRecognizer()
                 ..onTap = () {
                   if (Config.termsOfUseUrl.isNotEmpty) {
-                    launchUrl(Uri.parse(Config.termsOfUseUrl));
+                    openUrl(Config.termsOfUseUrl);
                   }
                 },
             ),
@@ -309,7 +308,7 @@ class _AuthScreenState extends State<AuthScreen> {
               recognizer: TapGestureRecognizer()
                 ..onTap = () {
                   if (Config.privacyPolicyUrl.isNotEmpty) {
-                    launchUrl(Uri.parse(Config.privacyPolicyUrl));
+                    openUrl(Config.privacyPolicyUrl);
                   }
                 },
             ),

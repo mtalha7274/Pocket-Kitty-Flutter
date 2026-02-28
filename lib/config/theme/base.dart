@@ -18,6 +18,7 @@ abstract class BaseTheme {
   Color get dividerColor;
   Color get buttonShadow;
   Color get critical;
+  Color get link;
 
   // Dashboard
   Color get purpleLight;

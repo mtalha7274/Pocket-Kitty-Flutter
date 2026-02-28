@@ -21,6 +21,7 @@ import '../../viewmodels/providers/theme_provider.dart';
 import '../../views/community/image_viewer_screen.dart';
 import '../../views/community/post_detail_screen.dart';
 import '../../views/sheets/post_options_sheet.dart';
+import '../../widgets/link_rich_text.dart';
 import '../../widgets/supabase_image.dart';
 import '../../widgets/translated_text.dart';
 
@@ -314,9 +315,10 @@ class _PostCardState extends State<PostCard>
     if (!shouldShowSeeMore) {
       return SizedBox(
         width: contentWidth,
-        child: Text(
-          widget.post.content,
+        child: LinkRichText(
+          text: widget.post.content,
           style: AppFonts.text,
+          theme: theme,
         ),
       );
     }
@@ -357,8 +359,8 @@ class _PostCardState extends State<PostCard>
       bestFit = widget.post.content.length;
     }
 
-    final visibleText = widget.post.content.substring(0, bestFit).trim();
-    final hiddenText = widget.post.content.substring(bestFit).trim();
+    final visibleText = widget.post.content.substring(0, bestFit);
+    final hiddenText = widget.post.content.substring(bestFit);
 
     return SizedBox(
       width: contentWidth,
@@ -368,9 +370,10 @@ class _PostCardState extends State<PostCard>
           GestureDetector(
             onTap: _toggleExpansion,
             behavior: HitTestBehavior.opaque,
-            child: Text(
-              visibleText,
+            child: LinkRichText(
+              text: visibleText,
               style: AppFonts.text,
+              theme: theme,
               maxLines: 3,
             ),
           ),
@@ -387,9 +390,10 @@ class _PostCardState extends State<PostCard>
                     behavior: HitTestBehavior.opaque,
                     child: SizedBox(
                       width: contentWidth,
-                      child: Text(
-                        hiddenText.trim(),
+                      child: LinkRichText(
+                        text: hiddenText,
                         style: AppFonts.text,
+                        theme: theme,
                       ),
                     ),
                   ),

@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:in_app_review/in_app_review.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'package:pet_assistant/config/config.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
@@ -199,14 +198,14 @@ class SettingsScreen extends StatelessWidget {
             icon: Icons.policy_outlined,
             titleKey: ViewConstants.privacyPolicy,
             showBorder: true,
-            onTap: () => _launchUrl(Config.privacyPolicyUrl),
+            onTap: () => openUrl(Config.privacyPolicyUrl),
           ),
           _buildSettingsItem(
             theme,
             icon: Icons.gavel_outlined,
             titleKey: ViewConstants.termsAndConditions,
             showBorder: true,
-            onTap: () => _launchUrl(Config.termsOfUseUrl),
+            onTap: () => openUrl(Config.termsOfUseUrl),
           ),
           _buildSettingsItem(
             theme,
@@ -232,15 +231,6 @@ class SettingsScreen extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  void _launchUrl(String url,
-      {LaunchMode mode = LaunchMode.externalApplication}) async {
-    try {
-      await launchUrl(Uri.parse(url), mode: mode);
-    } catch (e) {
-      printLog(e.toString());
-    }
   }
 
   void _shareApp(BuildContext context) async {

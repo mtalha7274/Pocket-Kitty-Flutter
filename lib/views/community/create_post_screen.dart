@@ -315,6 +315,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     return TextField(
       controller: _controller,
       autofocus: true,
+      autocorrect: false,
       maxLines: null,
       minLines: 1,
       style: TextStyle(

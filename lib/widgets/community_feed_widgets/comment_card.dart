@@ -14,6 +14,7 @@ import '../../config/theme/base.dart';
 import '../../core/utils/time_utils.dart';
 import '../../models/post_models.dart';
 import '../../viewmodels/providers/theme_provider.dart';
+import '../../widgets/link_rich_text.dart';
 import '../../widgets/supabase_image.dart';
 import '../../widgets/translated_text.dart';
 import '../../../views/community/image_viewer_screen.dart';
@@ -170,9 +171,10 @@ class CommentCard extends StatelessWidget {
                     ),
                     SizedBox(height: AppConstants.gap4Px.h),
                     if (comment.content.isNotEmpty)
-                      Text(
-                        comment.content,
+                      LinkRichText(
+                        text: comment.content,
                         style: AppFonts.text,
+                        theme: theme,
                       ),
                     if (comment.content.isNotEmpty &&
                         imageMediaItems.isNotEmpty)

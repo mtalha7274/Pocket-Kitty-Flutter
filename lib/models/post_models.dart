@@ -1,5 +1,10 @@
 import '../core/utils/enums.dart';
 
+PostTopic _parseTopic(dynamic value) {
+  if (value == null) return PostTopic.funnyAndCute;
+  return PostTopic.fromString(value.toString());
+}
+
 enum PostStatus {
   pendingAi,
   approved,
@@ -122,7 +127,7 @@ class Post {
       'content': content,
       if (mediaUrls != null)
         'media_urls': mediaUrls!.map((m) => m.toJson()).toList(),
-      'topic_id': topic.value,
+      'topic': topic.value,
       if (status != null) 'status': status!.value,
       if (moderationNote != null) 'moderation_note': moderationNote,
       'updated_at': updatedAt.toUtc().toIso8601String(),
@@ -142,7 +147,7 @@ class Post {
               .map((item) => PostMedia.fromJson(item))
               .toList()
           : null,
-      topic: PostTopic.fromValue(json['topic_id'] as int? ?? 1),
+      topic: _parseTopic(json['topic']),
       status: json['status'] != null
           ? PostStatus.fromString(json['status'] as String)
           : null,

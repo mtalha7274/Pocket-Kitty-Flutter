@@ -18,6 +18,7 @@ enum LocationType {
 
 enum PostTopic {
   funnyAndCute,
+  story,
   healthUpdate,
   diet,
   helpAndSupport,
@@ -29,56 +30,60 @@ enum PostTopic {
   recommendations,
   others;
 
-  int get value {
+  String get value {
     switch (this) {
       case PostTopic.funnyAndCute:
-        return 1;
+        return 'FUNNY_AND_CUTE';
+      case PostTopic.story:
+        return 'STORY';
       case PostTopic.healthUpdate:
-        return 2;
+        return 'HEALTH_UPDATE';
       case PostTopic.diet:
-        return 3;
+        return 'DIET';
       case PostTopic.helpAndSupport:
-        return 4;
+        return 'HELP_AND_SUPPORT';
       case PostTopic.training:
-        return 5;
+        return 'TRAINING';
       case PostTopic.lostAndFound:
-        return 6;
+        return 'LOST_AND_FOUND';
       case PostTopic.adoptionAndRescue:
-        return 7;
+        return 'ADOPTION_AND_RESCUE';
       case PostTopic.memorial:
-        return 8;
+        return 'MEMORIAL';
       case PostTopic.random:
-        return 9;
+        return 'RANDOM';
       case PostTopic.recommendations:
-        return 10;
+        return 'RECOMMENDATIONS';
       case PostTopic.others:
-        return 11;
+        return 'OTHERS';
     }
   }
 
-  static PostTopic fromValue(int value) {
-    switch (value) {
-      case 1:
+  static PostTopic fromString(String value) {
+    switch (value.toUpperCase()) {
+      case 'FUNNY_AND_CUTE':
         return PostTopic.funnyAndCute;
-      case 2:
+      case 'STORY':
+        return PostTopic.story;
+      case 'HEALTH_UPDATE':
         return PostTopic.healthUpdate;
-      case 3:
+      case 'DIET':
         return PostTopic.diet;
-      case 4:
+      case 'HELP_AND_SUPPORT':
         return PostTopic.helpAndSupport;
-      case 5:
+      case 'TRAINING':
         return PostTopic.training;
-      case 6:
+      case 'LOST_AND_FOUND':
         return PostTopic.lostAndFound;
-      case 7:
+      case 'ADOPTION_AND_RESCUE':
         return PostTopic.adoptionAndRescue;
-      case 8:
+      case 'MEMORIAL':
         return PostTopic.memorial;
-      case 9:
+      case 'RANDOM':
         return PostTopic.random;
-      case 10:
+      case 'RECOMMENDATIONS':
         return PostTopic.recommendations;
-      case 11:
+      case 'OTHERS':
         return PostTopic.others;
       default:
         return PostTopic.funnyAndCute;
@@ -89,6 +94,8 @@ enum PostTopic {
     switch (this) {
       case PostTopic.funnyAndCute:
         return ViewConstants.funnyAndCute;
+      case PostTopic.story:
+        return ViewConstants.story;
       case PostTopic.healthUpdate:
         return ViewConstants.healthUpdate;
       case PostTopic.diet:
@@ -120,6 +127,8 @@ enum PostTopic {
     switch (this) {
       case PostTopic.funnyAndCute:
         return Colors.teal;
+      case PostTopic.story:
+        return Colors.brown;
       case PostTopic.healthUpdate:
         return Colors.blue;
       case PostTopic.diet:

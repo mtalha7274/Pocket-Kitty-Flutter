@@ -27,7 +27,7 @@ class LocationTypeSelectionSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.read<ThemeProvider>().baseTheme;
-    final authViewModel = context.read<AuthViewModel>();
+    final authViewModel = context.watch<AuthViewModel>();
     final location = authViewModel.appUser?.location;
     final viewModel = communityFeedViewModel ??
         Provider.of<CommunityFeedViewModel>(context, listen: false);
@@ -145,7 +145,6 @@ class LocationTypeSelectionSheet extends StatelessWidget {
                     isSelected: false,
                     showChevron: true,
                     onTap: () async {
-                      AppRouter.pop(context);
                       await AppRouter.push<AppUserLocation>(
                         context,
                         LocationSearchScreen(

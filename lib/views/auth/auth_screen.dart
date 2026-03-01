@@ -9,13 +9,14 @@ import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/config.dart';
 import '../../config/router/app_router.dart';
+import '../../core/utils/helpers.dart';
 import '../../core/utils/ui_utils.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
+import '../../widgets/popups/native_popup.dart';
 import '../home.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -43,6 +44,19 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   void _onAuthStateChanged() {
+    if (_authViewModel.deletedAccountPopupPending && mounted) {
+      _authViewModel.clearDeletedAccountPopupPending();
+      showNativePopup(
+        context,
+        title: ViewConstants.accountDeletedTitle,
+        description: ViewConstants.accountDeletedDescription,
+        secondaryActionTitle: ViewConstants.cancel,
+        primaryActionTitle: ViewConstants.contactUs,
+        secondaryAction: () {},
+        primaryAction: contactUs,
+      );
+      return;
+    }
     if (_authViewModel.appUser != null && mounted) {
       AppRouter.pushAndRemoveUntil(context, const Home(),
           predicate: (route) => false);
@@ -271,7 +285,7 @@ class _AuthScreenState extends State<AuthScreen> {
               recognizer: TapGestureRecognizer()
                 ..onTap = () {
                   if (Config.termsOfUseUrl.isNotEmpty) {
-                    launchUrl(Uri.parse(Config.termsOfUseUrl));
+                    openUrl(Config.termsOfUseUrl);
                   }
                 },
             ),
@@ -294,7 +308,7 @@ class _AuthScreenState extends State<AuthScreen> {
               recognizer: TapGestureRecognizer()
                 ..onTap = () {
                   if (Config.privacyPolicyUrl.isNotEmpty) {
-                    launchUrl(Uri.parse(Config.privacyPolicyUrl));
+                    openUrl(Config.privacyPolicyUrl);
                   }
                 },
             ),

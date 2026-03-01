@@ -110,8 +110,16 @@ class AuthViewModel extends ChangeNotifier {
 
       final result = await fetchUser();
       if (result is DataSuccess) {
-        _appUser = result.data;
-        _authLoadingState = LoadingState.fetched;
+        final user = result.data;
+        if (user?.accountStatus == AccountStatus.deleted) {
+          _appUser = null;
+          _deletedAccountPopupPending = true;
+          _authLoadingState = LoadingState.fetched;
+          await signOut();
+        } else {
+          _appUser = user;
+          _authLoadingState = LoadingState.fetched;
+        }
         notifyListeners();
       } else if (result is DataFailed) {
         _appUser = null;
@@ -143,6 +151,22 @@ class AuthViewModel extends ChangeNotifier {
 
   Future<void> signOut() async {
     await _authRepository.signOut();
+  }
+
+  bool _deletedAccountPopupPending = false;
+  bool get deletedAccountPopupPending => _deletedAccountPopupPending;
+
+  void clearDeletedAccountPopupPending() {
+    _deletedAccountPopupPending = false;
+    notifyListeners();
+  }
+
+  Future<void> deleteAccount() async {
+    final user = _appUser;
+    if (user == null) return;
+    _authRepository.updateUser(
+        user.copyWith(accountStatus: AccountStatus.deleted));
+    await signOut();
   }
 
   Future<void> updateAppUser(AppUser appUser) async {

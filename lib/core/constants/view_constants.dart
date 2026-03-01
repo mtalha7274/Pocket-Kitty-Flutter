@@ -100,6 +100,10 @@ class ViewConstants {
   static const String logout = "logout";
   static const String logoutConfirmDescription = "logoutConfirmDescription";
   static const String deleteAccount = "deleteAccount";
+  static const String deleteAccountConfirmDescription =
+      "deleteAccountConfirmDescription";
+  static const String accountDeletedTitle = "accountDeletedTitle";
+  static const String accountDeletedDescription = "accountDeletedDescription";
 
   // Health Dashboard
   static const String healthDashboard = "healthDashboard";
@@ -138,6 +142,7 @@ class ViewConstants {
   static const String cuteMoment = "cuteMoment";
   static const String question = "question";
   static const String funny = "funny";
+  static const String commentAction = "commentAction";
 
   // Comments
   static const String comments = "comments";
@@ -193,6 +198,8 @@ class ViewConstants {
   static const String recommendations = "recommendations";
   static const String otherTopics = "otherTopics";
   static const String random = "random";
+  static const String story = "story";
+  static const String postIsLive = "postIsLive";
 
   // Time Utils
   static const String justNow = "justNow";

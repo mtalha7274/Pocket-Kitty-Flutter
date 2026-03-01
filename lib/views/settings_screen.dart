@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:in_app_review/in_app_review.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'package:pet_assistant/config/config.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
@@ -199,14 +198,14 @@ class SettingsScreen extends StatelessWidget {
             icon: Icons.policy_outlined,
             titleKey: ViewConstants.privacyPolicy,
             showBorder: true,
-            onTap: () => _launchUrl(Config.privacyPolicyUrl),
+            onTap: () => openUrl(Config.privacyPolicyUrl),
           ),
           _buildSettingsItem(
             theme,
             icon: Icons.gavel_outlined,
             titleKey: ViewConstants.termsAndConditions,
             showBorder: true,
-            onTap: () => _launchUrl(Config.termsOfUseUrl),
+            onTap: () => openUrl(Config.termsOfUseUrl),
           ),
           _buildSettingsItem(
             theme,
@@ -232,15 +231,6 @@ class SettingsScreen extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  void _launchUrl(String url,
-      {LaunchMode mode = LaunchMode.externalApplication}) async {
-    try {
-      await launchUrl(Uri.parse(url), mode: mode);
-    } catch (e) {
-      printLog(e.toString());
-    }
   }
 
   void _shareApp(BuildContext context) async {
@@ -278,15 +268,54 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
-          child: _buildActionItem(
-            theme,
-            icon: Icons.logout_outlined,
-            titleKey: ViewConstants.logout,
-            color: theme.primary,
-            onTap: () => _showLogoutConfirmation(context, authViewModel),
+          child: Column(
+            children: [
+              _buildActionItem(
+                theme,
+                icon: Icons.logout_outlined,
+                titleKey: ViewConstants.logout,
+                color: theme.primary,
+                onTap: () => _showLogoutConfirmation(context, authViewModel),
+              ),
+              Container(
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: theme.dividerColor, width: 1.0),
+                  ),
+                ),
+                child: _buildActionItem(
+                  theme,
+                  icon: Icons.delete_outline,
+                  titleKey: ViewConstants.deleteAccount,
+                  color: theme.critical,
+                  onTap: () =>
+                      _showDeleteAccountConfirmation(context, authViewModel),
+                ),
+              ),
+            ],
           ),
         ),
       ],
+    );
+  }
+
+  void _showDeleteAccountConfirmation(
+      BuildContext context, AuthViewModel authViewModel) {
+    showNativePopup(
+      context,
+      title: ViewConstants.deleteAccount,
+      description: ViewConstants.deleteAccountConfirmDescription,
+      secondaryActionTitle: ViewConstants.cancel,
+      primaryActionTitle: ViewConstants.deleteAccount,
+      secondaryAction: () {},
+      primaryAction: () {
+        if (context.mounted) {
+          context.read<NotificationsViewModel>().stopUnreadBadgeWorker();
+          AppRouter.pushAndRemoveUntil(context, const AuthScreen(),
+              predicate: (route) => false);
+        }
+        authViewModel.deleteAccount();
+      },
     );
   }
 

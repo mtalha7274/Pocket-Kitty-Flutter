@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -13,13 +14,13 @@ import '../../core/constants/app_constants.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
-import '../../core/resources/data_state.dart';
 import '../../core/utils/enums.dart';
 import '../../data/repositories/remote/posts/post_repository.dart';
 import '../../data/repositories/remote/storage/storage_repository.dart';
 import '../../injection_container.dart';
 import '../../models/post_models.dart';
 import '../../viewmodels/auth_view_model.dart';
+import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/post_detail_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/community_feed_widgets/comment_card.dart';
@@ -39,7 +40,6 @@ class PostDetailScreen extends StatefulWidget {
   final int? targetCommentId;
   final int? parentCommentId;
   final Post? initialPost;
-  final String? postHeroTag;
   final VoidCallback? onOpened;
 
   const PostDetailScreen({
@@ -49,7 +49,6 @@ class PostDetailScreen extends StatefulWidget {
     this.targetCommentId,
     this.parentCommentId,
     this.initialPost,
-    this.postHeroTag,
     this.onOpened,
   });
 
@@ -76,6 +75,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
   void initState() {
     super.initState();
     final authViewModel = context.read<AuthViewModel>();
+    final feedViewModel = context.read<CommunityFeedViewModel>();
     _viewModel = PostDetailViewModel(
       postRepository: sl<PostRepository>(),
       authViewModel: authViewModel,
@@ -86,6 +86,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
       targetCommentId: widget.targetCommentId,
       parentCommentId: widget.parentCommentId,
       initialPost: widget.initialPost,
+      feedViewModel: feedViewModel,
     );
 
     _commentController.addListener(_onTextChanged);
@@ -241,7 +242,6 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     return PostCard(
       post: post,
       viewModel: _viewModel.feedViewModel,
-      heroTag: widget.postHeroTag,
       onCommentTap: () => _commentFocusNode.requestFocus(),
       onPostDeleted: () => AppRouter.pop(context),
     );
@@ -359,8 +359,11 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     bool isHighlighted = false,
   }) {
     final author = _viewModel.commentsViewModel.authors[comment.authorId];
-    final authorName = author?['name'] as String? ?? ViewConstants.unknown.tr();
-    final authorPhotoUrl = author?['photo_url'] as String?;
+    final authorName = author?['name'] as String? ??
+        comment.authorName ??
+        ViewConstants.unknown.tr();
+    final authorPhotoUrl =
+        author?['photo_url'] as String? ?? comment.authorPhotoUrl;
 
     final replies = comment.id != null
         ? _viewModel.filteredRepliesForComment(comment.id!)
@@ -399,9 +402,11 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
           ...replies.map((reply) {
             final replyAuthor =
                 _viewModel.commentsViewModel.authors[reply.authorId];
-            final replyAuthorName =
-                replyAuthor?['name'] as String? ?? ViewConstants.unknown.tr();
-            final replyAuthorPhotoUrl = replyAuthor?['photo_url'] as String?;
+            final replyAuthorName = replyAuthor?['name'] as String? ??
+                reply.authorName ??
+                ViewConstants.unknown.tr();
+            final replyAuthorPhotoUrl =
+                replyAuthor?['photo_url'] as String? ?? reply.authorPhotoUrl;
             return Padding(
               padding: EdgeInsets.only(left: 40.w),
               child: CommentCard(
@@ -552,10 +557,8 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
             animation: _viewModel.commentsViewModel,
             builder: (context, child) {
               return CustomButton(
-                text: ViewConstants.postAction,
-                onPressed: _viewModel.commentsViewModel.isCreating || !_canPost
-                    ? null
-                    : () => _handleComment(context),
+                text: ViewConstants.commentAction,
+                onPressed: !_canPost ? null : () => _handleComment(context),
                 width: null,
                 height: 32.h,
                 padding:
@@ -780,13 +783,56 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
 
     final imagePath = _compressedImagePath ?? _selectedImage?.path;
     final parentId = _replyingToCommentId;
-    final result = await _viewModel.commentsViewModel.createComment(
+
+    // Read user data from AuthViewModel
+    final authViewModel = context.read<AuthViewModel>();
+    final appUser = authViewModel.appUser;
+
+    // Local list to hold image info (dimension reading)
+    List<PostMedia>? localMedia;
+
+    if (imagePath != null) {
+      final file = File(imagePath);
+      if (await file.exists()) {
+        final bytes = await file.readAsBytes();
+        final codec = await ui.instantiateImageCodec(bytes);
+        final frame = await codec.getNextFrame();
+        final width = frame.image.width.toDouble();
+        final height = frame.image.height.toDouble();
+
+        localMedia = [
+          PostMedia(
+              url: imagePath, height: height.toInt(), width: width.toInt())
+        ];
+      }
+    }
+
+    final optimisticComment = PostComment(
+      id: DateTime.now()
+          .millisecondsSinceEpoch, // fake ID for optimistic render
+      postId: widget.postId,
+      authorId: appUser?.id ?? 0,
+      authorName: appUser?.name,
+      authorPhotoUrl: appUser?.photoUrl,
+      parentId: parentId,
       content: content,
+      mediaUrls: localMedia,
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+      likesCount: 0,
+      isLikedByMe: false,
+      repliesCount: 0,
+      isUploading: true,
+    );
+
+    // Call background method (it now returns void)
+    _viewModel.commentsViewModel.createComment(
+      optimisticComment: optimisticComment,
       imagePath: imagePath,
       parentId: parentId,
     );
 
-    if (result is DataSuccess && mounted) {
+    if (mounted) {
       _commentController.clear();
       setState(() {
         _selectedImage = null;

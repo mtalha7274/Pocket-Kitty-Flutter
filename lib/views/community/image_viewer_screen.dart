@@ -347,7 +347,6 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
           key: Key(imageReference),
           imageReference: imageReference,
           bucket: AppConstants.communityStorageBucket,
-          fit: BoxFit.contain,
         ),
       ),
     );

@@ -1,7 +1,12 @@
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
+import '../../core/constants/app_constants.dart';
+import '../../core/constants/view_constants.dart';
 import '../../core/resources/data_state.dart';
+import '../../core/utils/ui_utils.dart';
 import '../../data/repositories/remote/posts/post_repository.dart';
+import '../../data/repositories/remote/storage/storage_repository.dart';
 import '../../models/post_models.dart';
 import '../core/utils/enums.dart';
 import '../data/repositories/local/location/location_repo_local.dart';
@@ -12,6 +17,7 @@ import 'auth_view_model.dart';
 class CommunityFeedViewModel extends ChangeNotifier {
   final PostRepository _postRepository;
   final LocationRepoLocal _locationRepoLocal;
+  final StorageRepository _storageRepository;
 
   List<Post> _posts = [];
   final Set<int> _likedPosts = {};
@@ -21,7 +27,8 @@ class CommunityFeedViewModel extends ChangeNotifier {
   String? _errorMessage;
   PostTopic? _selectedTopic;
 
-  CommunityFeedViewModel(this._postRepository, this._locationRepoLocal);
+  CommunityFeedViewModel(
+      this._postRepository, this._locationRepoLocal, this._storageRepository);
 
   List<Post> get posts => _posts;
   Set<int> get likedPosts => _likedPosts;
@@ -141,22 +148,22 @@ class CommunityFeedViewModel extends ChangeNotifier {
     );
 
     if (result is DataSuccess) {
-      final newPosts = result.data ?? [];
-      final existingPostIds = _posts.map((post) => post.id).toSet();
+      final freshPosts = result.data ?? [];
+      final freshIds =
+          freshPosts.where((p) => p.id != null).map((p) => p.id!).toSet();
 
-      final postsToAdd = newPosts
-          .where(
-              (post) => post.id != null && !existingPostIds.contains(post.id))
-          .toList();
+      final merged = <Post>[
+        ...freshPosts,
+        ..._posts.where((p) => p.id != null && !freshIds.contains(p.id)),
+      ];
 
-      if (postsToAdd.isNotEmpty) {
-        _posts.insertAll(0, postsToAdd);
-        _likedPosts.addAll(
-          postsToAdd
-              .where((post) => post.isLikedByMe && post.id != null)
-              .map((post) => post.id!),
-        );
-      }
+      _posts = merged;
+      _likedPosts.clear();
+      _likedPosts.addAll(
+        _posts
+            .where((post) => post.isLikedByMe && post.id != null)
+            .map((post) => post.id!),
+      );
     } else if (result is DataFailed) {
       _errorMessage = result.error;
     }
@@ -275,5 +282,129 @@ class CommunityFeedViewModel extends ChangeNotifier {
       }
       notifyListeners();
     }
+  }
+
+  Future<void> uploadPostInBackground({
+    required Post optimisticPost,
+    required String content,
+    required PostTopic topic,
+    required List<String> originalImagePaths,
+    required Map<String, String> compressedImages,
+    required int? locationId,
+  }) async {
+    addPostAtTop(optimisticPost);
+
+    final appUser = navigatorKey.currentContext?.read<AuthViewModel>().appUser;
+    if (appUser == null || appUser.id == null) {
+      _posts.remove(optimisticPost);
+      notifyListeners();
+      return;
+    }
+
+    final now = DateTime.now();
+    final postToInsert = Post(
+      authorId: appUser.id!,
+      content: content,
+      topic: topic,
+      mediaUrls: null,
+      updatedAt: now,
+      locationId: locationId,
+    );
+
+    final result = await _postRepository.createPost(postToInsert);
+
+    if (result is DataFailed || result.data?.id == null) {
+      _posts.remove(optimisticPost);
+      notifyListeners();
+      return;
+    }
+
+    final postId = result.data!.id!;
+    List<PostMedia> uploadedMedia = [];
+
+    if (originalImagePaths.isNotEmpty) {
+      final compressedFiles = <File>[];
+      final filePaths = <String>[];
+      final mediaIndexes = <int>[];
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+
+      for (int i = 0; i < originalImagePaths.length; i++) {
+        final originalPath = originalImagePaths[i];
+        final compressedPath = compressedImages[originalPath];
+
+        if (compressedPath != null) {
+          final file = File(compressedPath);
+          if (await file.exists()) {
+            final fileName = '${timestamp}_${i + 1}.webp';
+            final filePath = 'posts/$postId/$fileName';
+            compressedFiles.add(file);
+            filePaths.add(filePath);
+            mediaIndexes.add(i);
+          }
+        }
+      }
+
+      if (compressedFiles.isNotEmpty) {
+        final uploadResult = await _storageRepository.uploadImages(
+          bucket: AppConstants.communityStorageBucket,
+          filePaths: filePaths,
+          files: compressedFiles,
+        );
+
+        if (uploadResult is DataFailed) {
+          _posts.remove(optimisticPost);
+          notifyListeners();
+          return;
+        }
+
+        if (uploadResult is DataSuccess) {
+          final uploadedPaths = uploadResult.data!;
+          final optimisticMedia = optimisticPost.mediaUrls ?? [];
+
+          for (int j = 0; j < uploadedPaths.length; j++) {
+            final origIndex = mediaIndexes[j];
+            final dims = origIndex < optimisticMedia.length
+                ? optimisticMedia[origIndex]
+                : null;
+            uploadedMedia.add(PostMedia(
+              url: uploadedPaths[j],
+              width: dims?.width,
+              height: dims?.height,
+            ));
+          }
+        }
+
+        final updateResult = await _postRepository.updatePost(
+          postId,
+          {
+            'media_urls': uploadedMedia.map((m) => m.toJson()).toList(),
+          },
+        );
+
+        if (updateResult is DataFailed) {
+          _posts.remove(optimisticPost);
+          notifyListeners();
+          return;
+        }
+      }
+    }
+
+    final viewResult = await _postRepository.getPostById(postId);
+    if (viewResult is DataSuccess && viewResult.data != null) {
+      _replaceOptimisticPost(optimisticPost, viewResult.data!);
+    } else {
+      _replaceOptimisticPost(optimisticPost, result.data!);
+    }
+    showToast(ViewConstants.postIsLive);
+  }
+
+  void _replaceOptimisticPost(Post optimisticPost, Post serverPost) {
+    final index = _posts.indexOf(optimisticPost);
+    if (index != -1) {
+      _posts[index] = serverPost.copyWith(isUploading: false);
+    } else {
+      _posts.insert(0, serverPost.copyWith(isUploading: false));
+    }
+    notifyListeners();
   }
 }

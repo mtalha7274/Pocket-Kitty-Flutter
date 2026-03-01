@@ -1,5 +1,10 @@
 import '../core/utils/enums.dart';
 
+PostTopic _parseTopic(dynamic value) {
+  if (value == null) return PostTopic.funnyAndCute;
+  return PostTopic.fromString(value.toString());
+}
+
 enum PostStatus {
   pendingAi,
   approved,
@@ -35,13 +40,57 @@ enum PostStatus {
   }
 }
 
+class PostMedia {
+  final String url;
+  final int? height;
+  final int? width;
+
+  PostMedia({
+    required this.url,
+    this.height,
+    this.width,
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'url': url,
+      if (height != null) 'height': height,
+      if (width != null) 'width': width,
+    };
+  }
+
+  factory PostMedia.fromJson(dynamic json) {
+    if (json is String) {
+      return PostMedia(url: json);
+    }
+    final map = json as Map<String, dynamic>;
+    return PostMedia(
+      url: map['url'] as String,
+      height: map['height'] as int?,
+      width: map['width'] as int?,
+    );
+  }
+
+  PostMedia copyWith({
+    String? url,
+    int? height,
+    int? width,
+  }) {
+    return PostMedia(
+      url: url ?? this.url,
+      height: height ?? this.height,
+      width: width ?? this.width,
+    );
+  }
+}
+
 class Post {
   final int? id;
   final int authorId;
   final String? authorName;
   final String? authorPhotoUrl;
   final String content;
-  final List<String>? mediaUrls;
+  final List<PostMedia>? mediaUrls;
   final PostTopic topic;
   final PostStatus? status;
   final String? moderationNote;
@@ -51,6 +100,7 @@ class Post {
   final int commentsCount;
   final bool isLikedByMe;
   final int? locationId;
+  final bool isUploading;
 
   Post({
     this.id,
@@ -58,7 +108,7 @@ class Post {
     required this.content,
     this.mediaUrls,
     required this.topic,
-    this.status = PostStatus.pendingAi,
+    this.status = PostStatus.approved,
     this.moderationNote,
     this.createdAt,
     required this.updatedAt,
@@ -68,14 +118,16 @@ class Post {
     this.authorPhotoUrl,
     this.isLikedByMe = false,
     this.locationId,
+    this.isUploading = false,
   });
 
   Map<String, dynamic> toJson() {
     return {
       'author_id': authorId,
       'content': content,
-      if (mediaUrls != null) 'media_urls': mediaUrls,
-      'topic_id': topic.value,
+      if (mediaUrls != null)
+        'media_urls': mediaUrls!.map((m) => m.toJson()).toList(),
+      'topic': topic.value,
       if (status != null) 'status': status!.value,
       if (moderationNote != null) 'moderation_note': moderationNote,
       'updated_at': updatedAt.toUtc().toIso8601String(),
@@ -91,9 +143,11 @@ class Post {
       authorPhotoUrl: json['author_avatar'] as String?,
       content: json['content'] as String,
       mediaUrls: json['media_urls'] != null
-          ? List<String>.from(json['media_urls'] as List)
+          ? (json['media_urls'] as List)
+              .map((item) => PostMedia.fromJson(item))
+              .toList()
           : null,
-      topic: PostTopic.fromValue(json['topic_id'] as int? ?? 1),
+      topic: _parseTopic(json['topic']),
       status: json['status'] != null
           ? PostStatus.fromString(json['status'] as String)
           : null,
@@ -115,7 +169,7 @@ class Post {
     String? authorName,
     String? authorPhotoUrl,
     String? content,
-    List<String>? mediaUrls,
+    List<PostMedia>? mediaUrls,
     PostTopic? topic,
     PostStatus? status,
     String? moderationNote,
@@ -125,6 +179,7 @@ class Post {
     int? commentsCount,
     bool? isLikedByMe,
     int? locationId,
+    bool? isUploading,
   }) {
     return Post(
       id: id ?? this.id,
@@ -142,6 +197,7 @@ class Post {
       commentsCount: commentsCount ?? this.commentsCount,
       isLikedByMe: isLikedByMe ?? this.isLikedByMe,
       locationId: locationId ?? this.locationId,
+      isUploading: isUploading ?? this.isUploading,
     );
   }
 }
@@ -195,12 +251,13 @@ class PostComment {
   final String? authorPhotoUrl;
   final int? parentId;
   final String content;
-  final List<String>? mediaUrls;
+  final List<PostMedia>? mediaUrls;
   final DateTime? createdAt;
   final DateTime updatedAt;
   final int likesCount;
   final bool isLikedByMe;
   final int repliesCount;
+  final bool isUploading;
 
   PostComment({
     this.id,
@@ -216,6 +273,7 @@ class PostComment {
     this.likesCount = 0,
     this.isLikedByMe = false,
     this.repliesCount = 0,
+    this.isUploading = false,
   });
 
   Map<String, dynamic> toJson() {
@@ -224,7 +282,8 @@ class PostComment {
       'author_id': authorId,
       if (parentId != null) 'parent_id': parentId,
       'content': content,
-      if (mediaUrls != null) 'media_urls': mediaUrls,
+      if (mediaUrls != null)
+        'media_urls': mediaUrls!.map((media) => media.toJson()).toList(),
       'updated_at': updatedAt.toUtc().toIso8601String(),
     };
   }
@@ -239,7 +298,9 @@ class PostComment {
       parentId: json['parent_id'] as int?,
       content: json['content'] as String,
       mediaUrls: json['media_urls'] != null
-          ? List<String>.from(json['media_urls'] as List)
+          ? (json['media_urls'] as List)
+              .map((item) => PostMedia.fromJson(item))
+              .toList()
           : null,
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'] as String).toLocal()
@@ -259,12 +320,13 @@ class PostComment {
     String? authorPhotoUrl,
     int? parentId,
     String? content,
-    List<String>? mediaUrls,
+    List<PostMedia>? mediaUrls,
     DateTime? createdAt,
     DateTime? updatedAt,
     int? likesCount,
     bool? isLikedByMe,
     int? repliesCount,
+    bool? isUploading,
   }) {
     return PostComment(
       id: id ?? this.id,
@@ -280,6 +342,7 @@ class PostComment {
       likesCount: likesCount ?? this.likesCount,
       isLikedByMe: isLikedByMe ?? this.isLikedByMe,
       repliesCount: repliesCount ?? this.repliesCount,
+      isUploading: isUploading ?? this.isUploading,
     );
   }
 }

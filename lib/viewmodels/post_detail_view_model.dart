@@ -20,6 +20,7 @@ class PostDetailViewModel extends ChangeNotifier {
 
   late final CommentsViewModel commentsViewModel;
   late final CommunityFeedViewModel feedViewModel;
+  final bool _ownsFeedViewModel;
 
   bool _isLoadingPost = true;
   bool _isLoadingInitialData = false;
@@ -38,22 +39,26 @@ class PostDetailViewModel extends ChangeNotifier {
     this.targetCommentId,
     this.parentCommentId,
     Post? initialPost,
+    CommunityFeedViewModel? feedViewModel,
   })  : _postRepository = postRepository,
-        _authViewModel = authViewModel {
+        _authViewModel = authViewModel,
+        _ownsFeedViewModel = feedViewModel == null {
     commentsViewModel = CommentsViewModel(
       postRepository,
       authViewModel,
       storageRepository,
       postId,
     );
-    feedViewModel = CommunityFeedViewModel(postRepository, locationRepoLocal);
+    this.feedViewModel = feedViewModel ??
+        CommunityFeedViewModel(
+            postRepository, locationRepoLocal, storageRepository);
 
     if (initialPost != null) {
-      feedViewModel.upsertPost(initialPost);
+      this.feedViewModel.upsertPost(initialPost);
     }
 
     commentsViewModel.addListener(_onChildUpdated);
-    feedViewModel.addListener(_onChildUpdated);
+    this.feedViewModel.addListener(_onChildUpdated);
   }
 
   bool get isLoadingPost => _isLoadingPost;
@@ -223,7 +228,9 @@ class PostDetailViewModel extends ChangeNotifier {
     commentsViewModel.removeListener(_onChildUpdated);
     feedViewModel.removeListener(_onChildUpdated);
     commentsViewModel.dispose();
-    feedViewModel.dispose();
+    if (_ownsFeedViewModel) {
+      feedViewModel.dispose();
+    }
     super.dispose();
   }
 }

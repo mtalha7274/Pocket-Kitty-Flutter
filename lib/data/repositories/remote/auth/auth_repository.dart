@@ -46,7 +46,7 @@ class AuthRepository {
             .from(AppConstants.usersTable)
             .update(appUser.toJson())
             .eq('auth_id', appUser.authId)
-            .select()
+            .select('*, locations(*, countries(*))')
             .single();
         return AppUser.fromJson(response);
       },
@@ -95,7 +95,7 @@ class AuthRepository {
           final response = await _supabase
               .from(AppConstants.usersTable)
               .upsert(userData, onConflict: 'auth_id')
-              .select()
+              .select('*, locations(*, countries(*))')
               .single();
           return AppUser.fromJson(response);
         },

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -17,14 +18,17 @@ import 'package:provider/provider.dart';
 
 import '../../config/router/app_router.dart';
 import '../../core/utils/enums.dart';
+import '../../models/auth_models.dart';
+import '../../viewmodels/community_feed_view_model.dart';
 import '../../config/theme/base.dart';
-import '../../core/resources/data_state.dart';
+import '../../models/post_models.dart';
 import '../../injection_container.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/create_post_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../mixins/image_editor.dart';
 import '../mixins/image_picker.dart';
+import 'location_search_screen.dart';
 
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
@@ -74,19 +78,79 @@ class _CreatePostScreenState extends State<CreatePostScreen>
 
     if (content.isEmpty && !hasImages) return;
 
+    final authViewModel = context.read<AuthViewModel>();
+    var appUser = authViewModel.appUser;
+    if (appUser == null || appUser.id == null) return;
+
+    if (appUser.location == null) {
+      final communityFeedViewModel = context.read<CommunityFeedViewModel>();
+      final location = await AppRouter.push<AppUserLocation>(
+        context,
+        LocationSearchScreen(
+          communityFeedViewModel: communityFeedViewModel,
+        ),
+        transition: RouteTransition.bottomUp,
+      );
+      if (location == null || !context.mounted) return;
+      final updatedUser = authViewModel.appUser;
+      if (updatedUser == null ||
+          updatedUser.id == null ||
+          updatedUser.location == null) {
+        return;
+      }
+      appUser = updatedUser;
+    }
+
     final topic = _getTopicFromChipIndex(_selectedChipIndex);
     final originalImagePaths =
         _selectedImages.map((image) => image.path).toList();
-    final result = await _viewModel.createPost(
+
+    final compressedImagesMap =
+        Map<String, String>.from(_viewModel.compressedImages);
+
+    final localMediaItems = <PostMedia>[];
+    for (final originalPath in originalImagePaths) {
+      final displayPath = compressedImagesMap[originalPath] ?? originalPath;
+      final file = File(displayPath);
+      if (await file.exists()) {
+        final bytes = await file.readAsBytes();
+        final codec = await ui.instantiateImageCodec(bytes);
+        final frame = await codec.getNextFrame();
+        localMediaItems.add(PostMedia(
+          url: displayPath,
+          width: frame.image.width,
+          height: frame.image.height,
+        ));
+        frame.image.dispose();
+      } else {
+        localMediaItems.add(PostMedia(url: displayPath));
+      }
+    }
+
+    final optimisticPost = Post(
+      authorId: appUser.id!,
+      authorName: appUser.name,
+      authorPhotoUrl: appUser.photoUrl,
       content: content,
       topic: topic,
-      originalImagePaths: originalImagePaths,
+      mediaUrls: localMediaItems.isNotEmpty ? localMediaItems : null,
+      updatedAt: DateTime.now(),
+      createdAt: DateTime.now(),
+      isUploading: true,
+      locationId: appUser.location?.id,
     );
 
-    if (result is DataSuccess && mounted) {
-      _viewModel.reset();
-      AppRouter.pop(context, result.data);
-    }
+    final uploadData = {
+      'optimisticPost': optimisticPost,
+      'content': content,
+      'topic': topic,
+      'originalImagePaths': originalImagePaths,
+      'compressedImages': Map<String, String>.from(_viewModel.compressedImages),
+      'locationId': appUser.location?.id,
+    };
+
+    _viewModel.reset();
+    AppRouter.pop(context, uploadData);
   }
 
   @override
@@ -251,6 +315,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     return TextField(
       controller: _controller,
       autofocus: true,
+      autocorrect: false,
       maxLines: null,
       minLines: 1,
       style: TextStyle(

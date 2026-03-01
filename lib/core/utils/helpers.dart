@@ -58,6 +58,24 @@ void printLog(Object? message, {String prefix = Config.logPrefix}) {
   debugPrint('$prefix ${message ?? ''}');
 }
 
+Future<void> openUrl(String url) async {
+  final uri = Uri.tryParse(url);
+  if (uri == null) {
+    printLog('Invalid URL: $url');
+    return;
+  }
+
+  try {
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else {
+      printLog('Could not launch $url');
+    }
+  } catch (e) {
+    printLog('Error launching url: $e');
+  }
+}
+
 String getCallerFunctionName() {
   final traceLines = StackTrace.current.toString().split('\n');
   final callerLine = traceLines.length > 2 ? traceLines[2] : '';

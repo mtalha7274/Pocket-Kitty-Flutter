@@ -30,7 +30,6 @@ class PostCard extends StatefulWidget {
   final CommunityFeedViewModel viewModel;
   final VoidCallback? onCommentTap;
   final VoidCallback? onPostDeleted;
-  final String? heroTag;
 
   const PostCard({
     super.key,
@@ -38,10 +37,7 @@ class PostCard extends StatefulWidget {
     required this.viewModel,
     this.onCommentTap,
     this.onPostDeleted,
-    this.heroTag,
   });
-
-  static String heroTagForPostId(int postId) => 'community-post-$postId';
 
   @override
   State<PostCard> createState() => _PostCardState();
@@ -50,11 +46,8 @@ class PostCard extends StatefulWidget {
 class _PostCardState extends State<PostCard>
     with SingleTickerProviderStateMixin {
   bool _isExpanded = false;
-  String? _transientHeroTag;
   late AnimationController _animationController;
   late Animation<double> _sizeAnimation;
-
-  String? get _effectiveHeroTag => widget.heroTag ?? _transientHeroTag;
 
   @override
   void initState() {
@@ -215,44 +208,7 @@ class _PostCardState extends State<PostCard>
       ),
     );
 
-    final effectiveHeroTag = _effectiveHeroTag;
-
-    if (effectiveHeroTag == null) {
-      return card;
-    }
-
-    return Hero(
-      tag: effectiveHeroTag,
-      transitionOnUserGestures: true,
-      flightShuttleBuilder: (
-        flightContext,
-        animation,
-        flightDirection,
-        fromHeroContext,
-        toHeroContext,
-      ) {
-        final fromHero = fromHeroContext.widget as Hero;
-        final toHero = toHeroContext.widget as Hero;
-        final shuttleChild = flightDirection == HeroFlightDirection.push
-            ? fromHero.child
-            : toHero.child;
-
-        return Material(
-          color: Colors.transparent,
-          child: ClipRect(
-            child: OverflowBox(
-              alignment: Alignment.topCenter,
-              minWidth: 0,
-              minHeight: 0,
-              maxWidth: double.infinity,
-              maxHeight: double.infinity,
-              child: shuttleChild,
-            ),
-          ),
-        );
-      },
-      child: card,
-    );
+    return card;
   }
 
   Container _noImagePlaceholder(BaseTheme theme, String initials) {
@@ -498,39 +454,15 @@ class _PostCardState extends State<PostCard>
         final postId = widget.post.id;
         if (postId == null) return;
 
-        final hasCardHero = _effectiveHeroTag != null;
-        final postHeroTag =
-            _effectiveHeroTag ?? PostCard.heroTagForPostId(postId);
-
-        if (!hasCardHero) {
-          setState(() {
-            _transientHeroTag = postHeroTag;
-          });
-          await WidgetsBinding.instance.endOfFrame;
-          if (!context.mounted) return;
-        }
-
-        if (!context.mounted) return;
         await AppRouter.push(
           context,
           PostDetailScreen(
             postId: postId,
             notificationType: NotificationType.system,
             initialPost: widget.post,
-            postHeroTag: postHeroTag,
           ),
           transition: RouteTransition.bottomUp,
         );
-
-        if (mounted && !hasCardHero) {
-          Future.delayed(const Duration(milliseconds: 350), () {
-            if (mounted) {
-              setState(() {
-                _transientHeroTag = null;
-              });
-            }
-          });
-        }
       },
       behavior: HitTestBehavior.opaque,
       child: ConstrainedBox(
@@ -782,12 +714,10 @@ class _PostCardState extends State<PostCard>
       ),
     );
 
-    final imageChild = _effectiveHeroTag == null
-        ? Hero(
-            tag: 'image_$imageReference',
-            child: image,
-          )
-        : image;
+    final imageChild = Hero(
+      tag: 'image_$imageReference',
+      child: image,
+    );
 
     return GestureDetector(
       onTap: () {

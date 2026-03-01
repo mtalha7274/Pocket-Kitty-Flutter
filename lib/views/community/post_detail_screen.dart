@@ -40,7 +40,6 @@ class PostDetailScreen extends StatefulWidget {
   final int? targetCommentId;
   final int? parentCommentId;
   final Post? initialPost;
-  final String? postHeroTag;
   final VoidCallback? onOpened;
 
   const PostDetailScreen({
@@ -50,7 +49,6 @@ class PostDetailScreen extends StatefulWidget {
     this.targetCommentId,
     this.parentCommentId,
     this.initialPost,
-    this.postHeroTag,
     this.onOpened,
   });
 
@@ -244,7 +242,6 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     return PostCard(
       post: post,
       viewModel: _viewModel.feedViewModel,
-      heroTag: widget.postHeroTag,
       onCommentTap: () => _commentFocusNode.requestFocus(),
       onPostDeleted: () => AppRouter.pop(context),
     );

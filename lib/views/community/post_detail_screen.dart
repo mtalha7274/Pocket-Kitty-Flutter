@@ -20,6 +20,7 @@ import '../../data/repositories/remote/storage/storage_repository.dart';
 import '../../injection_container.dart';
 import '../../models/post_models.dart';
 import '../../viewmodels/auth_view_model.dart';
+import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/post_detail_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/community_feed_widgets/comment_card.dart';
@@ -76,6 +77,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
   void initState() {
     super.initState();
     final authViewModel = context.read<AuthViewModel>();
+    final feedViewModel = context.read<CommunityFeedViewModel>();
     _viewModel = PostDetailViewModel(
       postRepository: sl<PostRepository>(),
       authViewModel: authViewModel,
@@ -86,6 +88,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
       targetCommentId: widget.targetCommentId,
       parentCommentId: widget.parentCommentId,
       initialPost: widget.initialPost,
+      feedViewModel: feedViewModel,
     );
 
     _commentController.addListener(_onTextChanged);

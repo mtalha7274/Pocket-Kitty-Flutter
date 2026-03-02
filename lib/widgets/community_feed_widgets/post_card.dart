@@ -167,9 +167,17 @@ class _PostCardState extends State<PostCard>
                       ],
                     ),
                     if (_isOwnPost(context))
-                      IconButton(
-                        icon: Icon(Icons.more_horiz, color: theme.subText),
-                        onPressed: () => _showDeleteSheet(context),
+                      GestureDetector(
+                        onTap: () => _showDeleteSheet(context),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: AppConstants.gap8Px.w),
+                          child: Icon(
+                            Icons.more_horiz,
+                            color: theme.subText,
+                            size: 20.d,
+                          ),
+                        ),
                       ),
                   ],
                 ),

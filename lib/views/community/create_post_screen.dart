@@ -21,6 +21,7 @@ import '../../core/utils/enums.dart';
 import '../../models/auth_models.dart';
 import '../../viewmodels/community_feed_view_model.dart';
 import '../../config/theme/base.dart';
+import '../../config/theme/fonts.dart';
 import '../../models/post_models.dart';
 import '../../injection_container.dart';
 import '../../viewmodels/auth_view_model.dart';
@@ -318,11 +319,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       autocorrect: false,
       maxLines: null,
       minLines: 1,
-      style: TextStyle(
-        fontSize: AppConstants.font16Px.f,
-        color: theme.primaryText,
-        height: 1.4,
-      ),
+      style: AppFonts.text,
       decoration: InputDecoration(
         hintText: ViewConstants.shareYourStoryHint.tr(),
         hintStyle: TextStyle(

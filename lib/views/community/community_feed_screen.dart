@@ -41,6 +41,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   bool _hasLoadedInitialPosts = false;
   bool _isInitialLoad = true;
   bool _hasStartedNotificationBadgeWorker = false;
+  bool _isLoadingInitialPosts = false;
+  bool _didInitialLoadBeforeAuthReady = false;
+  bool _hasRefreshedWithAuthContext = false;
 
   final List<PostTopic> _topics = PostTopic.values;
   List<String> get _filters => [
@@ -77,30 +80,66 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   }
 
   void _onAuthStateChanged() {
-    if (!_hasLoadedInitialPosts) {
-      _checkAndLoadPosts();
-    }
+    _checkAndLoadPosts();
   }
 
   void _checkAndLoadPosts() {
-    if (_authViewModel.authLoadingState == LoadingState.fetched && mounted) {
-      if (!_hasStartedNotificationBadgeWorker) {
-        _hasStartedNotificationBadgeWorker = true;
-        _notificationBadgeViewModel.startUnreadBadgeWorker();
-      }
+    if (!mounted) return;
 
-      if (_hasLoadedInitialPosts) return;
+    final isAuthReady = _authViewModel.authLoadingState == LoadingState.fetched;
 
-      final viewModel = context.read<CommunityFeedViewModel>();
-      viewModel.loadPosts(refresh: true).whenComplete(() {
-        if (mounted) {
-          setState(() {
-            _isInitialLoad = false;
-            _hasLoadedInitialPosts = true;
-          });
-        }
-      });
+    if (isAuthReady && !_hasStartedNotificationBadgeWorker) {
+      _hasStartedNotificationBadgeWorker = true;
+      _notificationBadgeViewModel.startUnreadBadgeWorker();
     }
+
+    if (_hasLoadedInitialPosts) {
+      _refreshWithAuthContextIfNeeded(isAuthReady);
+      return;
+    }
+
+    _loadInitialPosts(isAuthReady: isAuthReady);
+  }
+
+  void _loadInitialPosts({required bool isAuthReady}) {
+    if (_isLoadingInitialPosts) return;
+
+    _isLoadingInitialPosts = true;
+    _didInitialLoadBeforeAuthReady = !isAuthReady;
+
+    final viewModel = context.read<CommunityFeedViewModel>();
+    viewModel.loadPosts(refresh: true).whenComplete(() {
+      _isLoadingInitialPosts = false;
+      if (!mounted) return;
+      setState(() {
+        _isInitialLoad = false;
+        _hasLoadedInitialPosts = true;
+      });
+      _refreshWithAuthContextIfNeeded(
+        _authViewModel.authLoadingState == LoadingState.fetched,
+      );
+    });
+  }
+
+  void _refreshWithAuthContextIfNeeded(bool isAuthReady) {
+    if (!isAuthReady ||
+        !_didInitialLoadBeforeAuthReady ||
+        _hasRefreshedWithAuthContext) {
+      return;
+    }
+
+    final viewModel = context.read<CommunityFeedViewModel>();
+    final locationType = viewModel.locationType;
+    final needsUserLocation = locationType == LocationType.city ||
+        locationType == LocationType.country;
+    _hasRefreshedWithAuthContext = true;
+
+    if (!needsUserLocation) return;
+
+    viewModel.loadPosts(
+      topic: _getTopicFromFilter(_selectedFilterIndex),
+      refresh: true,
+    );
   }
 
   void _onScroll() {

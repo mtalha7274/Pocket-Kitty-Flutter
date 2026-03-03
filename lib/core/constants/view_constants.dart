@@ -95,6 +95,7 @@ class ViewConstants {
   static const String profile = "profile";
   static const String health = "health";
   static const String notifications = "notifications";
+  static const String messages = "messages";
   static const String setReminders = "setReminders";
   static const String photoGallery = "photoGallery";
   static const String logout = "logout";

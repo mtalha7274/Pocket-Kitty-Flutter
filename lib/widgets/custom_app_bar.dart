@@ -37,10 +37,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
         border: showBottomBorder
             ? Border(
                 bottom: BorderSide(
-                  color: theme.dividerColor,
-                  width: 1.0,
-                ),
-              )
+                    color: theme.dividerColor.withValues(alpha: 0.35)))
             : null,
       ),
       child: Row(

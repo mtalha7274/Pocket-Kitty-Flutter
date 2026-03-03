@@ -3,10 +3,13 @@ import 'package:provider/provider.dart';
 
 import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/config/theme/base.dart';
+import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/viewmodels/providers/theme_provider.dart';
+import 'package:pet_assistant/views/conversation_screen.dart';
+import 'package:pet_assistant/widgets/custom_app_bar.dart';
 
 class ChatsListingScreen extends StatelessWidget {
   const ChatsListingScreen({super.key});
@@ -28,43 +31,8 @@ class ChatsListingScreen extends StatelessWidget {
             constraints: BoxConstraints(maxWidth: 420.w),
             child: Column(
               children: [
-                Container(
-                  height: 56.h,
-                  padding:
-                      EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? theme.background.withAlpha(242)
-                        : theme.surface.withAlpha(242),
-                    border: Border(
-                      bottom: BorderSide(color: dividerColor),
-                    ),
-                  ),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: IconButton(
-                          onPressed: () => AppRouter.pop(context),
-                          splashRadius: 20.d,
-                          icon: Icon(
-                            Icons.arrow_back_ios_new,
-                            size: AppConstants.font20Px.f,
-                            color: theme.primaryText,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        'Messages',
-                        style: TextStyle(
-                          color: theme.primaryText,
-                          fontSize: AppConstants.font18Px.f,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
+                CustomAppBar(
+                  title: ViewConstants.messages,
                 ),
                 Padding(
                   padding: EdgeInsets.fromLTRB(
@@ -117,7 +85,16 @@ class ChatsListingScreen extends StatelessWidget {
                     itemBuilder: (context, index) {
                       final chat = _chatList[index];
                       return InkWell(
-                        onTap: () {},
+                        onTap: () {
+                          AppRouter.push(
+                            context,
+                            ChatConversationScreen(
+                              chatName: chat.name,
+                              chatInitials: chat.initials,
+                              chatAvatarUrl: chat.avatarUrl,
+                            ),
+                          );
+                        },
                         child: Container(
                           padding: EdgeInsets.symmetric(
                             horizontal: AppConstants.gap16Px.w,

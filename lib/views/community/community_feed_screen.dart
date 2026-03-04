@@ -323,6 +323,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               await AppRouter.push(context, const CreatePostScreen());
           if (result is Map<String, dynamic>) {
             final optimisticPost = result['optimisticPost'] as Post;
+            final title = result['title'] as String?;
             final content = result['content'] as String;
             final topic = result['topic'] as PostTopic;
             final originalImagePaths =
@@ -333,6 +334,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
 
             viewModel.uploadPostInBackground(
               optimisticPost: optimisticPost,
+              title: title,
               content: content,
               topic: topic,
               originalImagePaths: originalImagePaths,

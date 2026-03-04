@@ -137,6 +137,8 @@ class ViewConstants {
   static const String funnyMoment = "funnyMoment";
   static const String createPost = "createPost";
   static const String postAction = "postAction";
+  static const String addHeading = "addHeading";
+  static const String postHeadingHint = "postHeadingHint";
   static const String shareYourStoryHint = "shareYourStoryHint";
   static const String postReviewWarning = "postReviewWarning";
   static const String cuteMoment = "cuteMoment";

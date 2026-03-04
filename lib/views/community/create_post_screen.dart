@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:gap/gap.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
@@ -42,10 +43,12 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     with ImagePickerMixin, ImageEditorMixin {
   late final CreatePostViewModel _viewModel;
   final TextEditingController _controller = TextEditingController();
+  final TextEditingController _titleController = TextEditingController();
   final List<XFile> _selectedImages = [];
   final Map<int, bool> _compressingImages = {};
   final Map<int, double> _compressionProgress = {};
   int _selectedChipIndex = 0;
+  bool _showHeadingField = false;
 
   final List<PostTopic> _topics = PostTopic.values;
   List<String> get _chips =>
@@ -65,19 +68,31 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     _controller.addListener(() {
       setState(() {});
     });
+    _titleController.addListener(() {
+      setState(() {});
+    });
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _titleController.dispose();
     super.dispose();
   }
 
+  String? _composePostTitle() {
+    if (!_showHeadingField) return null;
+    final heading = _titleController.text.trim();
+    if (heading.isEmpty) return null;
+    return heading;
+  }
+
   Future<void> _handlePost(BuildContext context) async {
+    final title = _composePostTitle();
     final content = _controller.text.trim();
     final hasImages = _selectedImages.isNotEmpty;
 
-    if (content.isEmpty && !hasImages) return;
+    if (content.isEmpty && !hasImages && title == null) return;
 
     final authViewModel = context.read<AuthViewModel>();
     var appUser = authViewModel.appUser;
@@ -132,6 +147,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       authorId: appUser.id!,
       authorName: appUser.name,
       authorPhotoUrl: appUser.photoUrl,
+      title: title,
       content: content,
       topic: topic,
       mediaUrls: localMediaItems.isNotEmpty ? localMediaItems : null,
@@ -143,6 +159,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
 
     final uploadData = {
       'optimisticPost': optimisticPost,
+      'title': title,
       'content': content,
       'topic': topic,
       'originalImagePaths': originalImagePaths,
@@ -150,6 +167,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       'locationId': appUser.location?.id,
     };
 
+    if (!context.mounted) return;
     _viewModel.reset();
     AppRouter.pop(context, uploadData);
   }
@@ -175,9 +193,11 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                   builder: (context, viewModel, child) {
                     final isCompressing =
                         _compressingImages.values.any((value) => value);
+                    final title = _composePostTitle();
                     final content = _controller.text.trim();
                     final hasImages = _selectedImages.isNotEmpty;
-                    final canPost = content.isNotEmpty || hasImages;
+                    final canPost =
+                        content.isNotEmpty || hasImages || title != null;
                     return CustomButton(
                       text: ViewConstants.postAction,
                       onPressed:
@@ -313,26 +333,61 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   }
 
   Widget _buildTextField(BuildContext context, BaseTheme theme) {
-    return TextField(
-      controller: _controller,
-      autofocus: true,
-      autocorrect: false,
-      maxLines: null,
-      minLines: 1,
-      style: AppFonts.text,
-      decoration: InputDecoration(
-        hintText: ViewConstants.shareYourStoryHint.tr(),
-        hintStyle: TextStyle(
-          fontSize: AppConstants.font16Px.f,
-          color: theme.inputHint,
+    return Column(
+      children: [
+        Gap(AppConstants.gap8Px.h),
+        if (_showHeadingField) ...[
+          TextField(
+            controller: _titleController,
+            textCapitalization: TextCapitalization.sentences,
+            autocorrect: false,
+            maxLines: null,
+            minLines: 1,
+            style: AppFonts.text.copyWith(
+              fontSize: AppConstants.font18Px.f,
+              fontWeight: FontWeight.w700,
+            ),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: ViewConstants.postHeadingHint.tr(),
+              hintStyle: TextStyle(
+                fontSize: AppConstants.font18Px.f,
+                color: theme.inputHint,
+                fontWeight: FontWeight.w700,
+              ),
+              border: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              errorBorder: InputBorder.none,
+              disabledBorder: InputBorder.none,
+              contentPadding: EdgeInsets.zero,
+            ),
+          ),
+          Gap(AppConstants.gap12Px.h),
+        ],
+        TextField(
+          controller: _controller,
+          autofocus: true,
+          autocorrect: false,
+          maxLines: null,
+          minLines: 1,
+          style: AppFonts.text,
+          decoration: InputDecoration(
+            isDense: true,
+            hintText: ViewConstants.shareYourStoryHint.tr(),
+            hintStyle: TextStyle(
+              fontSize: AppConstants.font16Px.f,
+              color: theme.inputHint,
+            ),
+            border: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            errorBorder: InputBorder.none,
+            disabledBorder: InputBorder.none,
+            contentPadding: EdgeInsets.zero,
+          ),
         ),
-        border: InputBorder.none,
-        focusedBorder: InputBorder.none,
-        enabledBorder: InputBorder.none,
-        errorBorder: InputBorder.none,
-        disabledBorder: InputBorder.none,
-        contentPadding: EdgeInsets.zero,
-      ),
+      ],
     );
   }
 
@@ -630,6 +685,23 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                 style: IconButton.styleFrom(
                   backgroundColor: Colors.transparent,
                 ),
+              ),
+              const Spacer(),
+              IconButton(
+                onPressed: () {
+                  setState(() {
+                    _showHeadingField = !_showHeadingField;
+                  });
+                },
+                icon: Icon(
+                  Icons.text_fields,
+                  size: 28.d,
+                  color: _showHeadingField ? theme.primary : theme.subText,
+                ),
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                ),
+                tooltip: ViewConstants.addHeading.tr(),
               ),
             ],
           ),

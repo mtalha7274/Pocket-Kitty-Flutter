@@ -89,6 +89,7 @@ class Post {
   final int authorId;
   final String? authorName;
   final String? authorPhotoUrl;
+  final String? title;
   final String content;
   final List<PostMedia>? mediaUrls;
   final PostTopic topic;
@@ -105,6 +106,7 @@ class Post {
   Post({
     this.id,
     required this.authorId,
+    this.title,
     required this.content,
     this.mediaUrls,
     required this.topic,
@@ -124,6 +126,7 @@ class Post {
   Map<String, dynamic> toJson() {
     return {
       'author_id': authorId,
+      if (title != null) 'title': title,
       'content': content,
       if (mediaUrls != null)
         'media_urls': mediaUrls!.map((m) => m.toJson()).toList(),
@@ -141,6 +144,7 @@ class Post {
       authorId: json['author_id'] as int,
       authorName: json['author_name'] as String?,
       authorPhotoUrl: json['author_avatar'] as String?,
+      title: json['title'] as String?,
       content: json['content'] as String,
       mediaUrls: json['media_urls'] != null
           ? (json['media_urls'] as List)
@@ -168,6 +172,7 @@ class Post {
     int? authorId,
     String? authorName,
     String? authorPhotoUrl,
+    String? title,
     String? content,
     List<PostMedia>? mediaUrls,
     PostTopic? topic,
@@ -186,6 +191,7 @@ class Post {
       authorId: authorId ?? this.authorId,
       authorName: authorName ?? this.authorName,
       authorPhotoUrl: authorPhotoUrl ?? this.authorPhotoUrl,
+      title: title ?? this.title,
       content: content ?? this.content,
       mediaUrls: mediaUrls ?? this.mediaUrls,
       topic: topic ?? this.topic,

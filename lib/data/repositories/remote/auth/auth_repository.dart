@@ -68,6 +68,7 @@ class AuthRepository {
       User authUser) async {
     final existingUserResult = await getUserByAuthId(authUser.id);
     final userExists = existingUserResult is DataSuccess;
+    final isFirstAuthSignIn = _isFirstAuthSignIn(authUser);
 
     final name = authUser.userMetadata?['full_name'] ??
         authUser.userMetadata?['name'] ??
@@ -102,7 +103,7 @@ class AuthRepository {
       if (updateResult is DataSuccess<AppUser>) {
         return DataSuccess(CreateOrUpdateUserResult(
           appUser: updateResult.data!,
-          isNewUser: false,
+          isNewUser: isFirstAuthSignIn,
         ));
       }
 
@@ -120,5 +121,18 @@ class AuthRepository {
         },
       );
     }
+  }
+
+  bool _isFirstAuthSignIn(User authUser) {
+    final createdAt = DateTime.tryParse(authUser.createdAt);
+    final lastSignInAtValue = authUser.lastSignInAt;
+    if (lastSignInAtValue == null) return true;
+
+    final lastSignInAt = DateTime.tryParse(lastSignInAtValue);
+
+    if (createdAt == null || lastSignInAt == null) return false;
+
+    final difference = createdAt.difference(lastSignInAt).inSeconds.abs();
+    return difference <= 300;
   }
 }

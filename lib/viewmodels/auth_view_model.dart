@@ -58,7 +58,11 @@ class AuthViewModel extends ChangeNotifier {
         printLog('[AUTH] $event');
         switch (event) {
           case AuthChangeEvent.initialSession:
-            await _loadAppUser();
+            if (_user != null) {
+              await _createOrUpdateAppUser();
+            } else {
+              await _loadAppUser();
+            }
             break;
           case AuthChangeEvent.signedIn:
           case AuthChangeEvent.userUpdated:
@@ -73,6 +77,8 @@ class AuthViewModel extends ChangeNotifier {
             _lastProcessedEvent = null;
             break;
           case AuthChangeEvent.tokenRefreshed:
+            await _loadAppUser();
+            break;
           default:
             break;
         }
@@ -118,7 +124,8 @@ class AuthViewModel extends ChangeNotifier {
           await signOut();
         } else {
           _appUser = user;
-          _shouldCompletePersonalDetails = userData?.isNewUser ?? false;
+          _shouldCompletePersonalDetails =
+              _shouldCompletePersonalDetails || (userData?.isNewUser ?? false);
           _authLoadingState = LoadingState.fetched;
         }
         notifyListeners();
@@ -161,7 +168,6 @@ class AuthViewModel extends ChangeNotifier {
           await signOut();
         } else {
           _appUser = user;
-          _shouldCompletePersonalDetails = false;
           _authLoadingState = LoadingState.fetched;
         }
         notifyListeners();

@@ -36,6 +36,11 @@ class _AuthScreenState extends State<AuthScreen> {
     super.initState();
     _authViewModel = context.read<AuthViewModel>();
     _authViewModel.addListener(_onAuthStateChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _onAuthStateChanged();
+      }
+    });
   }
 
   @override

@@ -26,7 +26,6 @@ import 'viewmodels/providers/info_provider.dart';
 import 'viewmodels/providers/theme_provider.dart';
 import 'core/utils/helpers.dart';
 import 'views/auth/auth_screen.dart';
-import 'views/home.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
@@ -136,7 +135,6 @@ class _BaseAppState extends State<BaseApp> {
   @override
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
-    final authViewModel = context.watch<AuthViewModel>();
     return MaterialApp(
       navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: Config.debug,
@@ -145,7 +143,7 @@ class _BaseAppState extends State<BaseApp> {
       locale: context.locale,
       color: themeProvider.baseTheme.primary,
       theme: themeProvider.baseTheme.themeData,
-      home: authViewModel.user == null ? const AuthScreen() : const Home(),
+      home: const AuthScreen(),
     );
   }
 }

@@ -11,6 +11,7 @@ import 'package:pet_assistant/config/config.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/core/utils/helpers.dart';
 import 'package:pet_assistant/views/auth/auth_screen.dart';
+import 'package:pet_assistant/views/auth/personal_detail_screen.dart';
 import 'package:pet_assistant/widgets/popups/native_popup.dart';
 import 'package:pet_assistant/config/theme/base.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
@@ -74,106 +75,129 @@ class SettingsScreen extends StatelessWidget {
         .take(2)
         .join();
 
-    return Container(
-      padding: EdgeInsets.all(AppConstants.gap16Px.w),
-      decoration: BoxDecoration(
-        color: theme.surface,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
         borderRadius: BorderRadius.circular(16.w),
-        boxShadow: [
-          BoxShadow(
-            color: theme.overlay.withAlpha(10),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
+        onTap: () => AppRouter.push(
+          context,
+          const PersonalDetailScreen(isEditMode: true),
+        ),
+        child: Container(
+          padding: EdgeInsets.all(AppConstants.gap16Px.w),
+          decoration: BoxDecoration(
+            color: theme.surface,
+            borderRadius: BorderRadius.circular(16.w),
+            boxShadow: [
+              BoxShadow(
+                color: theme.overlay.withAlpha(10),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          ClipOval(
-            child: photoUrl != null && photoUrl.isNotEmpty
-                ? CachedNetworkImage(
-                    imageUrl: photoUrl,
-                    width: 64.w,
-                    height: 64.w,
-                    fit: BoxFit.cover,
-                    filterQuality: FilterQuality.none,
-                    placeholder: (context, url) => Container(
-                      width: 64.w,
-                      height: 64.w,
-                      color: theme.dividerColor,
-                      child: Center(
-                        child: Text(
-                          initials,
-                          style: TextStyle(
-                            color: theme.primaryText,
-                            fontWeight: FontWeight.bold,
-                            fontSize: AppConstants.font18Px.f,
+          child: Row(
+            children: [
+              ClipOval(
+                child: photoUrl != null && photoUrl.isNotEmpty
+                    ? CachedNetworkImage(
+                        imageUrl: photoUrl,
+                        width: 64.w,
+                        height: 64.w,
+                        fit: BoxFit.cover,
+                        filterQuality: FilterQuality.none,
+                        placeholder: (context, url) => Container(
+                          width: 64.w,
+                          height: 64.w,
+                          color: theme.dividerColor,
+                          child: Center(
+                            child: Text(
+                              initials,
+                              style: TextStyle(
+                                color: theme.primaryText,
+                                fontWeight: FontWeight.bold,
+                                fontSize: AppConstants.font18Px.f,
+                              ),
+                            ),
+                          ),
+                        ),
+                        errorWidget: (context, url, error) => Container(
+                          width: 64.w,
+                          height: 64.w,
+                          color: theme.dividerColor,
+                          child: Center(
+                            child: Text(
+                              initials,
+                              style: TextStyle(
+                                color: theme.primaryText,
+                                fontWeight: FontWeight.bold,
+                                fontSize: AppConstants.font18Px.f,
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                    : Container(
+                        width: 64.w,
+                        height: 64.w,
+                        decoration: BoxDecoration(
+                          color: theme.dividerColor,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Center(
+                          child: Text(
+                            initials,
+                            style: TextStyle(
+                              color: theme.primaryText,
+                              fontWeight: FontWeight.bold,
+                              fontSize: AppConstants.font18Px.f,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    errorWidget: (context, url, error) => Container(
-                      width: 64.w,
-                      height: 64.w,
-                      color: theme.dividerColor,
-                      child: Center(
-                        child: Text(
-                          initials,
-                          style: TextStyle(
-                            color: theme.primaryText,
-                            fontWeight: FontWeight.bold,
-                            fontSize: AppConstants.font18Px.f,
-                          ),
-                        ),
+              ),
+              SizedBox(width: AppConstants.gap16Px.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: TextStyle(
+                        fontSize: AppConstants.font18Px.f,
+                        fontWeight: FontWeight.bold,
+                        color: theme.primaryText,
                       ),
                     ),
-                  )
-                : Container(
-                    width: 64.w,
-                    height: 64.w,
-                    decoration: BoxDecoration(
-                      color: theme.dividerColor,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: Text(
-                        initials,
+                    if (subtext.isNotEmpty)
+                      Text(
+                        subtext,
                         style: TextStyle(
-                          color: theme.primaryText,
-                          fontWeight: FontWeight.bold,
-                          fontSize: AppConstants.font18Px.f,
+                          fontSize: AppConstants.font14Px.f,
+                          color: theme.subText,
                         ),
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
                       ),
-                    ),
-                  ),
-          ),
-          SizedBox(width: AppConstants.gap16Px.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: TextStyle(
-                    fontSize: AppConstants.font18Px.f,
-                    fontWeight: FontWeight.bold,
-                    color: theme.primaryText,
-                  ),
+                  ],
                 ),
-                if (subtext.isNotEmpty)
-                  Text(
-                    subtext,
-                    style: TextStyle(
-                      fontSize: AppConstants.font14Px.f,
-                      color: theme.subText,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
-                  ),
-              ],
-            ),
+              ),
+              Container(
+                width: 36.w,
+                height: 36.w,
+                decoration: BoxDecoration(
+                  color: theme.inputBackground,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.edit_outlined,
+                  size: 18.d,
+                  color: theme.primaryText,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

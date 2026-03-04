@@ -20,6 +20,7 @@ import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../views/community/image_viewer_screen.dart';
 import '../../views/community/post_detail_screen.dart';
+import '../../views/community/user_profile_screen.dart';
 import '../../views/sheets/post_options_sheet.dart';
 import '../../widgets/link_rich_text.dart';
 import '../../widgets/supabase_image.dart';
@@ -89,65 +90,76 @@ class _PostCardState extends State<PostCard> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        if (authorPhotoUrl != null)
-                          ClipOval(
-                            child: CachedNetworkImage(
-                              imageUrl: authorPhotoUrl,
-                              width: 40.w,
-                              height: 40.h,
-                              fit: BoxFit.cover,
-                              filterQuality: FilterQuality.none,
-                              placeholder: (context, url) => Container(
-                                width: 40.w,
-                                height: 40.h,
-                                color: theme.dividerColor,
-                              ),
-                              errorWidget: (context, url, error) =>
-                                  _noImagePlaceholder(theme, initials),
-                            ),
-                          )
-                        else
-                          _noImagePlaceholder(theme, initials),
-                        SizedBox(width: AppConstants.gap12Px.w),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              authorName,
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 1,
-                              style: theme.themeData.textTheme.titleSmall
-                                  ?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: theme.primaryText,
-                              ),
-                            ),
-                            Row(
-                              children: [
-                                Text(
-                                  "$timeAgo • ",
-                                  style: theme.themeData.textTheme.bodySmall
-                                      ?.copyWith(
-                                    color: theme.subText,
-                                    fontSize: AppConstants.font12Px.f,
-                                  ),
-                                ),
-                                TranslatedText(
-                                  widget.post.topic.localizedString,
-                                  style: theme.themeData.textTheme.bodySmall
-                                      ?.copyWith(
-                                    color: widget.post.topic.color,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: AppConstants.font12Px.f,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
+                    GestureDetector(
+                      onTap: () => AppRouter.push(
+                        context,
+                        UserProfileScreen(
+                          id: widget.post.authorId,
+                          name: authorName,
+                          photoUrl: authorPhotoUrl,
                         ),
-                      ],
+                      ),
+                      behavior: HitTestBehavior.opaque,
+                      child: Row(
+                        children: [
+                          if (authorPhotoUrl != null)
+                            ClipOval(
+                              child: CachedNetworkImage(
+                                imageUrl: authorPhotoUrl,
+                                width: 40.d,
+                                height: 40.d,
+                                fit: BoxFit.cover,
+                                filterQuality: FilterQuality.none,
+                                placeholder: (context, url) => Container(
+                                  width: 40.d,
+                                  height: 40.d,
+                                  color: theme.dividerColor,
+                                ),
+                                errorWidget: (context, url, error) =>
+                                    _noImagePlaceholder(theme, initials),
+                              ),
+                            )
+                          else
+                            _noImagePlaceholder(theme, initials),
+                          SizedBox(width: AppConstants.gap12Px.w),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                authorName,
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 1,
+                                style: theme.themeData.textTheme.titleSmall
+                                    ?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: theme.primaryText,
+                                ),
+                              ),
+                              Row(
+                                children: [
+                                  Text(
+                                    "$timeAgo • ",
+                                    style: theme.themeData.textTheme.bodySmall
+                                        ?.copyWith(
+                                      color: theme.subText,
+                                      fontSize: AppConstants.font12Px.f,
+                                    ),
+                                  ),
+                                  TranslatedText(
+                                    widget.post.topic.localizedString,
+                                    style: theme.themeData.textTheme.bodySmall
+                                        ?.copyWith(
+                                      color: widget.post.topic.color,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: AppConstants.font12Px.f,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                     if (_isOwnPost(context))
                       GestureDetector(

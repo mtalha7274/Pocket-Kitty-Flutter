@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
+import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:provider/provider.dart';
 import '../config/theme/fonts.dart';
 import '../core/constants/app_constants.dart';
@@ -15,6 +16,7 @@ class CustomButton extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final TextStyle? textStyle;
   final BorderRadiusGeometry? borderRadius;
+  final bool isLoading;
 
   const CustomButton({
     super.key,
@@ -26,36 +28,60 @@ class CustomButton extends StatelessWidget {
     this.padding,
     this.textStyle,
     this.borderRadius,
+    this.isLoading = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = context.read<ThemeProvider>().baseTheme;
+    final isDisabled = onPressed == null || isLoading;
+    final foregroundColor = isSecondary ? theme.primaryText : theme.onPrimary;
 
-    return Container(
-      height: height,
-      width: width,
-      padding: EdgeInsets.symmetric(horizontal: AppConstants.gap4Px.w),
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: isSecondary ? theme.dividerColor : theme.primary,
-          foregroundColor: isSecondary ? theme.primaryText : theme.onPrimary,
-          padding:
-              padding ?? EdgeInsets.symmetric(vertical: AppConstants.gap16Px.h),
-          shape: RoundedRectangleBorder(
-            borderRadius: borderRadius ?? BorderRadius.circular(12),
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 160),
+      opacity: isDisabled ? 0.82 : 1,
+      child: Container(
+        height: height,
+        width: width,
+        padding: EdgeInsets.symmetric(horizontal: AppConstants.gap4Px.w),
+        child: ElevatedButton(
+          onPressed: isDisabled ? null : onPressed,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: isSecondary ? theme.dividerColor : theme.primary,
+            foregroundColor: foregroundColor,
+            padding: padding ??
+                EdgeInsets.symmetric(vertical: AppConstants.gap16Px.h),
+            shape: RoundedRectangleBorder(
+              borderRadius: borderRadius ?? BorderRadius.circular(99),
+            ),
+            elevation: isSecondary ? 0 : 4,
+            shadowColor: isSecondary ? Colors.transparent : theme.buttonShadow,
+            textStyle:
+                textStyle ?? AppFonts.boldText.copyWith(color: theme.onPrimary),
+            disabledBackgroundColor: theme.primary.withAlpha(77),
+            disabledForegroundColor: theme.onPrimary.withAlpha(153),
           ),
-          elevation: isSecondary ? 0 : 4,
-          shadowColor: isSecondary ? Colors.transparent : theme.buttonShadow,
-          textStyle:
-              textStyle ?? AppFonts.boldText.copyWith(color: theme.onPrimary),
-          disabledBackgroundColor: theme.primary.withAlpha(77),
-          disabledForegroundColor: theme.onPrimary.withAlpha(153),
-        ),
-        child: TranslatedText(
-          text,
-          style: textStyle,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (isLoading) ...[
+                SizedBox(
+                  width: 16.d,
+                  height: 16.d,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(foregroundColor),
+                  ),
+                ),
+                SizedBox(width: AppConstants.gap8Px.w),
+              ],
+              TranslatedText(
+                text,
+                style: textStyle,
+              ),
+            ],
+          ),
         ),
       ),
     );

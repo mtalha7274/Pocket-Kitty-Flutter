@@ -177,6 +177,7 @@ class AppUser {
   final DateTime createdAt;
   final DateTime? lastActiveAt;
   final AppUserLocation? location;
+  final String? bio;
 
   AppUser({
     this.id,
@@ -189,6 +190,7 @@ class AppUser {
     required this.createdAt,
     this.lastActiveAt,
     this.location,
+    this.bio,
   });
 
   Map<String, dynamic> toJson() {
@@ -202,6 +204,7 @@ class AppUser {
       if (lastActiveAt != null)
         'last_active_at': lastActiveAt!.toUtc().toIso8601String(),
       if (location?.id != null) 'location_id': location!.id,
+      if (bio != null) 'bio': bio,
     };
   }
 
@@ -222,6 +225,7 @@ class AppUser {
       location: json['locations'] != null
           ? AppUserLocation.fromJson(json['locations'])
           : null,
+      bio: json['bio'] as String?,
     );
   }
 
@@ -236,6 +240,7 @@ class AppUser {
     DateTime? createdAt,
     DateTime? lastActiveAt,
     AppUserLocation? location,
+    String? bio,
   }) {
     return AppUser(
       id: id ?? this.id,
@@ -248,6 +253,7 @@ class AppUser {
       createdAt: createdAt ?? this.createdAt,
       lastActiveAt: lastActiveAt ?? this.lastActiveAt,
       location: location ?? this.location,
+      bio: bio ?? this.bio,
     );
   }
 }

@@ -1,9 +1,20 @@
 import 'package:pet_assistant/core/constants/app_constants.dart';
+import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/resources/data_state.dart';
 import '../../../../core/resources/error_handler.dart';
 import '../../../../core/services/supabase_auth_service.dart';
 import '../../../../models/auth_models.dart';
+
+class CreateOrUpdateUserResult {
+  final AppUser appUser;
+  final bool isNewUser;
+
+  const CreateOrUpdateUserResult({
+    required this.appUser,
+    required this.isNewUser,
+  });
+}
 
 class AuthRepository {
   final SupabaseAuthService _authService;
@@ -53,7 +64,8 @@ class AuthRepository {
     );
   }
 
-  Future<DataState<AppUser>> createOrUpdateUser(User authUser) async {
+  Future<DataState<CreateOrUpdateUserResult>> createOrUpdateUser(
+      User authUser) async {
     final existingUserResult = await getUserByAuthId(authUser.id);
     final userExists = existingUserResult is DataSuccess;
 
@@ -69,9 +81,7 @@ class AuthRepository {
     AppUser appUser;
     if (userExists) {
       appUser = existingUserResult.data!.copyWith(
-        name: name,
         email: email,
-        photoUrl: photoUrl,
         lastActiveAt: now,
       );
     } else {
@@ -88,16 +98,25 @@ class AuthRepository {
     final userData = appUser.toJson();
 
     if (userExists) {
-      return await updateUser(appUser);
+      final updateResult = await updateUser(appUser);
+      if (updateResult is DataSuccess<AppUser>) {
+        return DataSuccess(CreateOrUpdateUserResult(
+          appUser: updateResult.data!,
+          isNewUser: false,
+        ));
+      }
+
+      return DataFailed(updateResult.error ?? ViewConstants.failedToUpdateUser);
     } else {
-      return await ErrorHandler.onNetworkRequest<AppUser>(
+      return await ErrorHandler.onNetworkRequest<CreateOrUpdateUserResult>(
         fetch: () async {
           final response = await _supabase
               .from(AppConstants.usersTable)
               .upsert(userData, onConflict: 'auth_id')
               .select('*, locations(*, countries(*))')
               .single();
-          return AppUser.fromJson(response);
+          final user = AppUser.fromJson(response);
+          return CreateOrUpdateUserResult(appUser: user, isNewUser: true);
         },
       );
     }

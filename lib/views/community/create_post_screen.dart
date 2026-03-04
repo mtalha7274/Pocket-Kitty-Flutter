@@ -44,6 +44,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   late final CreatePostViewModel _viewModel;
   final TextEditingController _controller = TextEditingController();
   final TextEditingController _titleController = TextEditingController();
+  final FocusNode _contentFocusNode = FocusNode();
   final List<XFile> _selectedImages = [];
   final Map<int, bool> _compressingImages = {};
   final Map<int, double> _compressionProgress = {};
@@ -77,6 +78,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   void dispose() {
     _controller.dispose();
     _titleController.dispose();
+    _contentFocusNode.dispose();
     super.dispose();
   }
 
@@ -219,31 +221,44 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                 ),
               ),
               Expanded(
-                child: SingleChildScrollView(
-                  child: Padding(
-                    padding: EdgeInsets.all(AppConstants.gap20Px.w),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildAvatar(context, theme),
-                        SizedBox(width: AppConstants.gap12Px.w),
-                        Expanded(
-                          child: LayoutBuilder(
-                            builder: (context, constraints) {
-                              return Column(
-                                children: [
-                                  _buildTextField(context, theme),
-                                  if (_selectedImages.isNotEmpty)
-                                    _buildImageGrid(
-                                        context, theme, constraints.maxWidth),
-                                ],
-                              );
-                            },
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return SingleChildScrollView(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => FocusScope.of(context)
+                            .requestFocus(_contentFocusNode),
+                        child: ConstrainedBox(
+                          constraints:
+                              BoxConstraints(minHeight: constraints.maxHeight),
+                          child: Padding(
+                            padding: EdgeInsets.all(AppConstants.gap20Px.w),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildAvatar(context, theme),
+                                SizedBox(width: AppConstants.gap12Px.w),
+                                Expanded(
+                                  child: LayoutBuilder(
+                                    builder: (context, constraints) {
+                                      return Column(
+                                        children: [
+                                          _buildTextField(context, theme),
+                                          if (_selectedImages.isNotEmpty)
+                                            _buildImageGrid(context, theme,
+                                                constraints.maxWidth),
+                                        ],
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
+                      ),
+                    );
+                  },
                 ),
               ),
               _buildBottomArea(context, theme),
@@ -267,8 +282,8 @@ class _CreatePostScreenState extends State<CreatePostScreen>
         .join();
 
     return Container(
-      width: 40.w,
-      height: 40.h,
+      width: 40.d,
+      height: 40.d,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(color: theme.dividerColor),
@@ -367,6 +382,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
         ],
         TextField(
           controller: _controller,
+          focusNode: _contentFocusNode,
           autofocus: true,
           autocorrect: false,
           maxLines: null,

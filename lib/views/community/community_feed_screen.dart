@@ -19,6 +19,7 @@ import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/notifications_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/community_feed_widgets/topics_tile.dart';
+import '../../widgets/profile_avatar.dart';
 import '../../widgets/translated_text.dart';
 import '../../widgets/community_feed_widgets/post_card.dart';
 import '../../widgets/community_feed_widgets/skeleton_post_card.dart';
@@ -243,10 +244,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                         onPressed: () {
                           AppRouter.push(context, const SettingsScreen());
                         },
-                        icon: Icon(
-                          Icons.person_outline,
-                          color: theme.primaryText,
-                          size: 24.d,
+                        icon: ProfileAvatar(
+                          url: context.watch<AuthViewModel>().appUser?.photoUrl,
+                          size: 28.d,
                         ),
                         padding: EdgeInsets.zero,
                         constraints: BoxConstraints(),

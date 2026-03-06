@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
@@ -20,6 +19,7 @@ import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_field.dart';
+import '../../widgets/profile_avatar.dart';
 import '../../widgets/translated_text.dart';
 import '../home.dart';
 import '../mixins/image_editor.dart';
@@ -125,7 +125,6 @@ class _PersonalDetailScreenState extends State<PersonalDetailScreen>
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
     final authViewModel = context.read<AuthViewModel>();
-    final initials = _resolveInitials(_nameController.text);
 
     return Scaffold(
       backgroundColor: theme.background,
@@ -147,7 +146,7 @@ class _PersonalDetailScreenState extends State<PersonalDetailScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    _buildAvatar(theme, initials),
+                    _buildAvatar(theme),
                     Gap(AppConstants.gap24Px.h),
                     TranslatedText(
                       ViewConstants.makeProfileFeelLikeYou,
@@ -266,39 +265,7 @@ class _PersonalDetailScreenState extends State<PersonalDetailScreen>
     );
   }
 
-  Widget _buildAvatar(BaseTheme theme, String initials) {
-    final hasRemotePhoto =
-        _initialPhotoUrl != null && _initialPhotoUrl!.trim().isNotEmpty;
-
-    Widget avatarContent;
-    if (_selectedPhotoPath != null) {
-      avatarContent = Image.file(
-        File(_selectedPhotoPath!),
-        fit: BoxFit.cover,
-      );
-    } else if (hasRemotePhoto) {
-      avatarContent = CachedNetworkImage(
-        imageUrl: _initialPhotoUrl!,
-        fit: BoxFit.cover,
-        placeholder: (context, url) => Container(
-          color: theme.inputBackground,
-          alignment: Alignment.center,
-          child: SizedBox(
-            width: 24.d,
-            height: 24.d,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: theme.primary,
-            ),
-          ),
-        ),
-        errorWidget: (context, url, error) =>
-            _buildInitialsAvatar(theme, initials),
-      );
-    } else {
-      avatarContent = _buildInitialsAvatar(theme, initials);
-    }
-
+  Widget _buildAvatar(BaseTheme theme) {
     return GestureDetector(
       onTap: _pickProfilePhoto,
       child: Stack(
@@ -315,7 +282,11 @@ class _PersonalDetailScreenState extends State<PersonalDetailScreen>
                 width: 4,
               ),
             ),
-            child: ClipOval(child: avatarContent),
+            child: ProfileAvatar(
+              url: _initialPhotoUrl,
+              filePath: _selectedPhotoPath,
+              size: 120.d,
+            ),
           ),
           Container(
             padding: EdgeInsets.all(AppConstants.gap8Px.w),
@@ -338,30 +309,4 @@ class _PersonalDetailScreenState extends State<PersonalDetailScreen>
     );
   }
 
-  Widget _buildInitialsAvatar(BaseTheme theme, String initials) {
-    return Container(
-      color: theme.primary.withAlpha(20),
-      alignment: Alignment.center,
-      child: Text(
-        initials,
-        style: TextStyle(
-          color: theme.primary,
-          fontSize: AppConstants.font32Px.f,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-  }
-
-  String _resolveInitials(String name) {
-    final parts = name
-        .trim()
-        .split(' ')
-        .where((value) => value.isNotEmpty)
-        .take(2)
-        .toList();
-
-    if (parts.isEmpty) return 'U';
-    return parts.map((part) => part[0].toUpperCase()).join();
-  }
 }

@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -15,6 +14,7 @@ import '../../data/repositories/remote/posts/user_repository.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../viewmodels/user_profile_view_model.dart';
 import '../../widgets/custom_app_bar.dart';
+import '../../widgets/profile_avatar.dart';
 import '../../widgets/skeleton_loader.dart';
 import '../../widgets/translated_text.dart';
 
@@ -62,7 +62,6 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
-    final initials = _resolveInitials(widget.name);
 
     return Scaffold(
       backgroundColor: theme.background,
@@ -90,7 +89,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              _buildAvatar(theme, initials),
+                              ProfileAvatar(
+                                url: widget.photoUrl,
+                                size: 80.d,
+                              ),
                             ],
                           ),
                           Gap(AppConstants.gap16Px.h),
@@ -244,48 +246,6 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     );
   }
 
-  Widget _buildAvatar(BaseTheme theme, String initials) {
-    final hasPhoto =
-        widget.photoUrl != null && widget.photoUrl!.trim().isNotEmpty;
-
-    Widget avatarContent;
-    if (hasPhoto) {
-      avatarContent = CachedNetworkImage(
-        imageUrl: widget.photoUrl!,
-        fit: BoxFit.cover,
-        errorWidget: (context, url, error) =>
-            _buildInitialsAvatar(theme, initials),
-      );
-    } else {
-      avatarContent = _buildInitialsAvatar(theme, initials);
-    }
-
-    return Container(
-      width: 80.d,
-      height: 80.d,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: theme.inputBackground,
-      ),
-      child: ClipOval(child: avatarContent),
-    );
-  }
-
-  Widget _buildInitialsAvatar(BaseTheme theme, String initials) {
-    return Container(
-      color: theme.primary.withAlpha(20),
-      alignment: Alignment.center,
-      child: Text(
-        initials,
-        style: TextStyle(
-          color: theme.primary,
-          fontSize: AppConstants.font24Px.f,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-  }
-
   Widget buildContentSection(BaseTheme theme) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -313,14 +273,4 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     );
   }
 
-  String _resolveInitials(String name) {
-    final parts = name
-        .trim()
-        .split(' ')
-        .where((value) => value.isNotEmpty)
-        .take(2)
-        .toList();
-    if (parts.isEmpty) return 'U';
-    return parts.map((part) => part[0].toUpperCase()).join();
-  }
 }

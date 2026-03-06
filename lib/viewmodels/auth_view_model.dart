@@ -99,6 +99,10 @@ class AuthViewModel extends ChangeNotifier {
       _appUser = user;
       _authLoadingState = LoadingState.fetched;
       notifyListeners();
+      unawaited(_fetchAppUser(
+        fetchUser: (user) => _authRepository.getUserByAuthId(user.id),
+        silent: true,
+      ));
       return;
     }
 
@@ -117,12 +121,15 @@ class AuthViewModel extends ChangeNotifier {
   Future<void> _fetchAppUser({
     required Future<DataState<AppUserResult>> Function(User user) fetchUser,
     Function()? onError,
+    bool silent = false,
   }) async {
     if (_isFetchingAppUser) return;
 
     _isFetchingAppUser = true;
-    _authLoadingState = LoadingState.fetching;
-    notifyListeners();
+    if (!silent) {
+      _authLoadingState = LoadingState.fetching;
+      notifyListeners();
+    }
 
     try {
       if (_user == null) {
@@ -143,17 +150,19 @@ class AuthViewModel extends ChangeNotifier {
           await signOut();
         } else {
           _appUser = user;
-          _authLoadingState = LoadingState.fetched;
+          if (!silent) _authLoadingState = LoadingState.fetched;
           _shouldCompletePersonalDetails =
               _shouldCompletePersonalDetails || (userData.isNewUser);
           unawaited(_authRepoLocal.saveUser(user));
         }
         notifyListeners();
       } else if (result is DataFailed) {
-        _appUser = null;
-        _authLoadingState = LoadingState.error;
-        _errorMessage = result.error;
-        onError?.call();
+        if (!silent) {
+          _appUser = null;
+          _authLoadingState = LoadingState.error;
+          _errorMessage = result.error;
+          onError?.call();
+        }
       }
     } finally {
       _isFetchingAppUser = false;
@@ -252,6 +261,7 @@ class AuthViewModel extends ChangeNotifier {
     if (updateResult is DataSuccess) {
       _appUser = updateResult.data;
       _shouldCompletePersonalDetails = false;
+      unawaited(_authRepoLocal.saveUser(updateResult.data!));
       notifyListeners();
     }
 

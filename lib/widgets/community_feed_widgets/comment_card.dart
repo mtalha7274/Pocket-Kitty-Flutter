@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -15,6 +14,7 @@ import '../../core/utils/time_utils.dart';
 import '../../models/post_models.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/link_rich_text.dart';
+import '../../widgets/profile_avatar.dart';
 import '../../widgets/supabase_image.dart';
 import '../../widgets/translated_text.dart';
 import '../../../views/community/image_viewer_screen.dart';
@@ -41,12 +41,6 @@ class CommentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
     final imageMediaItems = comment.mediaUrls ?? const <PostMedia>[];
-    final initials = authorName
-        .split(' ')
-        .map((n) => n.isNotEmpty ? n[0].toUpperCase() : '')
-        .take(2)
-        .join();
-
     final timeAgo = comment.createdAt != null
         ? formatTimeAgo(comment.createdAt!)
         : ViewConstants.unknownTime.tr();
@@ -65,62 +59,10 @@ class CommentCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (authorPhotoUrl != null)
-                ClipOval(
-                  child: CachedNetworkImage(
-                    imageUrl: authorPhotoUrl!,
-                    width: 36.d,
-                    height: 36.d,
-                    fit: BoxFit.cover,
-                    placeholder: (context, url) => Container(
-                      width: 36.d,
-                      height: 36.d,
-                      color: theme.dividerColor,
-                      child: Center(
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: theme.primary,
-                        ),
-                      ),
-                    ),
-                    errorWidget: (context, url, error) => Container(
-                      width: 36.w,
-                      height: 36.h,
-                      decoration: BoxDecoration(
-                        color: theme.dividerColor,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: Text(
-                          initials,
-                          style: TextStyle(
-                            color: theme.primaryText,
-                            fontWeight: FontWeight.bold,
-                            fontSize: AppConstants.font12Px.f,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                )
-              else
-                Container(
-                  width: 36.w,
-                  height: 36.w,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: theme.dividerColor,
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    initials,
-                    style: TextStyle(
-                      color: theme.primaryText,
-                      fontWeight: FontWeight.bold,
-                      fontSize: AppConstants.font12Px.f,
-                    ),
-                  ),
-                ),
+              ProfileAvatar(
+                url: authorPhotoUrl,
+                size: 36.d,
+              ),
               SizedBox(width: AppConstants.gap12Px.w),
               Expanded(
                 child: Column(

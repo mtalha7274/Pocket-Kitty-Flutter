@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'dart:ui' as ui;
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -23,6 +22,7 @@ import '../../views/community/post_detail_screen.dart';
 import '../../views/community/user_profile_screen.dart';
 import '../../views/sheets/post_options_sheet.dart';
 import '../../widgets/link_rich_text.dart';
+import '../../widgets/profile_avatar.dart';
 import '../../widgets/supabase_image.dart';
 import '../../widgets/translated_text.dart';
 
@@ -53,12 +53,6 @@ class _PostCardState extends State<PostCard> {
     final theme = context.watch<ThemeProvider>().baseTheme;
     final authorName = widget.post.authorName ?? ViewConstants.unknown.tr();
     final authorPhotoUrl = widget.post.authorPhotoUrl;
-
-    final initials = authorName
-        .split(' ')
-        .map((n) => n.isNotEmpty ? n[0].toUpperCase() : '')
-        .take(2)
-        .join();
 
     final timeAgo = widget.post.createdAt != null
         ? formatTimeAgo(widget.post.createdAt!)
@@ -102,25 +96,10 @@ class _PostCardState extends State<PostCard> {
                       behavior: HitTestBehavior.opaque,
                       child: Row(
                         children: [
-                          if (authorPhotoUrl != null)
-                            ClipOval(
-                              child: CachedNetworkImage(
-                                imageUrl: authorPhotoUrl,
-                                width: 40.d,
-                                height: 40.d,
-                                fit: BoxFit.cover,
-                                filterQuality: FilterQuality.none,
-                                placeholder: (context, url) => Container(
-                                  width: 40.d,
-                                  height: 40.d,
-                                  color: theme.dividerColor,
-                                ),
-                                errorWidget: (context, url, error) =>
-                                    _noImagePlaceholder(theme, initials),
-                              ),
-                            )
-                          else
-                            _noImagePlaceholder(theme, initials),
+                          ProfileAvatar(
+                            url: authorPhotoUrl,
+                            size: 40.d,
+                          ),
                           SizedBox(width: AppConstants.gap12Px.w),
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -216,27 +195,6 @@ class _PostCardState extends State<PostCard> {
     );
 
     return card;
-  }
-
-  Container _noImagePlaceholder(BaseTheme theme, String initials) {
-    return Container(
-      width: 40.w,
-      height: 40.h,
-      decoration: BoxDecoration(
-        color: theme.dividerColor,
-        shape: BoxShape.circle,
-      ),
-      child: Center(
-        child: Text(
-          initials,
-          style: TextStyle(
-            color: theme.primaryText,
-            fontWeight: FontWeight.bold,
-            fontSize: AppConstants.font14Px.f,
-          ),
-        ),
-      ),
-    );
   }
 
   bool _isOwnPost(BuildContext context) {

@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:in_app_review/in_app_review.dart';
@@ -22,6 +21,7 @@ import 'package:pet_assistant/viewmodels/auth_view_model.dart';
 import 'package:pet_assistant/viewmodels/notifications_view_model.dart';
 import 'package:pet_assistant/viewmodels/providers/theme_provider.dart';
 import 'package:pet_assistant/widgets/custom_app_bar.dart';
+import 'package:pet_assistant/widgets/profile_avatar.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -69,11 +69,6 @@ class SettingsScreen extends StatelessWidget {
     final name = appUser?.name ?? ViewConstants.unknown.tr();
     final subtext = appUser?.email ?? '';
     final photoUrl = appUser?.photoUrl;
-    final initials = name
-        .split(' ')
-        .map((n) => n.isNotEmpty ? n[0].toUpperCase() : '')
-        .take(2)
-        .join();
 
     return Material(
       color: Colors.transparent,
@@ -98,63 +93,9 @@ class SettingsScreen extends StatelessWidget {
           ),
           child: Row(
             children: [
-              ClipOval(
-                child: photoUrl != null && photoUrl.isNotEmpty
-                    ? CachedNetworkImage(
-                        imageUrl: photoUrl,
-                        width: 64.w,
-                        height: 64.w,
-                        fit: BoxFit.cover,
-                        filterQuality: FilterQuality.none,
-                        placeholder: (context, url) => Container(
-                          width: 64.w,
-                          height: 64.w,
-                          color: theme.dividerColor,
-                          child: Center(
-                            child: Text(
-                              initials,
-                              style: TextStyle(
-                                color: theme.primaryText,
-                                fontWeight: FontWeight.bold,
-                                fontSize: AppConstants.font18Px.f,
-                              ),
-                            ),
-                          ),
-                        ),
-                        errorWidget: (context, url, error) => Container(
-                          width: 64.w,
-                          height: 64.w,
-                          color: theme.dividerColor,
-                          child: Center(
-                            child: Text(
-                              initials,
-                              style: TextStyle(
-                                color: theme.primaryText,
-                                fontWeight: FontWeight.bold,
-                                fontSize: AppConstants.font18Px.f,
-                              ),
-                            ),
-                          ),
-                        ),
-                      )
-                    : Container(
-                        width: 64.w,
-                        height: 64.w,
-                        decoration: BoxDecoration(
-                          color: theme.dividerColor,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Center(
-                          child: Text(
-                            initials,
-                            style: TextStyle(
-                              color: theme.primaryText,
-                              fontWeight: FontWeight.bold,
-                              fontSize: AppConstants.font18Px.f,
-                            ),
-                          ),
-                        ),
-                      ),
+              ProfileAvatar(
+                url: photoUrl,
+                size: 64.d,
               ),
               SizedBox(width: AppConstants.gap16Px.w),
               Expanded(
@@ -332,7 +273,8 @@ class SettingsScreen extends StatelessWidget {
       secondaryActionTitle: ViewConstants.cancel,
       primaryActionTitle: ViewConstants.deleteAccount,
       secondaryAction: () {},
-      primaryAction: () => _signOutAndNavigate(context, authViewModel.deleteAccount),
+      primaryAction: () =>
+          _signOutAndNavigate(context, authViewModel.deleteAccount),
     );
   }
 

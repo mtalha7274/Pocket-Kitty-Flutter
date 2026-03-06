@@ -88,10 +88,10 @@ void main() async {
 
   await initializeSupabase();
   await initializeFirebase();
-  FirebaseMessagingService().init();
   initializeGoogleSignIn();
 
   await initializeDependencies();
+  FirebaseMessagingService().init();
   await switchToPortraitMode();
 
   try {

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:pet_assistant/main.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -83,6 +85,35 @@ class NotificationRepository {
             .delete()
             .eq('id', notificationId)
             .eq('recipient_id', userId);
+      },
+    );
+  }
+
+  Future<DataState<void>> saveDevice(String token) async {
+    final userId = _userId;
+    if (userId == null) return const DataSuccess(null);
+
+    final platform = Platform.isAndroid
+        ? DevicePlatform.android
+        : Platform.isIOS
+            ? DevicePlatform.ios
+            : DevicePlatform.web;
+    final now = DateTime.now();
+    final device = AppUserDevice(
+      createdAt: now,
+      userId: userId,
+      token: token,
+      platform: platform,
+      lastActiveAt: now,
+    );
+
+    final data = device.toJson();
+
+    return await ErrorHandler.onNetworkRequest<void>(
+      fetch: () async {
+        await _supabase
+            .from(AppConstants.devicesTable)
+            .upsert(data, onConflict: 'token');
       },
     );
   }

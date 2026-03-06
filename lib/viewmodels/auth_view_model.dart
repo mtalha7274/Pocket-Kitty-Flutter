@@ -8,6 +8,7 @@ import '../core/utils/enums.dart';
 import '../core/utils/helpers.dart';
 import '../core/constants/app_constants.dart';
 import '../core/resources/data_state.dart';
+import '../core/services/firebase_messaging_service.dart';
 import '../data/repositories/local/auth/auth_repo_local.dart';
 import '../data/repositories/remote/auth/auth_repository.dart';
 import '../data/repositories/remote/storage/storage_repository.dart';
@@ -154,6 +155,7 @@ class AuthViewModel extends ChangeNotifier {
           _shouldCompletePersonalDetails =
               _shouldCompletePersonalDetails || (userData.isNewUser);
           unawaited(_authRepoLocal.saveUser(user));
+          unawaited(FirebaseMessagingService().saveDeviceToken());
         }
         notifyListeners();
       } else if (result is DataFailed) {

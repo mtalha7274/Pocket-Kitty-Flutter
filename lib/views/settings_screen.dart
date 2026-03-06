@@ -332,14 +332,7 @@ class SettingsScreen extends StatelessWidget {
       secondaryActionTitle: ViewConstants.cancel,
       primaryActionTitle: ViewConstants.deleteAccount,
       secondaryAction: () {},
-      primaryAction: () {
-        if (context.mounted) {
-          context.read<NotificationsViewModel>().stopUnreadBadgeWorker();
-          AppRouter.pushAndRemoveUntil(context, const AuthScreen(),
-              predicate: (route) => false);
-        }
-        authViewModel.deleteAccount();
-      },
+      primaryAction: () => _signOutAndNavigate(context, authViewModel.deleteAccount),
     );
   }
 
@@ -352,15 +345,20 @@ class SettingsScreen extends StatelessWidget {
       secondaryActionTitle: ViewConstants.cancel,
       primaryActionTitle: ViewConstants.logout,
       secondaryAction: () {},
-      primaryAction: () {
-        if (context.mounted) {
-          context.read<NotificationsViewModel>().stopUnreadBadgeWorker();
-          AppRouter.pushAndRemoveUntil(context, const AuthScreen(),
-              predicate: (route) => false);
-        }
-        authViewModel.signOut();
-      },
+      primaryAction: () => _signOutAndNavigate(context, authViewModel.signOut),
     );
+  }
+
+  Future<void> _signOutAndNavigate(
+    BuildContext context,
+    Future<void> Function() signOutAction,
+  ) async {
+    context.read<NotificationsViewModel>().stopUnreadBadgeWorker();
+    await signOutAction();
+    if (context.mounted) {
+      AppRouter.pushAndRemoveUntil(context, const AuthScreen(),
+          predicate: (route) => false);
+    }
   }
 
   Widget _buildSettingsItem(

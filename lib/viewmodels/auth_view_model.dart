@@ -78,6 +78,7 @@ class AuthViewModel extends ChangeNotifier {
             _authLoadingState = LoadingState.fetched;
             _lastProcessedEvent = null;
             unawaited(_authRepoLocal.deleteUser());
+            notifyListeners();
             break;
           case AuthChangeEvent.tokenRefreshed:
           default:

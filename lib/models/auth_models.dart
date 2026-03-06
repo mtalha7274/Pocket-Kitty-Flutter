@@ -170,7 +170,7 @@ class AppUser {
   final int? id;
   final String authId;
   final String name;
-  final String email;
+  final String? email;
   final String? photoUrl;
   final UserTier tier;
   final AccountStatus accountStatus;
@@ -183,7 +183,7 @@ class AppUser {
     this.id,
     required this.authId,
     required this.name,
-    required this.email,
+    this.email,
     this.photoUrl,
     this.tier = UserTier.free,
     this.accountStatus = AccountStatus.active,
@@ -197,7 +197,7 @@ class AppUser {
     return {
       'auth_id': authId,
       'name': name,
-      'email': email,
+      if (email != null) 'email': email,
       if (photoUrl != null) 'photo_url': photoUrl,
       'tier': tier.value,
       'account_status': accountStatus.value,

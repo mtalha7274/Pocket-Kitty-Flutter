@@ -58,17 +58,12 @@ class AuthViewModel extends ChangeNotifier {
         printLog('[AUTH] $event');
         switch (event) {
           case AuthChangeEvent.initialSession:
-            if (_user != null) {
-              await _createOrUpdateAppUser();
-            } else {
-              await _loadAppUser();
-            }
+            await _loadAppUser();
             break;
           case AuthChangeEvent.signedIn:
           case AuthChangeEvent.userUpdated:
             await _createOrUpdateAppUser();
             break;
-
           case AuthChangeEvent.signedOut:
             _user = null;
             _appUser = null;
@@ -77,8 +72,6 @@ class AuthViewModel extends ChangeNotifier {
             _lastProcessedEvent = null;
             break;
           case AuthChangeEvent.tokenRefreshed:
-            await _loadAppUser();
-            break;
           default:
             break;
         }
@@ -93,55 +86,19 @@ class AuthViewModel extends ChangeNotifier {
 
   Future<void> _loadAppUser() async {
     await _fetchAppUser(
-      fetchUser: () => _authRepository.getUserByAuthId(_user!.id),
+      fetchUser: (user) => _authRepository.getUserByAuthId(user.id),
     );
   }
 
   Future<void> _createOrUpdateAppUser() async {
-    if (_isFetchingAppUser) return;
-
-    _isFetchingAppUser = true;
-    _authLoadingState = LoadingState.fetching;
-    notifyListeners();
-
-    try {
-      if (_user == null) {
-        _appUser = null;
-        _authLoadingState = LoadingState.fetched;
-        notifyListeners();
-        return;
-      }
-
-      final result = await _authRepository.createOrUpdateUser(_user!);
-      if (result is DataSuccess) {
-        final userData = result.data;
-        final user = userData?.appUser;
-
-        if (user?.accountStatus == AccountStatus.deleted) {
-          _appUser = null;
-          _deletedAccountPopupPending = true;
-          _authLoadingState = LoadingState.fetched;
-          await signOut();
-        } else {
-          _appUser = user;
-          _shouldCompletePersonalDetails =
-              _shouldCompletePersonalDetails || (userData?.isNewUser ?? false);
-          _authLoadingState = LoadingState.fetched;
-        }
-        notifyListeners();
-      } else if (result is DataFailed) {
-        _appUser = null;
-        _authLoadingState = LoadingState.error;
-        _errorMessage = result.error;
-        await signOut();
-      }
-    } finally {
-      _isFetchingAppUser = false;
-    }
+    await _fetchAppUser(
+      fetchUser: (user) => _authRepository.createOrUpdateUser(user),
+      onError: () => signOut(),
+    );
   }
 
   Future<void> _fetchAppUser({
-    required Future<DataState<AppUser>> Function() fetchUser,
+    required Future<DataState<AppUserResult>> Function(User user) fetchUser,
     Function()? onError,
   }) async {
     if (_isFetchingAppUser) return;
@@ -158,10 +115,10 @@ class AuthViewModel extends ChangeNotifier {
         return;
       }
 
-      final result = await fetchUser();
+      final result = await fetchUser(_user!);
       if (result is DataSuccess) {
-        final user = result.data;
-        if (user?.accountStatus == AccountStatus.deleted) {
+        final user = result.data!.appUser;
+        if (user.accountStatus == AccountStatus.deleted) {
           _appUser = null;
           _deletedAccountPopupPending = true;
           _authLoadingState = LoadingState.fetched;
@@ -169,6 +126,8 @@ class AuthViewModel extends ChangeNotifier {
         } else {
           _appUser = user;
           _authLoadingState = LoadingState.fetched;
+          _shouldCompletePersonalDetails = _shouldCompletePersonalDetails ||
+              (result.data?.isNewUser ?? false);
         }
         notifyListeners();
       } else if (result is DataFailed) {

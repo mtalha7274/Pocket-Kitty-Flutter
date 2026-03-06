@@ -65,6 +65,9 @@ class _AuthScreenState extends State<AuthScreen> {
       return;
     }
     if (_authViewModel.appUser != null && mounted) {
+      printLog(
+          '[AUTH] shouldCompletePersonalDetails: ${_authViewModel.shouldCompletePersonalDetails}');
+
       AppRouter.pushAndRemoveUntil(
         context,
         _authViewModel.shouldCompletePersonalDetails

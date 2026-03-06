@@ -18,6 +18,7 @@ import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/popups/native_popup.dart';
 import 'personal_detail_screen.dart';
+
 import '../home.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -65,16 +66,15 @@ class _AuthScreenState extends State<AuthScreen> {
       return;
     }
     if (_authViewModel.appUser != null && mounted) {
-      printLog(
-          '[AUTH] shouldCompletePersonalDetails: ${_authViewModel.shouldCompletePersonalDetails}');
-
-      AppRouter.pushAndRemoveUntil(
-        context,
-        _authViewModel.shouldCompletePersonalDetails
-            ? const PersonalDetailScreen()
-            : const Home(),
-        predicate: (route) => false,
-      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        AppRouter.pushAndRemoveUntil(
+          context,
+          _authViewModel.shouldCompletePersonalDetails
+              ? const PersonalDetailScreen()
+              : const Home(),
+          predicate: (route) => false,
+        );
+      });
     }
   }
 

@@ -8,19 +8,15 @@ import 'package:easy_localization/easy_localization.dart';
 import '../../../core/constants/view_constants.dart';
 import '../../../core/resources/custom_exceptions.dart';
 import '../../../core/resources/interceptors/retry_on_disconnect.dart';
-import '../local/custom_cache_manager.dart';
 import 'api_manager.dart';
 
 class DioApiManager extends ApiManager {
   @override
   final String baseUrl;
 
-  @override
-  final CustomCacheManager cacheManager;
-
   final Dio _dio = Dio();
 
-  DioApiManager(this.baseUrl, this.cacheManager) {
+  DioApiManager(this.baseUrl) {
     _dio.interceptors.add(
         RetryOnDisconnectInterceptor(dio: _dio, connectivity: Connectivity()));
   }
@@ -174,7 +170,6 @@ class DioApiManager extends ApiManager {
       final url = '$baseUrl$endpoint';
       final response = await fetch(url);
       final data = _handleResponse(response);
-      cacheManager.setCache(key: url, value: data);
       return data;
     } on CustomException {
       rethrow;

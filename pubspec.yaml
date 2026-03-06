@@ -37,7 +37,6 @@ dependencies:
   flutter_image_compress: ^2.4.0
   dio: ^5.8.0+1
   path_provider: ^2.1.5
-  api_repo: ^0.0.2
   syncfusion_flutter_charts: ^31.2.18
   flutter_ruler_slider: ^0.0.7
   supabase_flutter: ^2.12.0

@@ -62,18 +62,6 @@ class AppUserLocation {
     );
   }
 
-  factory AppUserLocation.fromStorageJson(Map<String, dynamic> json) {
-    return AppUserLocation(
-      id: json['id'] as int?,
-      city: json['city'] as String,
-      country: json['country'] as String,
-      countryCode: json['countryCode'] as String,
-      lat: jsonToDouble(json['lat']),
-      lng: jsonToDouble(json['lng']),
-      countryId: json['country_id'] as int?,
-    );
-  }
-
   Map<String, dynamic> toJson() {
     return {
       if (id != null) 'id': id,
@@ -83,6 +71,17 @@ class AppUserLocation {
       if (lat != null) 'lat': lat,
       if (lng != null) 'lng': lng,
       if (countryId != null) 'country_id': countryId,
+    };
+  }
+
+  Map<String, dynamic> toStorageJson() {
+    return {
+      'id': id,
+      'city': city,
+      'countries': {'country': country, 'iso2': countryCode},
+      'lat': lat,
+      'lng': lng,
+      'country_id': countryId,
     };
   }
 
@@ -131,6 +130,17 @@ class AppUserDevice {
       'platform': platform.value,
       if (lastActiveAt != null)
         'last_active_at': lastActiveAt!.toUtc().toIso8601String(),
+    };
+  }
+
+  Map<String, dynamic> toStorageJson() {
+    return {
+      'id': id,
+      'created_at': createdAt.toUtc().toIso8601String(),
+      'user_id': userId,
+      'token': token,
+      'platform': platform.value,
+      'last_active_at': lastActiveAt?.toUtc().toIso8601String(),
     };
   }
 
@@ -208,12 +218,28 @@ class AppUser {
     };
   }
 
+  Map<String, dynamic> toStorageJson() {
+    return {
+      'id': id,
+      'auth_id': authId,
+      'name': name,
+      'email': email,
+      'photo_url': photoUrl,
+      'tier': tier.value,
+      'account_status': accountStatus.value,
+      'created_at': createdAt.toUtc().toIso8601String(),
+      'last_active_at': lastActiveAt?.toUtc().toIso8601String(),
+      'locations': location?.toStorageJson(),
+      'bio': bio,
+    };
+  }
+
   factory AppUser.fromJson(Map<String, dynamic> json) {
     return AppUser(
       id: json['id'] as int?,
       authId: json['auth_id'] as String,
       name: json['name'] as String,
-      email: json['email'] as String,
+      email: json['email'] as String?,
       photoUrl: json['photo_url'] as String?,
       tier: UserTier.fromString(json['tier'] as String? ?? 'FREE'),
       accountStatus: AccountStatus.fromString(

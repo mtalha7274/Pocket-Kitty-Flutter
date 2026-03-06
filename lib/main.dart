@@ -146,7 +146,7 @@ class _BaseAppState extends State<BaseApp> {
       locale: context.locale,
       color: themeProvider.baseTheme.primary,
       theme: themeProvider.baseTheme.themeData,
-      home: authViewModel.user == null ? const AuthScreen() : const Home(),
+      home: authViewModel.appUser == null ? const AuthScreen() : const Home(),
     );
   }
 }

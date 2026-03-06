@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -7,12 +8,14 @@ import '../core/utils/enums.dart';
 import '../core/utils/helpers.dart';
 import '../core/constants/app_constants.dart';
 import '../core/resources/data_state.dart';
+import '../data/repositories/local/auth/auth_repo_local.dart';
 import '../data/repositories/remote/auth/auth_repository.dart';
 import '../data/repositories/remote/storage/storage_repository.dart';
 import '../models/auth_models.dart';
 
 class AuthViewModel extends ChangeNotifier {
   final AuthRepository _authRepository;
+  final AuthRepoLocal _authRepoLocal;
   final StorageRepository _storageRepository;
   User? _user;
   AppUser? _appUser;
@@ -23,7 +26,11 @@ class AuthViewModel extends ChangeNotifier {
 
   AuthChangeEvent? _lastProcessedEvent;
 
-  AuthViewModel(this._authRepository, this._storageRepository) {
+  AuthViewModel(
+    this._authRepository,
+    this._authRepoLocal,
+    this._storageRepository,
+  ) {
     _init();
   }
 
@@ -70,6 +77,7 @@ class AuthViewModel extends ChangeNotifier {
             _shouldCompletePersonalDetails = false;
             _authLoadingState = LoadingState.fetched;
             _lastProcessedEvent = null;
+            unawaited(_authRepoLocal.deleteUser());
             break;
           case AuthChangeEvent.tokenRefreshed:
           default:
@@ -84,7 +92,15 @@ class AuthViewModel extends ChangeNotifier {
     });
   }
 
-  Future<void> _loadAppUser() async {
+  FutureOr<void> _loadAppUser() async {
+    final user = _authRepoLocal.getUser();
+    if (user != null) {
+      _appUser = user;
+      _authLoadingState = LoadingState.fetched;
+      notifyListeners();
+      return;
+    }
+
     await _fetchAppUser(
       fetchUser: (user) => _authRepository.getUserByAuthId(user.id),
     );
@@ -117,7 +133,8 @@ class AuthViewModel extends ChangeNotifier {
 
       final result = await fetchUser(_user!);
       if (result is DataSuccess) {
-        final user = result.data!.appUser;
+        final userData = result.data!;
+        final user = userData.appUser;
         if (user.accountStatus == AccountStatus.deleted) {
           _appUser = null;
           _deletedAccountPopupPending = true;
@@ -126,8 +143,9 @@ class AuthViewModel extends ChangeNotifier {
         } else {
           _appUser = user;
           _authLoadingState = LoadingState.fetched;
-          _shouldCompletePersonalDetails = _shouldCompletePersonalDetails ||
-              (result.data?.isNewUser ?? false);
+          _shouldCompletePersonalDetails =
+              _shouldCompletePersonalDetails || (userData.isNewUser);
+          unawaited(_authRepoLocal.saveUser(user));
         }
         notifyListeners();
       } else if (result is DataFailed) {
@@ -159,7 +177,6 @@ class AuthViewModel extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
-    _shouldCompletePersonalDetails = false;
     await _authRepository.signOut();
   }
 

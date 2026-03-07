@@ -1,7 +1,7 @@
 name: pet_assistant
 description: "A new Flutter project."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+5
 
 environment:
   sdk: ^3.6.0
@@ -30,14 +30,12 @@ dependencies:
   firebase_core: ^3.12.1
   firebase_analytics: ^11.4.4
   firebase_crashlytics: ^4.3.4
-  google_mobile_ads: ^5.3.1
   share_plus: ^10.1.4
   image_picker: ^1.1.2
   path: ^1.9.0
   flutter_image_compress: ^2.4.0
   dio: ^5.8.0+1
   path_provider: ^2.1.5
-  api_repo: ^0.0.2
   syncfusion_flutter_charts: ^31.2.18
   flutter_ruler_slider: ^0.0.7
   supabase_flutter: ^2.12.0

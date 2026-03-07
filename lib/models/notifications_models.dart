@@ -84,3 +84,92 @@ class NotificationData {
     );
   }
 }
+
+enum DevicePlatform {
+  ios,
+  android,
+  web;
+
+  String get value {
+    switch (this) {
+      case DevicePlatform.ios:
+        return 'IOS';
+      case DevicePlatform.android:
+        return 'ANDROID';
+      case DevicePlatform.web:
+        return 'WEB';
+    }
+  }
+
+  static DevicePlatform fromString(String value) {
+    switch (value.toUpperCase()) {
+      case 'IOS':
+        return DevicePlatform.ios;
+      case 'ANDROID':
+        return DevicePlatform.android;
+      case 'WEB':
+        return DevicePlatform.web;
+      default:
+        return DevicePlatform.android;
+    }
+  }
+}
+
+class AppUserDevice {
+  final int? id;
+  final DateTime createdAt;
+  final int userId;
+  final String token;
+  final DevicePlatform platform;
+  final DateTime? lastActiveAt;
+
+  AppUserDevice({
+    this.id,
+    required this.createdAt,
+    required this.userId,
+    required this.token,
+    required this.platform,
+    this.lastActiveAt,
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'user_id': userId,
+      'token': token,
+      'platform': platform.value,
+      if (lastActiveAt != null)
+        'last_active_at': lastActiveAt!.toUtc().toIso8601String(),
+    };
+  }
+
+  factory AppUserDevice.fromJson(Map<String, dynamic> json) {
+    return AppUserDevice(
+      id: json['id'] as int?,
+      createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
+      userId: json['user_id'] as int,
+      token: json['token'] as String,
+      platform: DevicePlatform.fromString(json['platform'] as String),
+      lastActiveAt: json['last_active_at'] != null
+          ? DateTime.parse(json['last_active_at'] as String).toLocal()
+          : null,
+    );
+  }
+
+  AppUserDevice copyWith({
+    int? id,
+    DateTime? createdAt,
+    int? userId,
+    String? token,
+    DevicePlatform? platform,
+    DateTime? lastActiveAt,
+  }) {
+    return AppUserDevice(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      userId: userId ?? this.userId,
+      token: token ?? this.token,
+      platform: platform ?? this.platform,
+      lastActiveAt: lastActiveAt ?? this.lastActiveAt,
+    );
+  }
+}

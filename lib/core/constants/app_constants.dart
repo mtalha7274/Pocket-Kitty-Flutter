@@ -75,6 +75,7 @@ class AppConstants {
   static const String commentLikesTable = 'comment_likes';
   static const String locationsTable = 'locations';
   static const String notificationsTable = 'notifications';
+  static const String devicesTable = 'devices';
 
   // Supabase Views
   static const String postsFeedView = 'posts_feed';

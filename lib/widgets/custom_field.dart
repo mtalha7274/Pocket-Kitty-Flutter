@@ -10,6 +10,10 @@ class CustomField extends StatelessWidget {
   final BaseTheme theme;
   final FocusNode? focusNode;
   final int maxLines;
+  final int? minLines;
+  final int? maxLength;
+  final String? errorText;
+  final TextCapitalization textCapitalization;
   final ValueChanged<String>? onChanged;
   final TextInputType? textInputType;
   final TextAlign textAlign;
@@ -23,6 +27,10 @@ class CustomField extends StatelessWidget {
     required this.theme,
     this.focusNode,
     this.maxLines = 1,
+    this.minLines,
+    this.maxLength,
+    this.errorText,
+    this.textCapitalization = TextCapitalization.none,
     this.onChanged,
     this.textInputType,
     this.textAlign = TextAlign.start,
@@ -44,6 +52,9 @@ class CustomField extends StatelessWidget {
         controller: controller,
         focusNode: focusNode,
         maxLines: maxLines,
+        minLines: minLines,
+        maxLength: maxLength,
+        textCapitalization: textCapitalization,
         keyboardType: textInputType,
         textAlign: textAlign,
         style: AppFonts.text,
@@ -53,22 +64,30 @@ class CustomField extends StatelessWidget {
           filled: true,
           fillColor: theme.inputBackground,
           contentPadding: contentPadding ?? EdgeInsets.all(15.w),
+          errorText: errorText,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide(
-              color: theme.inputBorder,
+              color: theme.inputBorder.withAlpha(120),
             ),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide(
-              color: theme.inputBorder,
+              color: theme.inputBorder.withAlpha(120),
             ),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide(
               color: theme.primary.withAlpha(128),
+              width: 2.w,
+            ),
+          ),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(
+              color: theme.critical,
               width: 2.w,
             ),
           ),

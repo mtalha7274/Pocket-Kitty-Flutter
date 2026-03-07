@@ -17,6 +17,8 @@ import '../../core/utils/ui_utils.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/popups/native_popup.dart';
+import 'personal_detail_screen.dart';
+
 import '../home.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -35,6 +37,11 @@ class _AuthScreenState extends State<AuthScreen> {
     super.initState();
     _authViewModel = context.read<AuthViewModel>();
     _authViewModel.addListener(_onAuthStateChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _onAuthStateChanged();
+      }
+    });
   }
 
   @override
@@ -49,7 +56,8 @@ class _AuthScreenState extends State<AuthScreen> {
       showNativePopup(
         context,
         title: ViewConstants.accountDeletedTitle,
-        description: ViewConstants.accountDeletedDescription,
+        description:
+            "${ViewConstants.accountDeletedDescriptionPart1.tr()}, ${ViewConstants.accountDeletedDescriptionPart2.tr()}",
         secondaryActionTitle: ViewConstants.cancel,
         primaryActionTitle: ViewConstants.contactUs,
         secondaryAction: () {},
@@ -58,8 +66,15 @@ class _AuthScreenState extends State<AuthScreen> {
       return;
     }
     if (_authViewModel.appUser != null && mounted) {
-      AppRouter.pushAndRemoveUntil(context, const Home(),
-          predicate: (route) => false);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        AppRouter.pushAndRemoveUntil(
+          context,
+          _authViewModel.shouldCompletePersonalDetails
+              ? const PersonalDetailScreen()
+              : const Home(),
+          predicate: (route) => false,
+        );
+      });
     }
   }
 
@@ -115,8 +130,8 @@ class _AuthScreenState extends State<AuthScreen> {
               Column(
                 children: [
                   _buildGoogleButton(authViewModel),
-                  Gap(AppConstants.gap16Px.h),
-                  _buildAppleButton(),
+                  // Gap(AppConstants.gap16Px.h),
+                  // _buildAppleButton(),
                   Gap(AppConstants.gap32Px.h),
                   _buildTermsText(),
                   Gap(AppConstants.gap16Px.h),

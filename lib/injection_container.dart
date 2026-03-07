@@ -7,7 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/constants/app_constants.dart';
 import 'core/services/firebase_remote_config.dart';
-import 'data/managers/local/custom_cache_manager.dart';
 import 'data/managers/local/local_storage.dart';
 import 'data/managers/local/shared_preference.dart';
 import 'data/managers/remote/api_manager.dart';
@@ -25,6 +24,7 @@ import 'data/repositories/remote/auth/auth_repository.dart';
 import 'data/repositories/remote/location/location_repository.dart';
 import 'data/repositories/remote/notifications/notification_repository.dart';
 import 'data/repositories/remote/posts/post_repository.dart';
+import 'data/repositories/remote/posts/user_repository.dart';
 import 'data/repositories/remote/storage/storage_repository.dart';
 import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/community_feed_view_model.dart';
@@ -64,10 +64,8 @@ Future<void> initializeDependencies() async {
   // Managers
   sl.registerSingleton<LocalStorageManager>(
       SharedPreferenceManager(sl<SharedPreferences>()));
-  sl.registerSingleton<CustomCacheManager>(
-      CustomCacheManager(sl<LocalStorageManager>()));
-  sl.registerSingleton<ApiManager>(
-      DioApiManager(AppConstants.countryUrl, sl<CustomCacheManager>()),
+
+  sl.registerSingleton<ApiManager>(DioApiManager(AppConstants.countryUrl),
       instanceName: AppConstants.countryUrl);
 
   // Repositories
@@ -86,6 +84,7 @@ Future<void> initializeDependencies() async {
       () => SupabaseAuthService(sl()));
   sl.registerLazySingleton<AuthRepository>(() => AuthRepository(sl(), sl()));
   sl.registerLazySingleton<PostRepository>(() => PostRepository(sl()));
+  sl.registerLazySingleton<UserRepository>(() => UserRepository(sl()));
   sl.registerLazySingleton<StorageRepository>(() => StorageRepository(sl()));
   sl.registerLazySingleton<LocationRepository>(() => LocationRepository(sl()));
   sl.registerLazySingleton<NotificationRepository>(
@@ -99,7 +98,8 @@ Future<void> initializeDependencies() async {
       () => LanguageProvider(sl<LanguageRepo>()));
   sl.registerFactory<InfoProvider>(
       () => InfoProvider(sl<CountryRepo>(), sl<LocalStorageManager>()));
-  sl.registerFactory<AuthViewModel>(() => AuthViewModel(sl<AuthRepository>()));
+  sl.registerFactory<AuthViewModel>(() => AuthViewModel(
+      sl<AuthRepository>(), sl<AuthRepoLocal>(), sl<StorageRepository>()));
   sl.registerFactory<CommunityFeedViewModel>(() => CommunityFeedViewModel(
       sl<PostRepository>(), sl<LocationRepoLocal>(), sl<StorageRepository>()));
   sl.registerLazySingleton<CreatePostViewModel>(

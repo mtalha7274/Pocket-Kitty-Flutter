@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../utils/helpers.dart';
+import '../../injection_container.dart';
+import '../../data/repositories/remote/notifications/notification_repository.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -33,7 +36,6 @@ class FirebaseMessagingService {
     await _setupLocalNotifications();
     _configureForegroundNotification();
     _configureNotificationTapHandlers();
-    await _logToken();
   }
 
   Future<void> requestPermission() async {
@@ -125,22 +127,10 @@ class FirebaseMessagingService {
     printLog('Local notification tapped: ${response.payload}');
   }
 
-  Future<String?> getToken() async {
-    try {
-      final token = await _messaging.getToken();
-      return token;
-    } catch (e) {
-      printLog('FCM token error: $e');
-      return null;
+  Future<void> saveDeviceToken() async {
+    String? token = await _messaging.getToken().catchError((e) => null);
+    if (token != null) {
+      unawaited(sl<NotificationRepository>().saveDevice(token));
     }
-  }
-
-  void onTokenRefresh(Function(String) callback) {
-    _messaging.onTokenRefresh.listen(callback);
-  }
-
-  Future<void> _logToken() async {
-    final token = await getToken();
-    printLog('FCM Token: $token');
   }
 }

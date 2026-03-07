@@ -144,7 +144,7 @@ class AuthViewModel extends ChangeNotifier {
       if (result is DataSuccess) {
         final userData = result.data!;
         final user = userData.appUser;
-        if (user.accountStatus == AccountStatus.deleted) {
+        if (user.deletedAt != null) {
           _appUser = null;
           _deletedAccountPopupPending = true;
           _authLoadingState = LoadingState.fetched;
@@ -203,8 +203,7 @@ class AuthViewModel extends ChangeNotifier {
   Future<void> deleteAccount() async {
     final user = _appUser;
     if (user == null) return;
-    _authRepository
-        .updateUser(user.copyWith(accountStatus: AccountStatus.deleted));
+    _authRepository.updateUser(user.copyWith(deletedAt: DateTime.now()));
     await signOut();
   }
 

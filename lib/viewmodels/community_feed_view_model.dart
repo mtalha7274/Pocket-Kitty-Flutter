@@ -286,6 +286,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
 
   Future<void> uploadPostInBackground({
     required Post optimisticPost,
+    String? title,
     required String content,
     required PostTopic topic,
     required List<String> originalImagePaths,
@@ -302,8 +303,12 @@ class CommunityFeedViewModel extends ChangeNotifier {
     }
 
     final now = DateTime.now();
+    final normalizedTitle = title?.trim();
     final postToInsert = Post(
       authorId: appUser.id!,
+      title: (normalizedTitle == null || normalizedTitle.isEmpty)
+          ? null
+          : normalizedTitle,
       content: content,
       topic: topic,
       mediaUrls: null,

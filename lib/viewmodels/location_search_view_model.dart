@@ -76,7 +76,7 @@ class LocationSearchViewModel extends ChangeNotifier {
         final List<dynamic> jsonList = jsonDecode(stored);
         _recentSearches = jsonList
             .map((json) =>
-                AppUserLocation.fromStorageJson(json as Map<String, dynamic>))
+                AppUserLocation.fromJson(json as Map<String, dynamic>))
             .toList();
         notifyListeners();
       } catch (e) {
@@ -86,7 +86,7 @@ class LocationSearchViewModel extends ChangeNotifier {
   }
 
   Future<void> _saveRecentSearches() async {
-    final jsonList = _recentSearches.map((loc) => loc.toJson()).toList();
+    final jsonList = _recentSearches.map((loc) => loc.toStorageJson()).toList();
     await _localStorageManager.setString(
       key: AppConstants.recentLocationSearches,
       value: jsonEncode(jsonList),

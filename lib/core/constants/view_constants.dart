@@ -7,7 +7,16 @@ class ViewConstants {
   static const String cameraAccessDenied = 'cameraAccessDenied';
   static const String googleSignInError = 'googleSignInError';
   static const String userNotFound = 'userNotFound';
+  static const String nameCannotBeEmpty = 'nameCannotBeEmpty';
+  static const String enterYourFullName = 'enterYourFullName';
+  static const String tellPeopleAboutYou = 'tellPeopleAboutYou';
+  static const String personalDetails = 'personalDetails';
+  static const String makeProfileFeelLikeYou = 'makeProfileFeelLikeYou';
+  static const String personalDetailSubtitle = 'personalDetailSubtitle';
+  static const String name = 'name';
+  static const String bio = 'bio';
   static const String somethingWentWrong = 'somethingWentWrong';
+  static const String failedToUpdateUser = 'failedToUpdateUser';
 
   // Info Messages
   static const String noEmailAppAvailable = "noEmailAppAvailable";
@@ -28,6 +37,7 @@ class ViewConstants {
   static const String rateApp = "rateApp";
   static const String shareApp = "shareApp";
   static const String contactUs = "contactUs";
+  static const String message = "message";
   static const String settings = "settings";
   static const String home = "home";
   static const String search = "search";
@@ -103,7 +113,10 @@ class ViewConstants {
   static const String deleteAccountConfirmDescription =
       "deleteAccountConfirmDescription";
   static const String accountDeletedTitle = "accountDeletedTitle";
-  static const String accountDeletedDescription = "accountDeletedDescription";
+  static const String accountDeletedDescriptionPart1 =
+      "accountDeletedDescriptionPart1";
+  static const String accountDeletedDescriptionPart2 =
+      "accountDeletedDescriptionPart2";
 
   // Health Dashboard
   static const String healthDashboard = "healthDashboard";
@@ -132,11 +145,14 @@ class ViewConstants {
   static const String lostAndFound = "lostAndFound";
   static const String memorial = "memorial";
   static const String support = "support";
+  static const String joined = "joined";
   static const String location = "location";
   static const String lostPet = "lostPet";
   static const String funnyMoment = "funnyMoment";
   static const String createPost = "createPost";
   static const String postAction = "postAction";
+  static const String addHeading = "addHeading";
+  static const String postHeadingHint = "postHeadingHint";
   static const String shareYourStoryHint = "shareYourStoryHint";
   static const String postReviewWarning = "postReviewWarning";
   static const String cuteMoment = "cuteMoment";
@@ -159,6 +175,8 @@ class ViewConstants {
   static const String termsAgreement = "termsAgreement";
   static const String youAgreeToOur = "youAgreeToOur";
   static const String noPosts = "noPosts";
+  static const String posts = "posts";
+  static const String noPostsYet = "noPostsYet";
   static const String noComments = "noComments";
   static const String delete = "delete";
   static const String deleteComment = "deleteComment";

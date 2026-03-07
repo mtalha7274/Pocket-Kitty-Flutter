@@ -17,6 +17,7 @@ termsAndConditions,Terms and Conditions
 rateApp,Rate App
 shareApp,Share App
 contactUs,Contact Us
+message,Message
 settings,Settings
 home,Home
 search,Search
@@ -106,11 +107,14 @@ funnyMoments,Funny Moments
 lostAndFound,Lost & Found
 memorial,Memorial
 support,Support
+joined,Joined
 location,Location
 lostPet,Lost Pet
 funnyMoment,Funny Moment
 createPost,Create Post
 postAction,Post
+addHeading,Add heading
+postHeadingHint,Add a title
 shareYourStoryHint,Share your story...
 postReviewWarning,Your post will be reviewed before being visible to the community.
 cuteMoment,Cute Moment
@@ -131,8 +135,18 @@ termsAgreement,By continuing
 youAgreeToOur,you agree to our {} and {}
 googleSignInError,Failed to sign in with Google. Please try again.
 noPosts,No posts
+posts,Posts
+noPostsYet,No posts yet.
 noComments,No comments
 userNotFound,User not found
+nameCannotBeEmpty,Name cannot be empty
+enterYourFullName,Enter your full name
+tellPeopleAboutYou,Tell people a little about you
+personalDetails,Personal Details
+makeProfileFeelLikeYou,Make your profile feel like you
+personalDetailSubtitle,Add your name, photo and a short bio so your community profile looks complete.
+name,Name
+bio,Bio
 delete,Delete
 deleteComment,Delete Comment
 deleteCommentDescription,This comment will be permanently removed and cannot be recovered.
@@ -163,6 +177,7 @@ recommendations,Recommendations
 otherTopics,Others
 story,Story
 somethingWentWrong,Something went wrong. Please try again.
+failedToUpdateUser,Failed to update user
 worldwide,Worldwide
 searchLocation,Select Location
 searchLocationHint,Search city
@@ -192,4 +207,5 @@ logoutConfirmDescription,Are you sure you want to logout?
 deleteAccount,Delete Account
 deleteAccountConfirmDescription,Are you sure you want to delete your account? This action cannot be undone.
 accountDeletedTitle,Account Deleted
-accountDeletedDescription,Your account has been deleted. To reactivate your account, please contact our support team.
+accountDeletedDescriptionPart1,Your account has been deleted. To reactivate your account
+accountDeletedDescriptionPart2,please contact our support team.

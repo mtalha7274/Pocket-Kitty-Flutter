@@ -19,6 +19,7 @@ import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/notifications_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/community_feed_widgets/topics_tile.dart';
+import '../../widgets/profile_avatar.dart';
 import '../../widgets/translated_text.dart';
 import '../../widgets/community_feed_widgets/post_card.dart';
 import '../../widgets/community_feed_widgets/skeleton_post_card.dart';
@@ -41,6 +42,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   bool _hasLoadedInitialPosts = false;
   bool _isInitialLoad = true;
   bool _hasStartedNotificationBadgeWorker = false;
+  bool _isLoadingInitialPosts = false;
+  bool _didInitialLoadBeforeAuthReady = false;
+  bool _hasRefreshedWithAuthContext = false;
 
   final List<PostTopic> _topics = PostTopic.values;
   List<String> get _filters => [
@@ -77,30 +81,66 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   }
 
   void _onAuthStateChanged() {
-    if (!_hasLoadedInitialPosts) {
-      _checkAndLoadPosts();
-    }
+    _checkAndLoadPosts();
   }
 
   void _checkAndLoadPosts() {
-    if (_authViewModel.authLoadingState == LoadingState.fetched && mounted) {
-      if (!_hasStartedNotificationBadgeWorker) {
-        _hasStartedNotificationBadgeWorker = true;
-        _notificationBadgeViewModel.startUnreadBadgeWorker();
-      }
+    if (!mounted) return;
 
-      if (_hasLoadedInitialPosts) return;
+    final isAuthReady = _authViewModel.authLoadingState == LoadingState.fetched;
 
-      final viewModel = context.read<CommunityFeedViewModel>();
-      viewModel.loadPosts(refresh: true).whenComplete(() {
-        if (mounted) {
-          setState(() {
-            _isInitialLoad = false;
-            _hasLoadedInitialPosts = true;
-          });
-        }
-      });
+    if (isAuthReady && !_hasStartedNotificationBadgeWorker) {
+      _hasStartedNotificationBadgeWorker = true;
+      _notificationBadgeViewModel.startUnreadBadgeWorker();
     }
+
+    if (_hasLoadedInitialPosts) {
+      _refreshWithAuthContextIfNeeded(isAuthReady);
+      return;
+    }
+
+    _loadInitialPosts(isAuthReady: isAuthReady);
+  }
+
+  void _loadInitialPosts({required bool isAuthReady}) {
+    if (_isLoadingInitialPosts) return;
+
+    _isLoadingInitialPosts = true;
+    _didInitialLoadBeforeAuthReady = !isAuthReady;
+
+    final viewModel = context.read<CommunityFeedViewModel>();
+    viewModel.loadPosts(refresh: true).whenComplete(() {
+      _isLoadingInitialPosts = false;
+      if (!mounted) return;
+      setState(() {
+        _isInitialLoad = false;
+        _hasLoadedInitialPosts = true;
+      });
+      _refreshWithAuthContextIfNeeded(
+        _authViewModel.authLoadingState == LoadingState.fetched,
+      );
+    });
+  }
+
+  void _refreshWithAuthContextIfNeeded(bool isAuthReady) {
+    if (!isAuthReady ||
+        !_didInitialLoadBeforeAuthReady ||
+        _hasRefreshedWithAuthContext) {
+      return;
+    }
+
+    final viewModel = context.read<CommunityFeedViewModel>();
+    final locationType = viewModel.locationType;
+    final needsUserLocation = locationType == LocationType.city ||
+        locationType == LocationType.country;
+    _hasRefreshedWithAuthContext = true;
+
+    if (!needsUserLocation) return;
+
+    viewModel.loadPosts(
+      topic: _getTopicFromFilter(_selectedFilterIndex),
+      refresh: true,
+    );
   }
 
   void _onScroll() {
@@ -204,10 +244,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                         onPressed: () {
                           AppRouter.push(context, const SettingsScreen());
                         },
-                        icon: Icon(
-                          Icons.person_outline,
-                          color: theme.primaryText,
-                          size: 24.d,
+                        icon: ProfileAvatar(
+                          url: context.watch<AuthViewModel>().appUser?.photoUrl,
+                          size: 28.d,
                         ),
                         padding: EdgeInsets.zero,
                         constraints: BoxConstraints(),
@@ -284,6 +323,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               await AppRouter.push(context, const CreatePostScreen());
           if (result is Map<String, dynamic>) {
             final optimisticPost = result['optimisticPost'] as Post;
+            final title = result['title'] as String?;
             final content = result['content'] as String;
             final topic = result['topic'] as PostTopic;
             final originalImagePaths =
@@ -294,6 +334,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
 
             viewModel.uploadPostInBackground(
               optimisticPost: optimisticPost,
+              title: title,
               content: content,
               topic: topic,
               originalImagePaths: originalImagePaths,

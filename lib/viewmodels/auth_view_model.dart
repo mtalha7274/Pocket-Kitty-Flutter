@@ -1,23 +1,37 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/constants/view_constants.dart';
 import '../core/utils/enums.dart';
 import '../core/utils/helpers.dart';
+import '../core/constants/app_constants.dart';
 import '../core/resources/data_state.dart';
+import '../core/services/firebase_messaging_service.dart';
+import '../data/repositories/local/auth/auth_repo_local.dart';
 import '../data/repositories/remote/auth/auth_repository.dart';
+import '../data/repositories/remote/storage/storage_repository.dart';
 import '../models/auth_models.dart';
 
 class AuthViewModel extends ChangeNotifier {
   final AuthRepository _authRepository;
+  final AuthRepoLocal _authRepoLocal;
+  final StorageRepository _storageRepository;
   User? _user;
   AppUser? _appUser;
   String? _errorMessage;
   LoadingState _authLoadingState = LoadingState.idle;
   bool _isFetchingAppUser = false;
+  bool _shouldCompletePersonalDetails = false;
 
   AuthChangeEvent? _lastProcessedEvent;
 
-  AuthViewModel(this._authRepository) {
+  AuthViewModel(
+    this._authRepository,
+    this._authRepoLocal,
+    this._storageRepository,
+  ) {
     _init();
   }
 
@@ -26,6 +40,7 @@ class AuthViewModel extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   LoadingState get authLoadingState => _authLoadingState;
   bool get isLoading => _authLoadingState == LoadingState.fetching;
+  bool get shouldCompletePersonalDetails => _shouldCompletePersonalDetails;
 
   String? formattedLocation(LocationType? locationType) {
     if (locationType == null || appUser?.location == null) return null;
@@ -51,20 +66,22 @@ class AuthViewModel extends ChangeNotifier {
         printLog('[AUTH] $event');
         switch (event) {
           case AuthChangeEvent.initialSession:
-          case AuthChangeEvent.tokenRefreshed:
             await _loadAppUser();
             break;
           case AuthChangeEvent.signedIn:
           case AuthChangeEvent.userUpdated:
             await _createOrUpdateAppUser();
             break;
-
           case AuthChangeEvent.signedOut:
             _user = null;
             _appUser = null;
+            _shouldCompletePersonalDetails = false;
             _authLoadingState = LoadingState.fetched;
             _lastProcessedEvent = null;
+            unawaited(_authRepoLocal.deleteUser());
+            notifyListeners();
             break;
+          case AuthChangeEvent.tokenRefreshed:
           default:
             break;
         }
@@ -77,28 +94,43 @@ class AuthViewModel extends ChangeNotifier {
     });
   }
 
-  Future<void> _loadAppUser() async {
+  FutureOr<void> _loadAppUser() async {
+    final user = _authRepoLocal.getUser();
+    if (user != null) {
+      _appUser = user;
+      _authLoadingState = LoadingState.fetched;
+      notifyListeners();
+      unawaited(_fetchAppUser(
+        fetchUser: (user) => _authRepository.getUserByAuthId(user.id),
+        silent: true,
+      ));
+      return;
+    }
+
     await _fetchAppUser(
-      fetchUser: () => _authRepository.getUserByAuthId(_user!.id),
+      fetchUser: (user) => _authRepository.getUserByAuthId(user.id),
     );
   }
 
   Future<void> _createOrUpdateAppUser() async {
     await _fetchAppUser(
-      fetchUser: () => _authRepository.createOrUpdateUser(_user!),
+      fetchUser: (user) => _authRepository.createOrUpdateUser(user),
       onError: () => signOut(),
     );
   }
 
   Future<void> _fetchAppUser({
-    required Future<DataState<AppUser>> Function() fetchUser,
+    required Future<DataState<AppUserResult>> Function(User user) fetchUser,
     Function()? onError,
+    bool silent = false,
   }) async {
     if (_isFetchingAppUser) return;
 
     _isFetchingAppUser = true;
-    _authLoadingState = LoadingState.fetching;
-    notifyListeners();
+    if (!silent) {
+      _authLoadingState = LoadingState.fetching;
+      notifyListeners();
+    }
 
     try {
       if (_user == null) {
@@ -108,24 +140,31 @@ class AuthViewModel extends ChangeNotifier {
         return;
       }
 
-      final result = await fetchUser();
+      final result = await fetchUser(_user!);
       if (result is DataSuccess) {
-        final user = result.data;
-        if (user?.accountStatus == AccountStatus.deleted) {
+        final userData = result.data!;
+        final user = userData.appUser;
+        if (user.accountStatus == AccountStatus.deleted) {
           _appUser = null;
           _deletedAccountPopupPending = true;
           _authLoadingState = LoadingState.fetched;
           await signOut();
         } else {
           _appUser = user;
-          _authLoadingState = LoadingState.fetched;
+          if (!silent) _authLoadingState = LoadingState.fetched;
+          _shouldCompletePersonalDetails =
+              _shouldCompletePersonalDetails || (userData.isNewUser);
+          unawaited(_authRepoLocal.saveUser(user));
+          unawaited(FirebaseMessagingService().saveDeviceToken());
         }
         notifyListeners();
       } else if (result is DataFailed) {
-        _appUser = null;
-        _authLoadingState = LoadingState.error;
-        _errorMessage = result.error;
-        onError?.call();
+        if (!silent) {
+          _appUser = null;
+          _authLoadingState = LoadingState.error;
+          _errorMessage = result.error;
+          onError?.call();
+        }
       }
     } finally {
       _isFetchingAppUser = false;
@@ -164,8 +203,8 @@ class AuthViewModel extends ChangeNotifier {
   Future<void> deleteAccount() async {
     final user = _appUser;
     if (user == null) return;
-    _authRepository.updateUser(
-        user.copyWith(accountStatus: AccountStatus.deleted));
+    _authRepository
+        .updateUser(user.copyWith(accountStatus: AccountStatus.deleted));
     await signOut();
   }
 
@@ -174,5 +213,60 @@ class AuthViewModel extends ChangeNotifier {
     notifyListeners();
 
     _authRepository.updateUser(appUser);
+  }
+
+  Future<DataState<AppUser>> completePersonalDetails({
+    required String name,
+    String? bio,
+    String? photoPath,
+  }) async {
+    final existingUser = _appUser;
+    if (existingUser == null) {
+      return const DataFailed(ViewConstants.userNotFound);
+    }
+
+    final trimmedName = name.trim();
+
+    String? photoUrl = existingUser.photoUrl;
+    if (photoPath != null && photoPath.isNotEmpty) {
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final imagePath = 'users/${existingUser.authId}/profile_$timestamp.webp';
+      final uploadResult = await _storageRepository.uploadImage(
+        bucket: AppConstants.communityStorageBucket,
+        filePath: imagePath,
+        file: File(photoPath),
+      );
+
+      if (uploadResult is DataFailed) {
+        return DataFailed(
+            uploadResult.error ?? ViewConstants.somethingWentWrong);
+      }
+
+      if (uploadResult is DataSuccess) {
+        photoUrl = Supabase.instance.client.storage
+            .from(AppConstants.communityStorageBucket)
+            .getPublicUrl(uploadResult.data!);
+      }
+    }
+
+    final trimmedBio = bio?.trim();
+    final updatedUser = existingUser.copyWith(
+      name: trimmedName,
+      photoUrl: photoUrl,
+      bio: (trimmedBio == null || trimmedBio.isEmpty)
+          ? existingUser.bio
+          : trimmedBio,
+      lastActiveAt: DateTime.now(),
+    );
+
+    final updateResult = await _authRepository.updateUser(updatedUser);
+    if (updateResult is DataSuccess) {
+      _appUser = updateResult.data;
+      _shouldCompletePersonalDetails = false;
+      unawaited(_authRepoLocal.saveUser(updateResult.data!));
+      notifyListeners();
+    }
+
+    return updateResult;
   }
 }

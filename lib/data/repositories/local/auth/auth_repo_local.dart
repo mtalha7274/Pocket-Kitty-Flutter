@@ -7,10 +7,11 @@ class AuthRepoLocal {
   final LocalStorageManager _manager;
   AuthRepoLocal(this._manager);
 
-  final String _userKey = 'user';
+  final String _userKey = 'app_user';
 
   Future<void> saveUser(AppUser user) async {
-    await _manager.setString(key: _userKey, value: jsonEncode(user.toJson()));
+    await _manager.setString(
+        key: _userKey, value: jsonEncode(user.toStorageJson()));
   }
 
   AppUser? getUser() {
@@ -18,7 +19,8 @@ class AuthRepoLocal {
     if (userJson == null) {
       return null;
     }
-    return AppUser.fromJson(jsonDecode(userJson) as Map<String, dynamic>);
+    return AppUser.fromJson(
+        jsonDecode(userJson) as Map<String, dynamic>);
   }
 
   Future<void> deleteUser() async {

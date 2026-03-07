@@ -1,9 +1,21 @@
 import 'package:pet_assistant/core/constants/app_constants.dart';
+import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/resources/data_state.dart';
 import '../../../../core/resources/error_handler.dart';
 import '../../../../core/services/supabase_auth_service.dart';
+import '../../../../core/utils/dummy_name_generator.dart';
 import '../../../../models/auth_models.dart';
+
+class AppUserResult {
+  final AppUser appUser;
+  final bool isNewUser;
+
+  const AppUserResult({
+    required this.appUser,
+    required this.isNewUser,
+  });
+}
 
 class AuthRepository {
   final SupabaseAuthService _authService;
@@ -15,15 +27,18 @@ class AuthRepository {
 
   Stream<AuthState> get authStateChanges => _authService.authStateChanges;
 
-  Future<DataState<AppUser>> getUserByAuthId(String authId) async {
-    return await ErrorHandler.onNetworkRequest<AppUser>(
+  Future<DataState<AppUserResult>> getUserByAuthId(String authId) async {
+    return await ErrorHandler.onNetworkRequest<AppUserResult>(
       fetch: () async {
         final response = await _supabase
             .from(AppConstants.usersTable)
             .select('*, locations(*, countries(*))')
             .eq('auth_id', authId)
             .single();
-        return AppUser.fromJson(response);
+        return AppUserResult(
+          appUser: AppUser.fromJson(response),
+          isNewUser: false,
+        );
       },
     );
   }
@@ -53,30 +68,27 @@ class AuthRepository {
     );
   }
 
-  Future<DataState<AppUser>> createOrUpdateUser(User authUser) async {
-    final existingUserResult = await getUserByAuthId(authUser.id);
+  Future<DataState<AppUserResult>> createOrUpdateUser(User user) async {
+    final existingUserResult = await getUserByAuthId(user.id);
     final userExists = existingUserResult is DataSuccess;
 
-    final name = authUser.userMetadata?['full_name'] ??
-        authUser.userMetadata?['name'] ??
-        authUser.email?.split('@').first ??
-        'User';
-    final email = authUser.email ?? '';
-    final photoUrl = authUser.userMetadata?['avatar_url'] ??
-        authUser.userMetadata?['picture'];
+    final name = user.userMetadata?['full_name'] ??
+        user.userMetadata?['name'] ??
+        DummyNameGenerator.generate();
+    final email = user.email;
+    final photoUrl =
+        user.userMetadata?['avatar_url'] ?? user.userMetadata?['picture'];
     final now = DateTime.now();
 
     AppUser appUser;
     if (userExists) {
-      appUser = existingUserResult.data!.copyWith(
-        name: name,
+      appUser = existingUserResult.data!.appUser.copyWith(
         email: email,
-        photoUrl: photoUrl,
         lastActiveAt: now,
       );
     } else {
       appUser = AppUser(
-        authId: authUser.id,
+        authId: user.id,
         name: name,
         email: email,
         photoUrl: photoUrl,
@@ -88,16 +100,28 @@ class AuthRepository {
     final userData = appUser.toJson();
 
     if (userExists) {
-      return await updateUser(appUser);
+      final updateResult = await updateUser(appUser);
+      if (updateResult is DataSuccess<AppUser>) {
+        return DataSuccess(AppUserResult(
+          appUser: updateResult.data!,
+          isNewUser: false,
+        ));
+      }
+
+      return DataFailed(updateResult.error ?? ViewConstants.failedToUpdateUser);
     } else {
-      return await ErrorHandler.onNetworkRequest<AppUser>(
+      return await ErrorHandler.onNetworkRequest<AppUserResult>(
         fetch: () async {
           final response = await _supabase
               .from(AppConstants.usersTable)
               .upsert(userData, onConflict: 'auth_id')
               .select('*, locations(*, countries(*))')
               .single();
-          return AppUser.fromJson(response);
+          final user = AppUser.fromJson(response);
+          return AppUserResult(
+            appUser: user,
+            isNewUser: true,
+          );
         },
       );
     }

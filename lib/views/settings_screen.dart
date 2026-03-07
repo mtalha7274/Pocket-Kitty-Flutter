@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:in_app_review/in_app_review.dart';
@@ -11,6 +10,7 @@ import 'package:pet_assistant/config/config.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/core/utils/helpers.dart';
 import 'package:pet_assistant/views/auth/auth_screen.dart';
+import 'package:pet_assistant/views/auth/personal_detail_screen.dart';
 import 'package:pet_assistant/widgets/popups/native_popup.dart';
 import 'package:pet_assistant/config/theme/base.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
@@ -21,6 +21,7 @@ import 'package:pet_assistant/viewmodels/auth_view_model.dart';
 import 'package:pet_assistant/viewmodels/notifications_view_model.dart';
 import 'package:pet_assistant/viewmodels/providers/theme_provider.dart';
 import 'package:pet_assistant/widgets/custom_app_bar.dart';
+import 'package:pet_assistant/widgets/profile_avatar.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -68,112 +69,76 @@ class SettingsScreen extends StatelessWidget {
     final name = appUser?.name ?? ViewConstants.unknown.tr();
     final subtext = appUser?.email ?? '';
     final photoUrl = appUser?.photoUrl;
-    final initials = name
-        .split(' ')
-        .map((n) => n.isNotEmpty ? n[0].toUpperCase() : '')
-        .take(2)
-        .join();
 
-    return Container(
-      padding: EdgeInsets.all(AppConstants.gap16Px.w),
-      decoration: BoxDecoration(
-        color: theme.surface,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
         borderRadius: BorderRadius.circular(16.w),
-        boxShadow: [
-          BoxShadow(
-            color: theme.overlay.withAlpha(10),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
+        onTap: () => AppRouter.push(
+          context,
+          const PersonalDetailScreen(isEditMode: true),
+        ),
+        child: Container(
+          padding: EdgeInsets.all(AppConstants.gap16Px.w),
+          decoration: BoxDecoration(
+            color: theme.surface,
+            borderRadius: BorderRadius.circular(16.w),
+            boxShadow: [
+              BoxShadow(
+                color: theme.overlay.withAlpha(10),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          ClipOval(
-            child: photoUrl != null && photoUrl.isNotEmpty
-                ? CachedNetworkImage(
-                    imageUrl: photoUrl,
-                    width: 64.w,
-                    height: 64.w,
-                    fit: BoxFit.cover,
-                    filterQuality: FilterQuality.none,
-                    placeholder: (context, url) => Container(
-                      width: 64.w,
-                      height: 64.w,
-                      color: theme.dividerColor,
-                      child: Center(
-                        child: Text(
-                          initials,
-                          style: TextStyle(
-                            color: theme.primaryText,
-                            fontWeight: FontWeight.bold,
-                            fontSize: AppConstants.font18Px.f,
-                          ),
-                        ),
+          child: Row(
+            children: [
+              ProfileAvatar(
+                url: photoUrl,
+                size: 64.d,
+              ),
+              SizedBox(width: AppConstants.gap16Px.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: TextStyle(
+                        fontSize: AppConstants.font18Px.f,
+                        fontWeight: FontWeight.bold,
+                        color: theme.primaryText,
                       ),
                     ),
-                    errorWidget: (context, url, error) => Container(
-                      width: 64.w,
-                      height: 64.w,
-                      color: theme.dividerColor,
-                      child: Center(
-                        child: Text(
-                          initials,
-                          style: TextStyle(
-                            color: theme.primaryText,
-                            fontWeight: FontWeight.bold,
-                            fontSize: AppConstants.font18Px.f,
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
-                : Container(
-                    width: 64.w,
-                    height: 64.w,
-                    decoration: BoxDecoration(
-                      color: theme.dividerColor,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: Text(
-                        initials,
+                    if (subtext.isNotEmpty)
+                      Text(
+                        subtext,
                         style: TextStyle(
-                          color: theme.primaryText,
-                          fontWeight: FontWeight.bold,
-                          fontSize: AppConstants.font18Px.f,
+                          fontSize: AppConstants.font14Px.f,
+                          color: theme.subText,
                         ),
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
                       ),
-                    ),
-                  ),
-          ),
-          SizedBox(width: AppConstants.gap16Px.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: TextStyle(
-                    fontSize: AppConstants.font18Px.f,
-                    fontWeight: FontWeight.bold,
-                    color: theme.primaryText,
-                  ),
+                  ],
                 ),
-                if (subtext.isNotEmpty)
-                  Text(
-                    subtext,
-                    style: TextStyle(
-                      fontSize: AppConstants.font14Px.f,
-                      color: theme.subText,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
-                  ),
-              ],
-            ),
+              ),
+              Container(
+                width: 36.w,
+                height: 36.w,
+                decoration: BoxDecoration(
+                  color: theme.inputBackground,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.edit_outlined,
+                  size: 18.d,
+                  color: theme.primaryText,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -308,14 +273,8 @@ class SettingsScreen extends StatelessWidget {
       secondaryActionTitle: ViewConstants.cancel,
       primaryActionTitle: ViewConstants.deleteAccount,
       secondaryAction: () {},
-      primaryAction: () {
-        if (context.mounted) {
-          context.read<NotificationsViewModel>().stopUnreadBadgeWorker();
-          AppRouter.pushAndRemoveUntil(context, const AuthScreen(),
-              predicate: (route) => false);
-        }
-        authViewModel.deleteAccount();
-      },
+      primaryAction: () =>
+          _signOutAndNavigate(context, authViewModel.deleteAccount),
     );
   }
 
@@ -328,15 +287,20 @@ class SettingsScreen extends StatelessWidget {
       secondaryActionTitle: ViewConstants.cancel,
       primaryActionTitle: ViewConstants.logout,
       secondaryAction: () {},
-      primaryAction: () {
-        if (context.mounted) {
-          context.read<NotificationsViewModel>().stopUnreadBadgeWorker();
-          AppRouter.pushAndRemoveUntil(context, const AuthScreen(),
-              predicate: (route) => false);
-        }
-        authViewModel.signOut();
-      },
+      primaryAction: () => _signOutAndNavigate(context, authViewModel.signOut),
     );
+  }
+
+  Future<void> _signOutAndNavigate(
+    BuildContext context,
+    Future<void> Function() signOutAction,
+  ) async {
+    context.read<NotificationsViewModel>().stopUnreadBadgeWorker();
+    await signOutAction();
+    if (context.mounted) {
+      AppRouter.pushAndRemoveUntil(context, const AuthScreen(),
+          predicate: (route) => false);
+    }
   }
 
   Widget _buildSettingsItem(

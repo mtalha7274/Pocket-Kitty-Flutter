@@ -88,10 +88,10 @@ void main() async {
 
   await initializeSupabase();
   await initializeFirebase();
-  FirebaseMessagingService().init();
   initializeGoogleSignIn();
 
   await initializeDependencies();
+  FirebaseMessagingService().init();
   await switchToPortraitMode();
 
   try {
@@ -137,15 +137,16 @@ class _BaseAppState extends State<BaseApp> {
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
     final authViewModel = context.watch<AuthViewModel>();
+
     return MaterialApp(
       navigatorKey: navigatorKey,
-      debugShowCheckedModeBanner: Config.debug,
+      debugShowCheckedModeBanner: false,
       localizationsDelegates: context.localizationDelegates,
       supportedLocales: context.supportedLocales,
       locale: context.locale,
       color: themeProvider.baseTheme.primary,
       theme: themeProvider.baseTheme.themeData,
-      home: authViewModel.user == null ? const AuthScreen() : const Home(),
+      home: authViewModel.appUser == null ? const AuthScreen() : const Home(),
     );
   }
 }

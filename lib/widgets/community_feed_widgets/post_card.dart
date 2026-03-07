@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'dart:ui' as ui;
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -20,8 +19,10 @@ import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../views/community/image_viewer_screen.dart';
 import '../../views/community/post_detail_screen.dart';
+import '../../views/community/user_profile_screen.dart';
 import '../../views/sheets/post_options_sheet.dart';
 import '../../widgets/link_rich_text.dart';
+import '../../widgets/profile_avatar.dart';
 import '../../widgets/supabase_image.dart';
 import '../../widgets/translated_text.dart';
 
@@ -43,30 +44,9 @@ class PostCard extends StatefulWidget {
   State<PostCard> createState() => _PostCardState();
 }
 
-class _PostCardState extends State<PostCard>
-    with SingleTickerProviderStateMixin {
+class _PostCardState extends State<PostCard> {
   bool _isExpanded = false;
-  late AnimationController _animationController;
-  late Animation<double> _sizeAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _animationController = AnimationController(
-      duration: const Duration(milliseconds: 300),
-      vsync: this,
-    );
-    _sizeAnimation = CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeInOut,
-    );
-  }
-
-  @override
-  void dispose() {
-    _animationController.dispose();
-    super.dispose();
-  }
+  static const int _collapsedPreviewLines = 3;
 
   @override
   Widget build(BuildContext context) {
@@ -74,17 +54,15 @@ class _PostCardState extends State<PostCard>
     final authorName = widget.post.authorName ?? ViewConstants.unknown.tr();
     final authorPhotoUrl = widget.post.authorPhotoUrl;
 
-    final initials = authorName
-        .split(' ')
-        .map((n) => n.isNotEmpty ? n[0].toUpperCase() : '')
-        .take(2)
-        .join();
-
     final timeAgo = widget.post.createdAt != null
         ? formatTimeAgo(widget.post.createdAt!)
         : ViewConstants.unknownTime.tr();
 
     final mediaItems = widget.post.mediaUrls ?? [];
+    final postTitle = widget.post.title?.trim();
+    final hasTitle = postTitle != null && postTitle.isNotEmpty;
+    final hasContent = widget.post.content.isNotEmpty;
+    final hasTextSection = hasTitle || hasContent;
 
     final isUploading = widget.post.isUploading;
 
@@ -106,83 +84,91 @@ class _PostCardState extends State<PostCard>
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        if (authorPhotoUrl != null)
-                          ClipOval(
-                            child: CachedNetworkImage(
-                              imageUrl: authorPhotoUrl,
-                              width: 40.w,
-                              height: 40.h,
-                              fit: BoxFit.cover,
-                              filterQuality: FilterQuality.none,
-                              placeholder: (context, url) => Container(
-                                width: 40.w,
-                                height: 40.h,
-                                color: theme.dividerColor,
-                              ),
-                              errorWidget: (context, url, error) =>
-                                  _noImagePlaceholder(theme, initials),
-                            ),
-                          )
-                        else
-                          _noImagePlaceholder(theme, initials),
-                        SizedBox(width: AppConstants.gap12Px.w),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              authorName,
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 1,
-                              style: theme.themeData.textTheme.titleSmall
-                                  ?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: theme.primaryText,
-                              ),
-                            ),
-                            Row(
-                              children: [
-                                Text(
-                                  "$timeAgo • ",
-                                  style: theme.themeData.textTheme.bodySmall
-                                      ?.copyWith(
-                                    color: theme.subText,
-                                    fontSize: AppConstants.font12Px.f,
-                                  ),
-                                ),
-                                TranslatedText(
-                                  widget.post.topic.localizedString,
-                                  style: theme.themeData.textTheme.bodySmall
-                                      ?.copyWith(
-                                    color: widget.post.topic.color,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: AppConstants.font12Px.f,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
+                    GestureDetector(
+                      onTap: () => AppRouter.push(
+                        context,
+                        UserProfileScreen(
+                          id: widget.post.authorId,
+                          name: authorName,
+                          photoUrl: authorPhotoUrl,
                         ),
-                      ],
+                      ),
+                      behavior: HitTestBehavior.opaque,
+                      child: Row(
+                        children: [
+                          ProfileAvatar(
+                            url: authorPhotoUrl,
+                            size: 40.d,
+                          ),
+                          SizedBox(width: AppConstants.gap12Px.w),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                authorName,
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 1,
+                                style: theme.themeData.textTheme.titleSmall
+                                    ?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: theme.primaryText,
+                                ),
+                              ),
+                              Row(
+                                children: [
+                                  Text(
+                                    "$timeAgo • ",
+                                    style: theme.themeData.textTheme.bodySmall
+                                        ?.copyWith(
+                                      color: theme.subText,
+                                      fontSize: AppConstants.font12Px.f,
+                                    ),
+                                  ),
+                                  TranslatedText(
+                                    widget.post.topic.localizedString,
+                                    style: theme.themeData.textTheme.bodySmall
+                                        ?.copyWith(
+                                      color: widget.post.topic.color,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: AppConstants.font12Px.f,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                     if (_isOwnPost(context))
-                      IconButton(
-                        icon: Icon(Icons.more_horiz, color: theme.subText),
-                        onPressed: () => _showDeleteSheet(context),
+                      GestureDetector(
+                        onTap: () => _showDeleteSheet(context),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: AppConstants.gap8Px.w),
+                          child: Icon(
+                            Icons.more_horiz,
+                            color: theme.subText,
+                            size: 20.d,
+                          ),
+                        ),
                       ),
                   ],
                 ),
               ),
-              if (widget.post.content.isNotEmpty)
+              if (hasTextSection)
                 Padding(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
-                  child: _buildExpandableText(context, theme),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: AppConstants.gap16Px.w,
+                  ),
+                  child: _buildExpandableText(
+                    context,
+                    theme,
+                    postTitle: postTitle,
+                  ),
                 ),
               if (mediaItems.isNotEmpty) ...[
-                if (widget.post.content.isNotEmpty)
-                  SizedBox(height: AppConstants.gap12Px.h),
+                if (hasTextSection) SizedBox(height: AppConstants.gap12Px.h),
                 _buildImageGrid(context, theme, mediaItems),
               ],
               Padding(
@@ -211,27 +197,6 @@ class _PostCardState extends State<PostCard>
     return card;
   }
 
-  Container _noImagePlaceholder(BaseTheme theme, String initials) {
-    return Container(
-      width: 40.w,
-      height: 40.h,
-      decoration: BoxDecoration(
-        color: theme.dividerColor,
-        shape: BoxShape.circle,
-      ),
-      child: Center(
-        child: Text(
-          initials,
-          style: TextStyle(
-            color: theme.primaryText,
-            fontWeight: FontWeight.bold,
-            fontSize: AppConstants.font14Px.f,
-          ),
-        ),
-      ),
-    );
-  }
-
   bool _isOwnPost(BuildContext context) {
     final authViewModel = context.read<AuthViewModel>();
     final currentUser = authViewModel.appUser;
@@ -241,137 +206,197 @@ class _PostCardState extends State<PostCard>
   void _toggleExpansion() {
     setState(() {
       _isExpanded = !_isExpanded;
-      if (_isExpanded) {
-        _animationController.forward();
-      } else {
-        _animationController.reverse();
-      }
     });
   }
 
-  Widget _buildExpandableText(BuildContext context, BaseTheme theme) {
-    if (widget.post.content.isEmpty) {
+  Widget _buildExpandableText(
+    BuildContext context,
+    BaseTheme theme, {
+    String? postTitle,
+  }) {
+    final title = postTitle?.trim() ?? '';
+    final content = widget.post.content;
+    final hasTitle = title.isNotEmpty;
+    final hasContent = content.isNotEmpty;
+
+    if (!hasTitle && !hasContent) {
       return const SizedBox.shrink();
     }
 
     final contentWidth =
         MediaQuery.sizeOf(context).width - (AppConstants.gap16Px.w * 2);
 
-    final textPainter = TextPainter(
-      text: TextSpan(
-        text: widget.post.content,
-        style: AppFonts.text,
-      ),
-      maxLines: 3,
-      textDirection: ui.TextDirection.ltr,
+    final titleStyle = TextStyle(
+      fontSize: AppConstants.font18Px.f,
+      fontWeight: FontWeight.w700,
+      color: theme.primaryText,
+      height: 1.3,
     );
-    textPainter.layout(maxWidth: contentWidth);
-    final shouldShowSeeMore = textPainter.didExceedMaxLines;
 
-    if (!shouldShowSeeMore) {
-      return SizedBox(
-        width: contentWidth,
-        child: LinkRichText(
-          text: widget.post.content,
-          style: AppFonts.text,
-          theme: theme,
-        ),
-      );
-    }
+    final titleMetrics = hasTitle
+        ? _measureTextLayout(
+            text: title,
+            style: titleStyle,
+            maxWidth: contentWidth,
+            maxLines: _collapsedPreviewLines,
+          )
+        : const _TextLayoutMetrics.empty();
 
-    int start = 0;
-    int end = widget.post.content.length;
-    int bestFit = 0;
+    final titleVisibleLines = hasTitle
+        ? titleMetrics.lineCount.clamp(0, _collapsedPreviewLines).toInt()
+        : 0;
 
-    while (start <= end) {
-      final mid = (start + end) ~/ 2;
-      final testText = widget.post.content.substring(0, mid);
-      final testPainter = TextPainter(
-        text: TextSpan(
-          text: testText,
-          style: AppFonts.text,
-        ),
-        maxLines: 3,
-        textDirection: ui.TextDirection.ltr,
-      );
-      testPainter.layout(maxWidth: contentWidth);
+    final remainingContentLines = (_collapsedPreviewLines - titleVisibleLines)
+        .clamp(
+          0,
+          _collapsedPreviewLines,
+        )
+        .toInt();
 
-      if (!testPainter.didExceedMaxLines) {
-        bestFit = mid;
-        start = mid + 1;
-      } else {
-        end = mid - 1;
-      }
-    }
+    final contentMetrics = hasContent && remainingContentLines > 0
+        ? _measureTextLayout(
+            text: content,
+            style: AppFonts.text,
+            maxWidth: contentWidth,
+            maxLines: remainingContentLines,
+          )
+        : const _TextLayoutMetrics.empty();
 
-    while (bestFit > 0 &&
-        bestFit < widget.post.content.length &&
-        widget.post.content[bestFit - 1] != ' ' &&
-        widget.post.content[bestFit - 1] != '\n') {
-      bestFit--;
-    }
+    final titleOverflows = hasTitle && titleMetrics.didExceedMaxLines;
+    final contentOverflows = hasContent &&
+        (remainingContentLines == 0 || contentMetrics.didExceedMaxLines);
 
-    if (bestFit == 0) {
-      bestFit = widget.post.content.length;
-    }
+    final shouldShowToggle = titleOverflows || contentOverflows;
+    final isExpanded = _isExpanded && shouldShowToggle;
+    final showCollapsedContent = hasContent && remainingContentLines > 0;
 
-    final visibleText = widget.post.content.substring(0, bestFit);
-    final hiddenText = widget.post.content.substring(bestFit);
+    final collapsedTextSection = Column(
+      key: const ValueKey<String>('collapsed_text_section'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (hasTitle)
+          Text(
+            title,
+            maxLines: _collapsedPreviewLines,
+            overflow: TextOverflow.clip,
+            style: titleStyle,
+          ),
+        if (showCollapsedContent) ...[
+          if (hasTitle) SizedBox(height: AppConstants.gap6Px.h),
+          LinkRichText(
+            text: content,
+            style: AppFonts.text,
+            theme: theme,
+            maxLines: remainingContentLines,
+          ),
+        ],
+      ],
+    );
+
+    final expandedTextSection = Column(
+      key: const ValueKey<String>('expanded_text_section'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (hasTitle)
+          Text(
+            title,
+            style: titleStyle,
+          ),
+        if (hasContent) ...[
+          if (hasTitle) SizedBox(height: AppConstants.gap6Px.h),
+          LinkRichText(
+            text: content,
+            style: AppFonts.text,
+            theme: theme,
+          ),
+        ],
+      ],
+    );
 
     return SizedBox(
       width: contentWidth,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GestureDetector(
-            onTap: _toggleExpansion,
-            behavior: HitTestBehavior.opaque,
-            child: LinkRichText(
-              text: visibleText,
-              style: AppFonts.text,
-              theme: theme,
-              maxLines: 3,
-            ),
-          ),
-          ClipRect(
-            child: SizeTransition(
-              sizeFactor: _sizeAnimation,
-              axisAlignment: -1.0,
-              child: FadeTransition(
-                opacity: _sizeAnimation,
-                child: Padding(
-                  padding: EdgeInsets.only(top: AppConstants.gap4Px.h),
-                  child: GestureDetector(
-                    onTap: _toggleExpansion,
-                    behavior: HitTestBehavior.opaque,
-                    child: SizedBox(
-                      width: contentWidth,
-                      child: LinkRichText(
-                        text: hiddenText,
-                        style: AppFonts.text,
-                        theme: theme,
-                      ),
+          if (shouldShowToggle)
+            GestureDetector(
+              onTap: _toggleExpansion,
+              behavior: HitTestBehavior.opaque,
+              child: AnimatedCrossFade(
+                firstChild: collapsedTextSection,
+                secondChild: expandedTextSection,
+                crossFadeState: isExpanded
+                    ? CrossFadeState.showSecond
+                    : CrossFadeState.showFirst,
+                duration: const Duration(milliseconds: 300),
+                firstCurve: Curves.easeInOut,
+                secondCurve: Curves.easeInOut,
+                sizeCurve: Curves.easeInOut,
+                alignment: Alignment.topLeft,
+              ),
+            )
+          else
+            collapsedTextSection,
+          if (shouldShowToggle)
+            GestureDetector(
+              onTap: _toggleExpansion,
+              child: Padding(
+                padding: EdgeInsets.only(top: AppConstants.gap4Px.h),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: SizeTransition(
+                      sizeFactor: animation,
+                      axis: Axis.horizontal,
+                      child: child,
+                    ),
+                  ),
+                  child: TranslatedText(
+                    isExpanded ? ViewConstants.seeLess : ViewConstants.seeMore,
+                    key: ValueKey<bool>(isExpanded),
+                    style: AppFonts.text.copyWith(
+                      color: theme.primaryText,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-          GestureDetector(
-            onTap: _toggleExpansion,
-            child: Padding(
-              padding: EdgeInsets.only(top: AppConstants.gap4Px.h),
-              child: TranslatedText(
-                _isExpanded ? ViewConstants.seeLess : ViewConstants.seeMore,
-                style: AppFonts.text.copyWith(
-                  color: theme.primaryText,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
         ],
       ),
+    );
+  }
+
+  _TextLayoutMetrics _measureTextLayout({
+    required String text,
+    required TextStyle style,
+    required double maxWidth,
+    required int maxLines,
+  }) {
+    if (text.isEmpty) {
+      return const _TextLayoutMetrics.empty();
+    }
+
+    if (maxLines <= 0) {
+      return const _TextLayoutMetrics(
+        lineCount: 0,
+        didExceedMaxLines: true,
+      );
+    }
+
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      maxLines: maxLines,
+      textDirection: ui.TextDirection.ltr,
+    );
+    painter.layout(maxWidth: maxWidth);
+
+    return _TextLayoutMetrics(
+      lineCount: painter.computeLineMetrics().length,
+      didExceedMaxLines: painter.didExceedMaxLines,
     );
   }
 
@@ -736,4 +761,18 @@ class _PostCardState extends State<PostCard>
       child: imageChild,
     );
   }
+}
+
+class _TextLayoutMetrics {
+  final int lineCount;
+  final bool didExceedMaxLines;
+
+  const _TextLayoutMetrics({
+    required this.lineCount,
+    required this.didExceedMaxLines,
+  });
+
+  const _TextLayoutMetrics.empty()
+      : lineCount = 0,
+        didExceedMaxLines = false;
 }

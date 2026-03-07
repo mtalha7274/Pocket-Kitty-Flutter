@@ -44,6 +44,7 @@ class AppFonts {
     fontSize: AppConstants.font16Px.f,
     fontWeight: FontWeight.normal,
     color: _theme?.primaryText,
+    height: 1.3,
   );
 
   static TextStyle textSmall = TextStyle(

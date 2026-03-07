@@ -30,6 +30,7 @@ class CreatePostViewModel extends ChangeNotifier {
       Map.unmodifiable(_compressedImages);
 
   Future<DataState<Post>> createPost({
+    String? title,
     required String content,
     required PostTopic topic,
     required List<String> originalImagePaths,
@@ -51,8 +52,12 @@ class CreatePostViewModel extends ChangeNotifier {
     notifyListeners();
 
     final now = DateTime.now();
+    final normalizedTitle = title?.trim();
     final post = Post(
       authorId: appUser.id!,
+      title: (normalizedTitle == null || normalizedTitle.isEmpty)
+          ? null
+          : normalizedTitle,
       content: content,
       topic: topic,
       mediaUrls: null,

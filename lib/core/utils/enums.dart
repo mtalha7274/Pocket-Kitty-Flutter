@@ -250,8 +250,7 @@ enum UserTier {
 
 enum AccountStatus {
   active,
-  suspended,
-  deleted;
+  suspended;
 
   String get value {
     switch (this) {
@@ -259,8 +258,6 @@ enum AccountStatus {
         return 'ACTIVE';
       case AccountStatus.suspended:
         return 'SUSPENDED';
-      case AccountStatus.deleted:
-        return 'DELETED';
     }
   }
 
@@ -270,8 +267,6 @@ enum AccountStatus {
         return AccountStatus.active;
       case 'SUSPENDED':
         return AccountStatus.suspended;
-      case 'DELETED':
-        return AccountStatus.deleted;
       default:
         return AccountStatus.active;
     }

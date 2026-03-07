@@ -84,6 +84,7 @@ class AppUser {
   final String? photoUrl;
   final UserTier tier;
   final AccountStatus accountStatus;
+  final bool isDeleted;
   final DateTime createdAt;
   final DateTime? lastActiveAt;
   final AppUserLocation? location;
@@ -97,6 +98,7 @@ class AppUser {
     this.photoUrl,
     this.tier = UserTier.free,
     this.accountStatus = AccountStatus.active,
+    this.isDeleted = false,
     required this.createdAt,
     this.lastActiveAt,
     this.location,
@@ -111,6 +113,7 @@ class AppUser {
       if (photoUrl != null) 'photo_url': photoUrl,
       'tier': tier.value,
       'account_status': accountStatus.value,
+      'is_deleted': isDeleted,
       if (lastActiveAt != null)
         'last_active_at': lastActiveAt!.toUtc().toIso8601String(),
       if (location?.id != null) 'location_id': location!.id,
@@ -127,6 +130,7 @@ class AppUser {
       'photo_url': photoUrl,
       'tier': tier.value,
       'account_status': accountStatus.value,
+      'is_deleted': isDeleted,
       'created_at': createdAt.toUtc().toIso8601String(),
       'last_active_at': lastActiveAt?.toUtc().toIso8601String(),
       'locations': location?.toStorageJson(),
@@ -144,6 +148,7 @@ class AppUser {
       tier: UserTier.fromString(json['tier'] as String? ?? 'FREE'),
       accountStatus: AccountStatus.fromString(
           json['account_status'] as String? ?? 'ACTIVE'),
+      isDeleted: json['is_deleted'] as bool? ?? false,
       createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
       lastActiveAt: json['last_active_at'] != null
           ? DateTime.parse(json['last_active_at'] as String).toLocal()
@@ -163,6 +168,7 @@ class AppUser {
     String? photoUrl,
     UserTier? tier,
     AccountStatus? accountStatus,
+    bool? isDeleted,
     DateTime? createdAt,
     DateTime? lastActiveAt,
     AppUserLocation? location,
@@ -176,6 +182,7 @@ class AppUser {
       photoUrl: photoUrl ?? this.photoUrl,
       tier: tier ?? this.tier,
       accountStatus: accountStatus ?? this.accountStatus,
+      isDeleted: isDeleted ?? this.isDeleted,
       createdAt: createdAt ?? this.createdAt,
       lastActiveAt: lastActiveAt ?? this.lastActiveAt,
       location: location ?? this.location,

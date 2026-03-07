@@ -140,7 +140,7 @@ class _BaseAppState extends State<BaseApp> {
 
     return MaterialApp(
       navigatorKey: navigatorKey,
-      debugShowCheckedModeBanner: Config.debug,
+      debugShowCheckedModeBanner: false,
       localizationsDelegates: context.localizationDelegates,
       supportedLocales: context.supportedLocales,
       locale: context.locale,

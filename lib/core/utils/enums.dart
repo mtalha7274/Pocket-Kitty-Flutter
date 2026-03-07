@@ -272,3 +272,38 @@ enum AccountStatus {
     }
   }
 }
+
+enum PostStatus {
+  pendingAi,
+  approved,
+  flaggedAdmin,
+  rejected;
+
+  String get value {
+    switch (this) {
+      case PostStatus.pendingAi:
+        return 'PENDING_AI';
+      case PostStatus.approved:
+        return 'APPROVED';
+      case PostStatus.flaggedAdmin:
+        return 'FLAGGED_ADMIN';
+      case PostStatus.rejected:
+        return 'REJECTED';
+    }
+  }
+
+  static PostStatus fromString(String value) {
+    switch (value.toUpperCase()) {
+      case 'PENDING_AI':
+        return PostStatus.pendingAi;
+      case 'APPROVED':
+        return PostStatus.approved;
+      case 'FLAGGED_ADMIN':
+        return PostStatus.flaggedAdmin;
+      case 'REJECTED':
+        return PostStatus.rejected;
+      default:
+        return PostStatus.pendingAi;
+    }
+  }
+}

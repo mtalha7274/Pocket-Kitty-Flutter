@@ -5,41 +5,6 @@ PostTopic _parseTopic(dynamic value) {
   return PostTopic.fromString(value.toString());
 }
 
-enum PostStatus {
-  pendingAi,
-  approved,
-  flaggedAdmin,
-  rejected;
-
-  String get value {
-    switch (this) {
-      case PostStatus.pendingAi:
-        return 'PENDING_AI';
-      case PostStatus.approved:
-        return 'APPROVED';
-      case PostStatus.flaggedAdmin:
-        return 'FLAGGED_ADMIN';
-      case PostStatus.rejected:
-        return 'REJECTED';
-    }
-  }
-
-  static PostStatus fromString(String value) {
-    switch (value.toUpperCase()) {
-      case 'PENDING_AI':
-        return PostStatus.pendingAi;
-      case 'APPROVED':
-        return PostStatus.approved;
-      case 'FLAGGED_ADMIN':
-        return PostStatus.flaggedAdmin;
-      case 'REJECTED':
-        return PostStatus.rejected;
-      default:
-        return PostStatus.pendingAi;
-    }
-  }
-}
-
 class PostMedia {
   final String url;
   final int? height;
@@ -131,7 +96,7 @@ class Post {
       if (mediaUrls != null)
         'media_urls': mediaUrls!.map((m) => m.toJson()).toList(),
       'topic': topic.value,
-      if (status != null) 'status': status!.value,
+      if (status != null) 'post_status': status!.value,
       if (moderationNote != null) 'moderation_note': moderationNote,
       'updated_at': updatedAt.toUtc().toIso8601String(),
       if (locationId != null) 'location_id': locationId,
@@ -153,7 +118,7 @@ class Post {
           : null,
       topic: _parseTopic(json['topic']),
       status: json['status'] != null
-          ? PostStatus.fromString(json['status'] as String)
+          ? PostStatus.fromString(json['post_status'] as String)
           : null,
       moderationNote: json['moderation_note'] as String?,
       createdAt: json['created_at'] != null

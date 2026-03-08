@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as path;
@@ -129,11 +130,9 @@ class MessagesViewModel extends ChangeNotifier {
   Future<MessageModel?> sendMessage({
     required int senderId,
     String? content,
-    String? mediaUrl,
   }) async {
     final activeConversationId = _conversationId;
     final normalizedContent = _normalizeNullableText(content);
-    final normalizedMediaUrl = _normalizeNullableText(mediaUrl);
 
     if (activeConversationId == null) {
       _errorMessage = ViewConstants.somethingWentWrong;
@@ -141,7 +140,7 @@ class MessagesViewModel extends ChangeNotifier {
       return null;
     }
 
-    if (normalizedContent == null && normalizedMediaUrl == null) {
+    if (normalizedContent == null) {
       return null;
     }
 
@@ -151,7 +150,6 @@ class MessagesViewModel extends ChangeNotifier {
       conversationId: activeConversationId,
       senderId: senderId,
       content: normalizedContent,
-      mediaUrl: normalizedMediaUrl,
       messageStatus: AppConstants.unreadMessageStatus,
       createdAt: DateTime.now(),
       uiId: 'local_text_${DateTime.now().microsecondsSinceEpoch}',
@@ -165,7 +163,6 @@ class MessagesViewModel extends ChangeNotifier {
       conversationId: activeConversationId,
       senderId: senderId,
       content: normalizedContent,
-      mediaUrl: normalizedMediaUrl,
     );
   }
 
@@ -189,11 +186,12 @@ class MessagesViewModel extends ChangeNotifier {
 
     _errorMessage = null;
     _isUploadingMedia = true;
+    final optimisticMedia = await _buildMessageMedia(filePath);
     final optimisticMessage = MessageModel(
       id: _temporaryMessageId--,
       conversationId: activeConversationId,
       senderId: senderId,
-      mediaUrl: filePath,
+      media: optimisticMedia,
       messageStatus: AppConstants.unreadMessageStatus,
       createdAt: DateTime.now(),
       uiId: 'local_media_${DateTime.now().microsecondsSinceEpoch}',
@@ -225,7 +223,7 @@ class MessagesViewModel extends ChangeNotifier {
       optimisticMessage: optimisticMessage,
       conversationId: activeConversationId,
       senderId: senderId,
-      mediaUrl: uploadResult.data,
+      media: optimisticMedia.copyWith(url: uploadResult.data!),
       uploadedFilePath: uploadResult.data,
       resetUploadingMedia: true,
     );
@@ -236,7 +234,7 @@ class MessagesViewModel extends ChangeNotifier {
     required int conversationId,
     required int senderId,
     String? content,
-    String? mediaUrl,
+    MessageMedia? media,
     String? uploadedFilePath,
     bool resetUploadingMedia = false,
   }) async {
@@ -244,7 +242,7 @@ class MessagesViewModel extends ChangeNotifier {
       conversationId: conversationId,
       senderId: senderId,
       content: content,
-      mediaUrl: mediaUrl,
+      media: media,
     );
 
     final optimisticIndex =
@@ -253,11 +251,11 @@ class MessagesViewModel extends ChangeNotifier {
     if (result is DataSuccess && result.data != null) {
       final resolvedMessage =
           result.data!.copyWith(uiId: optimisticMessage.uiId);
-      if (optimisticIndex != -1) {
-        _messages[optimisticIndex] = resolvedMessage;
-      } else {
-        _messages.add(resolvedMessage);
-      }
+      _mergeResolvedMessage(
+        resolvedMessage: resolvedMessage,
+        optimisticMessageId: optimisticMessage.id,
+        optimisticIndex: optimisticIndex,
+      );
       if (resetUploadingMedia) {
         _isUploadingMedia = false;
       }
@@ -305,6 +303,7 @@ class MessagesViewModel extends ChangeNotifier {
         _messages.add(message);
         hasChanges = true;
       }
+      _removeDuplicateMessagesById(message.id);
     }
 
     if (hasChanges) {
@@ -383,6 +382,92 @@ class MessagesViewModel extends ChangeNotifier {
 
   void _removeOptimisticMessage(int messageId) {
     _messages.removeWhere((message) => message.id == messageId);
+  }
+
+  void _mergeResolvedMessage({
+    required MessageModel resolvedMessage,
+    required int optimisticMessageId,
+    required int optimisticIndex,
+  }) {
+    final existingResolvedIndex = _messages.indexWhere(
+      (message) => message.id == resolvedMessage.id,
+    );
+
+    if (optimisticIndex != -1) {
+      _messages[optimisticIndex] = resolvedMessage;
+      _removeDuplicateMessagesById(
+        resolvedMessage.id,
+        keepIndex: optimisticIndex,
+      );
+      return;
+    }
+
+    if (existingResolvedIndex != -1) {
+      _messages[existingResolvedIndex] = resolvedMessage;
+      _removeOptimisticMessage(optimisticMessageId);
+      _removeDuplicateMessagesById(
+        resolvedMessage.id,
+        keepIndex: existingResolvedIndex,
+      );
+      return;
+    }
+
+    _removeOptimisticMessage(optimisticMessageId);
+    _messages.add(resolvedMessage);
+    _removeDuplicateMessagesById(
+      resolvedMessage.id,
+      keepIndex: _messages.length - 1,
+    );
+  }
+
+  void _removeDuplicateMessagesById(int messageId, {int? keepIndex}) {
+    if (messageId <= 0) {
+      return;
+    }
+
+    final dedupedMessages = <MessageModel>[];
+    var preservedOccurrence = false;
+
+    for (var index = 0; index < _messages.length; index++) {
+      final message = _messages[index];
+      if (message.id != messageId) {
+        dedupedMessages.add(message);
+        continue;
+      }
+
+      final shouldPreserve =
+          keepIndex != null ? index == keepIndex : !preservedOccurrence;
+
+      if (shouldPreserve) {
+        dedupedMessages.add(message);
+        preservedOccurrence = true;
+      }
+    }
+
+    _messages = dedupedMessages;
+  }
+
+  Future<MessageMedia> _buildMessageMedia(String filePath) async {
+    final file = File(filePath);
+    if (!await file.exists()) {
+      return MessageMedia(url: filePath);
+    }
+
+    try {
+      final bytes = await file.readAsBytes();
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      final media = MessageMedia(
+        url: filePath,
+        width: frame.image.width,
+        height: frame.image.height,
+      );
+      frame.image.dispose();
+      codec.dispose();
+      return media;
+    } catch (_) {
+      return MessageMedia(url: filePath);
+    }
   }
 
   int get _latestServerMessageId {

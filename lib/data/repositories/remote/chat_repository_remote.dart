@@ -179,19 +179,19 @@ class ChatRepositoryRemote {
     required int conversationId,
     required int senderId,
     String? content,
-    String? mediaUrl,
+    MessageMedia? media,
   }) async {
     return await ErrorHandler.onNetworkRequest<MessageModel>(
       fetch: () async {
         final normalizedContent = _normalizeNullableText(content);
-        final normalizedMediaUrl = _normalizeNullableText(mediaUrl);
+        final normalizedMedia = _normalizeMedia(media);
         final insertedMessage = await _supabase
             .from(AppConstants.messagesTable)
             .insert({
               MessageFields.conversationId: conversationId,
               MessageFields.senderId: senderId,
               MessageFields.content: normalizedContent,
-              MessageFields.mediaUrl: normalizedMediaUrl,
+              MessageFields.mediaUrl: normalizedMedia?.toJson(),
             })
             .select()
             .single();
@@ -263,6 +263,19 @@ class ChatRepositoryRemote {
     final trimmed = value?.trim();
     if (trimmed == null || trimmed.isEmpty) return null;
     return trimmed;
+  }
+
+  MessageMedia? _normalizeMedia(MessageMedia? media) {
+    if (media == null) {
+      return null;
+    }
+
+    final normalizedUrl = _normalizeNullableText(media.url);
+    if (normalizedUrl == null) {
+      return null;
+    }
+
+    return media.copyWith(url: normalizedUrl);
   }
 
   int _parseUnreadCount(dynamic response) {

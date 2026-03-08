@@ -759,15 +759,18 @@ class _ChatScreenState extends State<ConversationScreen> {
     );
   }
 
-  Widget _buildMessageMedia(String mediaUrl) {
-    return Builder(
-      builder: (context) {
-        final normalizedUrl = mediaUrl.trim();
+  Widget _buildMessageMedia(MessageMedia media) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final normalizedUrl = media.url.trim();
         final borderRadius = BorderRadius.circular(12.d);
         final imageReference = _extractStorageReference(normalizedUrl);
-        const double maxBubbleHeightFactor = 1;
-        final maxBubbleHeight = 300.h * maxBubbleHeightFactor;
-        final placeholderHeight = 200.h;
+        final displayHeight = _resolveMessageMediaHeight(
+          media: media,
+          availableWidth: constraints.maxWidth,
+        );
+        final placeholderHeight = displayHeight ?? 200.h;
+        final maxBubbleHeight = 300.h;
 
         Widget buildFrame(Widget child) {
           return ClipRRect(
@@ -789,6 +792,7 @@ class _ChatScreenState extends State<ConversationScreen> {
               Image.file(
                 file,
                 width: double.infinity,
+                height: displayHeight,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) {
                   return _MessageImagePlaceholder(
@@ -809,6 +813,7 @@ class _ChatScreenState extends State<ConversationScreen> {
               imageReference: imageReference,
               bucket: AppConstants.communityStorageBucket,
               width: double.infinity,
+              height: displayHeight,
               fit: BoxFit.cover,
               placeholder: _MessageImagePlaceholder(
                 width: double.infinity,
@@ -825,6 +830,7 @@ class _ChatScreenState extends State<ConversationScreen> {
             Image.network(
               normalizedUrl,
               width: double.infinity,
+              height: displayHeight,
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) {
                 return _MessageImagePlaceholder(
@@ -857,6 +863,27 @@ class _ChatScreenState extends State<ConversationScreen> {
         );
       },
     );
+  }
+
+  double? _resolveMessageMediaHeight({
+    required MessageMedia media,
+    required double availableWidth,
+  }) {
+    if (!availableWidth.isFinite ||
+        media.width == null ||
+        media.height == null ||
+        media.width! <= 0 ||
+        media.height! <= 0) {
+      return null;
+    }
+
+    final aspectRatio = media.width! / media.height!;
+    if (aspectRatio <= 0) {
+      return null;
+    }
+
+    final height = availableWidth / aspectRatio;
+    return height > 300.h ? 300.h : height;
   }
 
   String? _extractStorageReference(String mediaUrl) {
@@ -932,12 +959,12 @@ class _ReceivedMessageTile extends StatelessWidget {
   final String timeLabel;
   final String initials;
   final String? avatarUrl;
-  final Widget Function(String mediaUrl) mediaBuilder;
+  final Widget Function(MessageMedia media) mediaBuilder;
 
   @override
   Widget build(BuildContext context) {
     final theme = context.read<ThemeProvider>().baseTheme;
-    final hasMedia = message.mediaUrl?.trim().isNotEmpty == true;
+    final hasMedia = message.media != null;
     final hasText = message.content?.trim().isNotEmpty == true;
 
     return Row(
@@ -977,7 +1004,7 @@ class _ReceivedMessageTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (hasMedia) mediaBuilder(message.mediaUrl!.trim()),
+                    if (hasMedia) mediaBuilder(message.media!),
                     if (hasMedia && hasText) SizedBox(height: 10.h),
                     if (hasText)
                       Padding(
@@ -1032,12 +1059,12 @@ class _SentMessageTile extends StatelessWidget {
   final Color primaryColor;
   final String timeLabel;
   final Widget statusIcon;
-  final Widget Function(String mediaUrl) mediaBuilder;
+  final Widget Function(MessageMedia media) mediaBuilder;
 
   @override
   Widget build(BuildContext context) {
     final theme = context.read<ThemeProvider>().baseTheme;
-    final hasMedia = message.mediaUrl?.trim().isNotEmpty == true;
+    final hasMedia = message.media != null;
     final hasText = message.content?.trim().isNotEmpty == true;
 
     return Row(
@@ -1070,7 +1097,7 @@ class _SentMessageTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    if (hasMedia) mediaBuilder(message.mediaUrl!.trim()),
+                    if (hasMedia) mediaBuilder(message.media!),
                     if (hasMedia && hasText) SizedBox(height: 10.h),
                     if (hasText)
                       Padding(

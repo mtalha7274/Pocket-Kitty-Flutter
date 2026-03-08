@@ -1,4 +1,5 @@
 import '../core/constants/app_constants.dart';
+import 'message_model.dart';
 
 class ConversationModel {
   final int id;
@@ -63,8 +64,9 @@ class ConversationModel {
           json[ConversationFields.participant2Avatar] as String?,
       lastMessageContent:
           json[ConversationFields.lastMessageContent] as String?,
-      lastMessageMediaUrl:
-          json[ConversationFields.lastMessageMediaUrl] as String?,
+      lastMessageMediaUrl: MessageMedia.fromDatabaseValue(
+        json[ConversationFields.lastMessageMediaUrl],
+      )?.url,
       lastMessageSenderId: json[ConversationFields.lastMessageSenderId] as int?,
       lastMessageStatus: json[ConversationFields.lastMessageStatus] as String?,
     );

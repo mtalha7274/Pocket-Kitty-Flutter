@@ -1,18 +1,22 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:gap/gap.dart';
 import 'package:provider/provider.dart';
 
+import '../../config/router/app_router.dart';
 import '../../config/theme/base.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
 import '../../core/resources/data_state.dart';
+import '../../models/conversation_model.dart';
 import '../../data/repositories/remote/posts/user_repository.dart';
+import '../../viewmodels/auth_view_model.dart';
+import '../../viewmodels/conversations_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../viewmodels/user_profile_view_model.dart';
+import '../chat/conversation_screen.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/skeleton_loader.dart';
@@ -57,11 +61,48 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     }
   }
 
-  void _onChatPressed(BuildContext context) {}
+  Future<void> _onChatPressed(BuildContext context) async {
+    final appUser = context.read<AuthViewModel>().appUser;
+    final currentUserId = appUser?.id;
+    if (appUser == null ||
+        currentUserId == null ||
+        currentUserId == widget.id) {
+      return;
+    }
+    final conversationsViewModel = context.read<ConversationsViewModel>();
+    final draftConversation = ConversationModel(
+      id: -widget.id,
+      participant1Id: currentUserId,
+      participant2Id: widget.id,
+      lastMessageAt: DateTime.now(),
+      createdAt: DateTime.now(),
+      participant1Name: appUser.name,
+      participant1Avatar: appUser.photoUrl,
+      participant2Name: widget.name.trim().isEmpty
+          ? ViewConstants.unknown.tr()
+          : widget.name.trim(),
+      participant2Avatar: widget.photoUrl,
+    );
+
+    await AppRouter.push(
+      context,
+      ConversationScreen(
+        conversation: draftConversation,
+        conversationResolver: () =>
+            conversationsViewModel.getOrCreateConversation(
+          currentUserId: currentUserId,
+          otherUserId: widget.id,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
+    final currentUserId = context.watch<AuthViewModel>().appUser?.id;
+    final shouldShowChatButton =
+        currentUserId != null && currentUserId != widget.id;
 
     return Scaffold(
       backgroundColor: theme.background,
@@ -93,6 +134,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                 url: widget.photoUrl,
                                 size: 80.d,
                               ),
+                              if (shouldShowChatButton)
+                                buildChatButton(context, theme),
                             ],
                           ),
                           Gap(AppConstants.gap16Px.h),
@@ -206,8 +249,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       height: 36.h,
       child: ElevatedButton.icon(
         onPressed: () => _onChatPressed(context),
-        icon: Icon(Icons.mail_outline_rounded,
-            size: 18.d, color: theme.background),
+        icon: Icon(
+          Icons.mail_outline_rounded,
+          size: 18.d,
+          color: theme.background,
+        ),
         label: TranslatedText(
           ViewConstants.message,
           style: TextStyle(
@@ -272,5 +318,4 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       ],
     );
   }
-
 }

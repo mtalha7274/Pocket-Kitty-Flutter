@@ -108,6 +108,7 @@ class ViewConstants {
   static const String messages = "messages";
   static const String setReminders = "setReminders";
   static const String photoGallery = "photoGallery";
+  static const String photo = "photo";
   static const String logout = "logout";
   static const String logoutConfirmDescription = "logoutConfirmDescription";
   static const String deleteAccount = "deleteAccount";
@@ -160,6 +161,7 @@ class ViewConstants {
   static const String question = "question";
   static const String funny = "funny";
   static const String commentAction = "commentAction";
+  static const String send = "send";
 
   // Comments
   static const String comments = "comments";
@@ -178,14 +180,24 @@ class ViewConstants {
   static const String noPosts = "noPosts";
   static const String posts = "posts";
   static const String noPostsYet = "noPostsYet";
+  static const String noConversationsYet = "noConversationsYet";
+  static const String noMessagesYet = "noMessagesYet";
   static const String noComments = "noComments";
   static const String delete = "delete";
+  static const String deleteConversation = "deleteConversation";
+  static const String deleteConversationDescription =
+      "deleteConversationDescription";
+  static const String deleteMessage = "deleteMessage";
+  static const String deleteMessageDescription = "deleteMessageDescription";
   static const String deleteComment = "deleteComment";
   static const String deleteCommentDescription = "deleteCommentDescription";
   static const String deletePost = "deletePost";
   static const String deletePostDescription = "deletePostDescription";
   static const String unknownTime = "unknownTime";
   static const String unknown = "unknown";
+  static const String searchConversations = "searchConversations";
+  static const String typeAMessage = "typeAMessage";
+  static const String messageDeleted = "messageDeleted";
   static const String seeMore = "seeMore";
   static const String seeLess = "seeLess";
   static const String saveImage = "saveImage";

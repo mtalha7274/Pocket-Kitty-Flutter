@@ -1,18 +1,177 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:pet_assistant/views/chat/conversation_screen.dart';
 import 'package:provider/provider.dart';
 
 import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/config/theme/base.dart';
-import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
+import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
+import 'package:pet_assistant/models/conversation_model.dart';
+import 'package:pet_assistant/viewmodels/auth_view_model.dart';
+import 'package:pet_assistant/viewmodels/conversations_view_model.dart';
 import 'package:pet_assistant/viewmodels/providers/theme_provider.dart';
-import 'package:pet_assistant/views/conversation_screen.dart';
 import 'package:pet_assistant/widgets/custom_app_bar.dart';
+import 'package:pet_assistant/widgets/popups/native_popup.dart';
+import 'package:pet_assistant/widgets/profile_avatar.dart';
 
-class ChatsListingScreen extends StatelessWidget {
+class ChatsListingScreen extends StatefulWidget {
   const ChatsListingScreen({super.key});
+
+  @override
+  State<ChatsListingScreen> createState() => _ChatsListingScreenState();
+}
+
+class _ChatsListingScreenState extends State<ChatsListingScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  final Set<int> _selectedConversationIds = <int>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController.addListener(_handleSearchChanged);
+    _scrollController.addListener(_handleScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadInitialConversations();
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.removeListener(_handleSearchChanged);
+    _scrollController.removeListener(_handleScroll);
+    _searchController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _handleSearchChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _handleScroll() {
+    if (!_scrollController.hasClients) return;
+
+    final currentUserId = context.read<AuthViewModel>().appUser?.id;
+    if (currentUserId == null) return;
+
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent * 0.85) {
+      context.read<ConversationsViewModel>().loadMore(currentUserId);
+    }
+  }
+
+  Future<void> _loadInitialConversations() async {
+    final currentUserId = context.read<AuthViewModel>().appUser?.id;
+    if (currentUserId == null) return;
+
+    await context
+        .read<ConversationsViewModel>()
+        .loadConversations(currentUserId);
+  }
+
+  bool get _hasSelection => _selectedConversationIds.isNotEmpty;
+
+  void _toggleSelection(int conversationId) {
+    setState(() {
+      if (_selectedConversationIds.contains(conversationId)) {
+        _selectedConversationIds.remove(conversationId);
+      } else {
+        _selectedConversationIds.add(conversationId);
+      }
+    });
+  }
+
+  void _clearSelection() {
+    if (_selectedConversationIds.isEmpty) return;
+    setState(() {
+      _selectedConversationIds.clear();
+    });
+  }
+
+  void _deleteSelectedConversations(int currentUserId) {
+    if (_selectedConversationIds.isEmpty) return;
+
+    showNativePopup(
+      context,
+      title: ViewConstants.deleteConversation,
+      description: ViewConstants.deleteConversationDescription,
+      secondaryActionTitle: ViewConstants.cancel,
+      primaryActionTitle: ViewConstants.delete,
+      secondaryAction: () {},
+      primaryAction: () async {
+        final selectedIds = _selectedConversationIds.toList(growable: false);
+        _clearSelection();
+
+        final viewModel = context.read<ConversationsViewModel>();
+        for (final conversationId in selectedIds) {
+          await viewModel.deleteConversation(conversationId, currentUserId);
+        }
+      },
+    );
+  }
+
+  List<ConversationModel> _filteredConversations({
+    required List<ConversationModel> conversations,
+    required int currentUserId,
+  }) {
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) {
+      return conversations;
+    }
+
+    return conversations.where((conversation) {
+      final name =
+          conversation.otherParticipantName(currentUserId)?.toLowerCase() ?? '';
+      final preview = _previewText(conversation).toLowerCase();
+      return name.contains(query) || preview.contains(query);
+    }).toList();
+  }
+
+  String _previewText(ConversationModel conversation) {
+    final content = conversation.lastMessageContent?.trim();
+    if (content != null && content.isNotEmpty) {
+      return content;
+    }
+
+    final mediaUrl = conversation.lastMessageMediaUrl?.trim();
+    if (mediaUrl != null && mediaUrl.isNotEmpty) {
+      return ViewConstants.photo.tr();
+    }
+
+    if (conversation.lastMessageId == null) {
+      return '';
+    }
+
+    return ViewConstants.message.tr();
+  }
+
+  String _formatConversationTime(DateTime timestamp) {
+    final now = DateTime.now();
+    if (now.year == timestamp.year &&
+        now.month == timestamp.month &&
+        now.day == timestamp.day) {
+      return DateFormat('h:mm a').format(timestamp);
+    }
+
+    final yesterday = now.subtract(const Duration(days: 1));
+    if (yesterday.year == timestamp.year &&
+        yesterday.month == timestamp.month &&
+        yesterday.day == timestamp.day) {
+      return ViewConstants.yesterday.tr();
+    }
+
+    if (now.year == timestamp.year) {
+      return DateFormat('MMM d').format(timestamp);
+    }
+
+    return DateFormat('MMM d, yyyy').format(timestamp);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,6 +181,7 @@ class ChatsListingScreen extends StatelessWidget {
         isDark ? const Color(0xFF2D3748) : const Color(0xFFF1F5F9);
     final searchBackground =
         isDark ? const Color(0xFF1F2937) : const Color(0xFFF3F4F6);
+    final currentUser = context.watch<AuthViewModel>().appUser;
 
     return Scaffold(
       backgroundColor: isDark ? theme.background : theme.surface,
@@ -33,6 +193,24 @@ class ChatsListingScreen extends StatelessWidget {
               children: [
                 CustomAppBar(
                   title: ViewConstants.messages,
+                  leftIcon: _hasSelection
+                      ? Icon(
+                          Icons.close,
+                          size: 20.d,
+                          color: theme.subText,
+                        )
+                      : null,
+                  rightAction: _hasSelection
+                      ? Icon(
+                          Icons.delete_outline,
+                          size: 22.d,
+                          color: theme.primaryText,
+                        )
+                      : null,
+                  onLeftTap: _hasSelection ? _clearSelection : null,
+                  onRightTap: _hasSelection && currentUser?.id != null
+                      ? () => _deleteSelectedConversations(currentUser!.id!)
+                      : null,
                 ),
                 Padding(
                   padding: EdgeInsets.fromLTRB(
@@ -42,8 +220,9 @@ class ChatsListingScreen extends StatelessWidget {
                     AppConstants.gap8Px.h,
                   ),
                   child: TextField(
+                    controller: _searchController,
                     decoration: InputDecoration(
-                      hintText: 'Search conversations',
+                      hintText: ViewConstants.searchConversations.tr(),
                       hintStyle: TextStyle(
                         color: isDark
                             ? const Color(0xFF9CA3AF)
@@ -52,9 +231,7 @@ class ChatsListingScreen extends StatelessWidget {
                       ),
                       prefixIcon: Icon(
                         Icons.search,
-                        color: isDark
-                            ? const Color(0xFF9CA3AF)
-                            : const Color(0xFF9CA3AF),
+                        color: const Color(0xFF9CA3AF),
                         size: AppConstants.font20Px.f,
                       ),
                       filled: true,
@@ -79,110 +256,258 @@ class ChatsListingScreen extends StatelessWidget {
                   ),
                 ),
                 Expanded(
-                  child: ListView.builder(
-                    padding: EdgeInsets.only(bottom: AppConstants.gap16Px.h),
-                    itemCount: _chatList.length,
-                    itemBuilder: (context, index) {
-                      final chat = _chatList[index];
-                      return InkWell(
-                        onTap: () {
-                          AppRouter.push(
-                            context,
-                            ChatConversationScreen(
-                              chatName: chat.name,
-                              chatInitials: chat.initials,
-                              chatAvatarUrl: chat.avatarUrl,
-                            ),
-                          );
-                        },
-                        child: Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: AppConstants.gap16Px.w,
-                            vertical: AppConstants.gap12Px.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.transparent,
-                            border: Border(
-                              bottom: BorderSide(color: dividerColor),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              _ChatAvatar(
-                                  chat: chat, isDark: isDark, theme: theme),
-                              SizedBox(width: AppConstants.gap12Px.w),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            chat.name,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              color: theme.primaryText,
-                                              fontSize: 15.f,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ),
-                                        SizedBox(width: AppConstants.gap8Px.w),
-                                        Text(
-                                          chat.time,
-                                          style: TextStyle(
-                                            color: chat.isUnread
-                                                ? (isDark
-                                                    ? const Color(0xFF9CA3AF)
-                                                    : const Color(0xFF6B7280))
-                                                : (isDark
-                                                    ? const Color(0xFF6B7280)
-                                                    : const Color(0xFF9CA3AF)),
-                                            fontSize: AppConstants.font12Px.f,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    SizedBox(height: 3.h),
-                                    Text(
-                                      chat.message,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: chat.isUnread
-                                            ? theme.primaryText
-                                            : (isDark
-                                                ? const Color(0xFF9CA3AF)
-                                                : const Color(0xFF6B7280)),
-                                        fontSize: 13.f,
-                                        fontWeight: chat.isUnread
-                                            ? FontWeight.w600
-                                            : FontWeight.w500,
-                                      ),
-                                    ),
-                                  ],
+                  child: currentUser?.id == null
+                      ? _ChatStatusState(
+                          message: ViewConstants.somethingWentWrong.tr(),
+                          theme: theme,
+                        )
+                      : Consumer<ConversationsViewModel>(
+                          builder: (context, vm, _) {
+                            final conversations = _filteredConversations(
+                              conversations: vm.conversations,
+                              currentUserId: currentUser!.id!,
+                            );
+
+                            if (vm.isLoading && vm.conversations.isEmpty) {
+                              return Center(
+                                child: CircularProgressIndicator(
+                                  color: theme.primary,
                                 ),
-                              ),
-                              if (chat.isUnread) ...[
-                                SizedBox(width: AppConstants.gap10Px.w),
-                                Container(
-                                  width: 10.w,
-                                  height: 10.w,
-                                  decoration: BoxDecoration(
-                                    color: theme.primary,
-                                    shape: BoxShape.circle,
+                              );
+                            }
+
+                            if (vm.errorMessage != null &&
+                                vm.conversations.isEmpty) {
+                              return _ChatStatusState(
+                                message: vm.errorMessage!,
+                                theme: theme,
+                                actionIcon: Icons.refresh,
+                                onAction: _loadInitialConversations,
+                              );
+                            }
+
+                            if (conversations.isEmpty) {
+                              return LayoutBuilder(
+                                builder: (context, constraints) =>
+                                    RefreshIndicator(
+                                  onRefresh: _loadInitialConversations,
+                                  color: theme.primary,
+                                  child: ListView(
+                                    controller: _scrollController,
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
+                                    children: [
+                                      SizedBox(
+                                        height: constraints.maxHeight,
+                                        child: Center(
+                                          child: _ChatStatusState(
+                                            message: ViewConstants
+                                                .noConversationsYet
+                                                .tr(),
+                                            theme: theme,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ],
-                            ],
-                          ),
+                              );
+                            }
+
+                            return RefreshIndicator(
+                              onRefresh: _loadInitialConversations,
+                              color: theme.primary,
+                              child: ListView.builder(
+                                controller: _scrollController,
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding: EdgeInsets.only(
+                                  bottom: AppConstants.gap16Px.h,
+                                ),
+                                itemCount: conversations.length +
+                                    (vm.isLoadingMore ? 1 : 0),
+                                itemBuilder: (context, index) {
+                                  if (index >= conversations.length) {
+                                    return Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        vertical: AppConstants.gap12Px.h,
+                                      ),
+                                      child: Center(
+                                        child: SizedBox(
+                                          width: 16.w,
+                                          height: 16.w,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: theme.subText,
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }
+
+                                  final conversation = conversations[index];
+                                  final isSelected = _selectedConversationIds
+                                      .contains(conversation.id);
+                                  final name = conversation
+                                              .otherParticipantName(
+                                                  currentUser.id!)
+                                              ?.trim()
+                                              .isNotEmpty ==
+                                          true
+                                      ? conversation.otherParticipantName(
+                                          currentUser.id!)!
+                                      : ViewConstants.unknown.tr();
+                                  final avatarUrl =
+                                      conversation.otherParticipantAvatar(
+                                    currentUser.id!,
+                                  );
+                                  final preview = _previewText(conversation);
+                                  final isUnread = conversation
+                                      .hasUnreadMessage(currentUser.id!);
+
+                                  return InkWell(
+                                    onTap: () {
+                                      if (_hasSelection) {
+                                        _toggleSelection(conversation.id);
+                                        return;
+                                      }
+
+                                      AppRouter.push(
+                                        context,
+                                        ConversationScreen(
+                                          conversation: conversation,
+                                        ),
+                                      );
+                                    },
+                                    onLongPress: () =>
+                                        _toggleSelection(conversation.id),
+                                    child: Container(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: AppConstants.gap16Px.w,
+                                        vertical: AppConstants.gap12Px.h,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isSelected
+                                            ? theme.primary
+                                                .withValues(alpha: 0.10)
+                                            : Colors.transparent,
+                                        border: Border(
+                                          bottom:
+                                              BorderSide(color: dividerColor),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          ProfileAvatar(
+                                            url: avatarUrl,
+                                            size: 48.w,
+                                          ),
+                                          SizedBox(
+                                              width: AppConstants.gap12Px.w),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Row(
+                                                  children: [
+                                                    Expanded(
+                                                      child: Text(
+                                                        name,
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: TextStyle(
+                                                          color:
+                                                              theme.primaryText,
+                                                          fontSize: 15.f,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    SizedBox(
+                                                      width:
+                                                          AppConstants.gap8Px.w,
+                                                    ),
+                                                    Text(
+                                                      _formatConversationTime(
+                                                        conversation
+                                                            .lastMessageAt,
+                                                      ),
+                                                      style: TextStyle(
+                                                        color: isUnread
+                                                            ? (isDark
+                                                                ? const Color(
+                                                                    0xFF9CA3AF)
+                                                                : const Color(
+                                                                    0xFF6B7280))
+                                                            : (isDark
+                                                                ? const Color(
+                                                                    0xFF6B7280)
+                                                                : const Color(
+                                                                    0xFF9CA3AF)),
+                                                        fontSize: AppConstants
+                                                            .font12Px.f,
+                                                        fontWeight:
+                                                            FontWeight.w500,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                                SizedBox(height: 3.h),
+                                                Text(
+                                                  preview,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    color: isUnread
+                                                        ? theme.primaryText
+                                                        : (isDark
+                                                            ? const Color(
+                                                                0xFF9CA3AF)
+                                                            : const Color(
+                                                                0xFF6B7280)),
+                                                    fontSize: 13.f,
+                                                    fontWeight: isUnread
+                                                        ? FontWeight.w600
+                                                        : FontWeight.w500,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          if (isSelected) ...[
+                                            SizedBox(
+                                              width: AppConstants.gap10Px.w,
+                                            ),
+                                            Icon(
+                                              Icons.check_circle,
+                                              size: 20.d,
+                                              color: theme.primary,
+                                            ),
+                                          ] else if (isUnread) ...[
+                                            SizedBox(
+                                              width: AppConstants.gap10Px.w,
+                                            ),
+                                            Container(
+                                              width: 10.w,
+                                              height: 10.w,
+                                              decoration: BoxDecoration(
+                                                color: theme.primary,
+                                                shape: BoxShape.circle,
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            );
+                          },
                         ),
-                      );
-                    },
-                  ),
                 ),
               ],
             ),
@@ -193,156 +518,49 @@ class ChatsListingScreen extends StatelessWidget {
   }
 }
 
-class _ChatAvatar extends StatelessWidget {
-  const _ChatAvatar({
-    required this.chat,
-    required this.isDark,
+class _ChatStatusState extends StatelessWidget {
+  const _ChatStatusState({
+    required this.message,
     required this.theme,
+    this.actionIcon,
+    this.onAction,
   });
 
-  final _ChatPreview chat;
-  final bool isDark;
+  final String message;
   final BaseTheme theme;
+  final IconData? actionIcon;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
-    final avatar = Container(
-      width: 48.w,
-      height: 48.w,
-      decoration: BoxDecoration(
-        color: chat.avatarBackgroundColor,
-        shape: BoxShape.circle,
-      ),
-      clipBehavior: Clip.antiAlias,
-      alignment: Alignment.center,
-      child: chat.avatarUrl != null
-          ? Image.network(
-              chat.avatarUrl!,
-              fit: BoxFit.cover,
-              width: 48.w,
-              height: 48.w,
-            )
-          : Text(
-              chat.initials,
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: AppConstants.gap24Px.w),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              message,
+              textAlign: TextAlign.center,
               style: TextStyle(
-                color: chat.avatarTextColor,
-                fontSize: AppConstants.font16Px.f,
-                fontWeight: FontWeight.w700,
+                fontSize: AppConstants.font14Px.f,
+                color: theme.subText,
               ),
             ),
-    );
-
-    return SizedBox(
-      width: 52.w,
-      height: 52.w,
-      child: Stack(
-        children: [
-          Positioned.fill(child: avatar),
-          if (chat.isOnline)
-            Positioned(
-              right: 2.w,
-              bottom: 2.w,
-              child: Container(
-                width: 11.w,
-                height: 11.w,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF22C55E),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: isDark ? const Color(0xFF102216) : Colors.white,
-                    width: 2,
-                  ),
+            if (actionIcon != null && onAction != null) ...[
+              SizedBox(height: AppConstants.gap16Px.h),
+              GestureDetector(
+                onTap: onAction,
+                child: Icon(
+                  actionIcon,
+                  color: theme.primary,
+                  size: 32.d,
                 ),
               ),
-            ),
-        ],
+            ],
+          ],
+        ),
       ),
     );
   }
 }
-
-class _ChatPreview {
-  const _ChatPreview({
-    required this.name,
-    required this.message,
-    required this.time,
-    required this.isUnread,
-    required this.initials,
-    required this.avatarBackgroundColor,
-    required this.avatarTextColor,
-    this.avatarUrl,
-    this.isOnline = false,
-  });
-
-  final String name;
-  final String message;
-  final String time;
-  final bool isUnread;
-  final String initials;
-  final String? avatarUrl;
-  final bool isOnline;
-  final Color avatarBackgroundColor;
-  final Color avatarTextColor;
-}
-
-const List<_ChatPreview> _chatList = [
-  _ChatPreview(
-    name: 'Sarah Jenkins',
-    message: 'Check out this photo of Max! 📸',
-    time: '10:45 AM',
-    isUnread: true,
-    initials: 'SJ',
-    avatarUrl:
-        'https://lh3.googleusercontent.com/aida-public/AB6AXuCQxVM-UFtgtF67bH1kxTg8Pw99AINEY90grolCEbxxHbNrpAifljGVjV-wcbbzM8zzW1L7ss_4zFaxea4rByYBws8yuchhPIOChYeJ1UdtrdNseSJ318qmNpQe8nPp_7KWYEl46pxP5cqiGG3fCT8E7oSJNg_kdVWoJDq7t40ApEPx3Ia4AVI0pFk11t4qdxBuym6bsMgNc-oJhIa_tkYFEHnqjHh-FJAH1WJ_sR-hqPXUadGlMWiDI7aFwvxjwXxq-ipoJrkZSnOv',
-    avatarBackgroundColor: Color(0xFFFFEDD5),
-    avatarTextColor: Color(0xFFEA580C),
-    isOnline: true,
-  ),
-  _ChatPreview(
-    name: 'Mike Davis',
-    message: 'Any updates on Whiskers?',
-    time: '9:20 AM',
-    isUnread: true,
-    initials: 'MD',
-    avatarBackgroundColor: Color(0xFFDBEAFE),
-    avatarTextColor: Color(0xFF2563EB),
-  ),
-  _ChatPreview(
-    name: 'Emily Liu',
-    message: 'Thanks for the kind words ❤️',
-    time: 'Yesterday',
-    isUnread: false,
-    initials: 'EL',
-    avatarUrl:
-        'https://lh3.googleusercontent.com/aida-public/AB6AXuDaXDWO55NHm0I90qmWgwoJtjCd4d6s7AYYG1n0qlZmwLLGUsaPeE3VqUP5RaA6WPkBTRu1y7pJICV0iirOOP2y1Uyf1Xy6Ty09OlLZMD3v0zWuw1P26hXqHqYDuspMTri-z7ud1tcs1pXJl3ldBMthaZJji9OMnMGg1UUlVPT8jy2E7qJxm7jfLAMIZbzHD3Dq8m2FdaOoRHtF6M_4iSuEc8IUbCfcdclSAOler7dKq5Fvu_SrnNLVOJwVHSyl3WdTKZVfHh4M0fYC',
-    avatarBackgroundColor: Color(0xFFF3E8FF),
-    avatarTextColor: Color(0xFF9333EA),
-  ),
-  _ChatPreview(
-    name: 'Kitty Park Admin',
-    message: 'Reminder: Community meet-up this Saturday!',
-    time: 'Tue',
-    isUnread: false,
-    initials: 'KP',
-    avatarBackgroundColor: Color(0xFFFCE7F3),
-    avatarTextColor: Color(0xFFDB2777),
-  ),
-  _ChatPreview(
-    name: 'Dr. Roberts (Vet)',
-    message: 'Appointment confirmed for 2 PM.',
-    time: 'Mon',
-    isUnread: false,
-    initials: 'DR',
-    avatarBackgroundColor: Color(0xFFDCFCE7),
-    avatarTextColor: Color(0xFF16A34A),
-  ),
-  _ChatPreview(
-    name: 'Jake Smith',
-    message: 'Is the dog park usually busy at 5?',
-    time: 'Last week',
-    isUnread: false,
-    initials: 'JS',
-    avatarBackgroundColor: Color(0xFFFEF9C3),
-    avatarTextColor: Color(0xFFCA8A04),
-  ),
-];

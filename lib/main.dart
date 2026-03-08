@@ -20,6 +20,8 @@ import 'core/utils/device_orientation.dart';
 import 'injection_container.dart';
 import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/community_feed_view_model.dart';
+import 'viewmodels/conversations_view_model.dart';
+import 'viewmodels/messages_view_model.dart';
 import 'viewmodels/notifications_view_model.dart';
 import 'viewmodels/providers/language_provider.dart';
 import 'viewmodels/providers/info_provider.dart';
@@ -118,6 +120,8 @@ class MainApp extends StatelessWidget {
       ChangeNotifierProvider<InfoProvider>(create: (_) => sl(), lazy: false),
       ChangeNotifierProvider<AuthViewModel>(create: (_) => sl()),
       ChangeNotifierProvider<CommunityFeedViewModel>(create: (_) => sl()),
+      ChangeNotifierProvider<ConversationsViewModel>(create: (_) => sl()),
+      ChangeNotifierProvider<MessagesViewModel>(create: (_) => sl()),
       ChangeNotifierProvider<NotificationsViewModel>(create: (_) => sl()),
     ], child: const BaseApp());
   }

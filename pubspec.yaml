@@ -45,10 +45,6 @@ dependencies:
   image_gallery_saver_plus: ^4.0.1
   firebase_messaging: ^15.2.10
   flutter_local_notifications: ^20.0.0
-  flutter_chat_ui: ^2.11.1
-  flutter_chat_core: ^2.9.0
-  flyer_chat_text_message: ^2.6.0
-  flyer_chat_image_message: ^2.3.0
 
 dev_dependencies:
   flutter_test:
@@ -85,5 +81,4 @@ flutter:
       - asset: assets/fonts/Inter_18pt-Bold.ttf
       - asset: assets/fonts/Inter_18pt-Medium.ttf
       - asset: assets/fonts/Inter_18pt-SemiBold.ttf
-
 

@@ -1,267 +1,1214 @@
 import 'dart:io';
 
-import 'package:flyer_chat_image_message/flyer_chat_image_message.dart';
-import 'package:flyer_chat_text_message/flyer_chat_text_message.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_chat_core/flutter_chat_core.dart' as core;
-import 'package:flutter_chat_ui/flutter_chat_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
-import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
+import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
+import 'package:pet_assistant/injection_container.dart';
+import 'package:pet_assistant/models/conversation_model.dart';
+import 'package:pet_assistant/models/message_model.dart';
+import 'package:pet_assistant/viewmodels/auth_view_model.dart';
+import 'package:pet_assistant/viewmodels/conversations_view_model.dart';
+import 'package:pet_assistant/viewmodels/messages_view_model.dart';
 import 'package:pet_assistant/viewmodels/providers/theme_provider.dart';
+import 'package:pet_assistant/widgets/action_input_tile.dart';
+import 'package:pet_assistant/widgets/custom_app_bar.dart';
+import 'package:pet_assistant/widgets/popups/native_popup.dart';
+import 'package:pet_assistant/widgets/profile_avatar.dart';
+import 'package:pet_assistant/widgets/supabase_image.dart';
 
-class ChatConversationScreen extends StatefulWidget {
-  const ChatConversationScreen({
+class ConversationScreen extends StatefulWidget {
+  const ConversationScreen({
     super.key,
-    required this.chatName,
-    required this.chatInitials,
-    this.chatAvatarUrl,
+    required this.conversation,
+    this.conversationResolver,
   });
 
-  final String chatName;
-  final String chatInitials;
-  final String? chatAvatarUrl;
+  final ConversationModel conversation;
+  final Future<ConversationModel?> Function()? conversationResolver;
 
   @override
-  State<ChatConversationScreen> createState() => _ConversationScreenState();
+  State<ConversationScreen> createState() => _ChatScreenState();
 }
 
-class _ConversationScreenState extends State<ChatConversationScreen> {
-  static const core.UserID _currentUserId = 'me';
-  static const core.UserID _otherUserId = 'other';
+class _ChatScreenState extends State<ConversationScreen> {
+  static const Color _primaryColor = Color(0xFF48D1CC);
 
   final ImagePicker _imagePicker = ImagePicker();
+  final ScrollController _scrollController = ScrollController();
+  final TextEditingController _messageController = TextEditingController();
 
-  late final core.InMemoryChatController _chatController;
-  late final Map<core.UserID, core.User> _users;
+  late final MessagesViewModel _messagesViewModel;
+  late ConversationModel _conversation;
 
-  int _messageIdCounter = 0;
+  Future<ConversationModel?>? _resolveConversationFuture;
+  bool _isPreparingConversation = false;
+  String? _conversationSetupError;
+  String? _lastTailKey;
+  String? _lastErrorMessage;
 
   @override
   void initState() {
     super.initState();
+    _messagesViewModel = sl<MessagesViewModel>();
+    _messagesViewModel.addListener(_handleMessagesChanged);
+    _scrollController.addListener(_handleScroll);
+    _messageController.addListener(_handleComposerChanged);
+    _conversation = widget.conversation;
 
-    _users = {
-      _currentUserId: const core.User(id: _currentUserId, name: 'You'),
-      _otherUserId: core.User(
-        id: _otherUserId,
-        name: widget.chatName,
-        imageSource: widget.chatAvatarUrl,
-      ),
-    };
-
-    _chatController = core.InMemoryChatController(messages: _seedMessages());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _initializeConversation();
+    });
   }
 
   @override
   void dispose() {
-    _chatController.dispose();
+    _messagesViewModel.removeListener(_handleMessagesChanged);
+    _messagesViewModel.clearState(notify: false);
+    _scrollController.removeListener(_handleScroll);
+    _messageController.removeListener(_handleComposerChanged);
+    _scrollController.dispose();
+    _messageController.dispose();
     super.dispose();
   }
 
-  List<core.Message> _seedMessages() {
-    final now = DateTime.now();
+  int? get _currentUserId => context.read<AuthViewModel>().appUser?.id;
 
-    return [
-      core.Message.text(
-        id: 'seed_text_1',
-        authorId: _otherUserId,
-        text: 'Hi! I just wanted to check on Max today.',
-        createdAt: now.subtract(const Duration(minutes: 16)),
-        status: core.MessageStatus.seen,
-      ),
-      core.Message.text(
-        id: 'seed_text_2',
-        authorId: _currentUserId,
-        text: 'He is doing great and eating well.',
-        createdAt: now.subtract(const Duration(minutes: 12)),
-        status: core.MessageStatus.seen,
-      ),
-      core.Message.image(
-        id: 'seed_image_1',
-        authorId: _otherUserId,
-        source:
-            'https://images.unsplash.com/photo-1511044568932-338cba0ad803?w=900',
-        createdAt: now.subtract(const Duration(minutes: 10)),
-        status: core.MessageStatus.delivered,
-      ),
-      core.Message.text(
-        id: 'seed_text_3',
-        authorId: _otherUserId,
-        text: 'Look at this one 📸',
-        createdAt: now.subtract(const Duration(minutes: 9)),
-        status: core.MessageStatus.delivered,
-      ),
-    ];
+  void _handleComposerChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
-  Future<core.User?> _resolveUser(core.UserID id) async => _users[id];
+  void _handleMessagesChanged() {
+    final messages = _messagesViewModel.messages;
+    final tailKey = messages.isEmpty ? null : _messageUiId(messages.last);
+    if (tailKey != null && tailKey != _lastTailKey) {
+      _jumpToBottomOnNextFrame();
+    }
+    _lastTailKey = tailKey;
 
-  void _handleMessageSend(String text) {
-    final trimmed = text.trim();
-    if (trimmed.isEmpty) return;
+    final errorMessage = _messagesViewModel.errorMessage;
+    if (!mounted || errorMessage == null || errorMessage == _lastErrorMessage) {
+      _lastErrorMessage = errorMessage;
+      return;
+    }
 
-    _chatController.insertMessage(
-      core.Message.text(
-        id: _nextMessageId(),
-        authorId: _currentUserId,
-        text: trimmed,
-        createdAt: DateTime.now(),
-        status: core.MessageStatus.sent,
-      ),
+    _lastErrorMessage = errorMessage;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(errorMessage)),
     );
   }
 
-  void _handleAttachmentTap() async {
+  void _handleScroll() {
+    if (!_scrollController.hasClients) {
+      return;
+    }
+
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 120.h) {
+      _loadOlderMessages();
+    }
+  }
+
+  Future<void> _initializeConversation() async {
+    final currentUserId = _currentUserId;
+    if (currentUserId == null) {
+      return;
+    }
+
+    if (mounted) {
+      setState(() {
+        _isPreparingConversation = true;
+        _conversationSetupError = null;
+      });
+    }
+
+    final activeConversation = await _ensureConversation();
+    if (!mounted) {
+      return;
+    }
+
+    if (activeConversation == null) {
+      setState(() {
+        _isPreparingConversation = false;
+        _conversationSetupError =
+            context.read<ConversationsViewModel>().errorMessage ??
+                ViewConstants.somethingWentWrong.tr();
+      });
+      return;
+    }
+
+    await _messagesViewModel.loadMessages(activeConversation.id);
+    if (!mounted) {
+      return;
+    }
+
+    await _markConversationAsRead(currentUserId);
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      _isPreparingConversation = false;
+    });
+  }
+
+  Future<void> _reloadConversation() async {
+    await _initializeConversation();
+  }
+
+  Future<void> _loadOlderMessages() async {
+    if (_messagesViewModel.isLoadingMore ||
+        !_messagesViewModel.hasMore ||
+        _messagesViewModel.messages.isEmpty ||
+        !_scrollController.hasClients) {
+      return;
+    }
+
+    final beforeOffset = _scrollController.offset;
+    final beforeMaxExtent = _scrollController.position.maxScrollExtent;
+
+    await _messagesViewModel.loadOlderMessages();
+    if (!mounted || !_scrollController.hasClients) {
+      return;
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scrollController.hasClients) {
+        return;
+      }
+
+      final afterMaxExtent = _scrollController.position.maxScrollExtent;
+      final targetOffset = beforeOffset + (afterMaxExtent - beforeMaxExtent);
+      _scrollController.jumpTo(
+        targetOffset.clamp(
+          0.0,
+          _scrollController.position.maxScrollExtent,
+        ),
+      );
+    });
+  }
+
+  Future<void> _markConversationAsRead(int currentUserId) async {
+    final wasUpdated = await _messagesViewModel.markAsRead(currentUserId);
+    if (!mounted || !wasUpdated) {
+      return;
+    }
+
+    final currentConversation = _latestConversation();
+    final shouldUpdatePreview =
+        currentConversation.lastMessageSenderId != null &&
+            currentConversation.lastMessageSenderId != currentUserId &&
+            currentConversation.lastMessageStatus ==
+                AppConstants.unreadMessageStatus;
+    if (!shouldUpdatePreview) {
+      return;
+    }
+
+    final updatedConversation = _copyConversation(
+      currentConversation,
+      lastMessageStatus: AppConstants.readMessageStatus,
+    );
+    _conversation = updatedConversation;
+    context
+        .read<ConversationsViewModel>()
+        .replaceConversation(updatedConversation);
+  }
+
+  Future<void> _handleSendPressed() async {
+    final currentUserId = _currentUserId;
+    final text = _messageController.text.trim();
+    if (currentUserId == null || text.isEmpty || _isPreparingConversation) {
+      return;
+    }
+
+    setState(() {
+      _messageController.clear();
+    });
+    FocusScope.of(context).unfocus();
+
+    final activeConversation = await _ensureConversation();
+    if (!mounted || activeConversation == null) {
+      setState(() {
+        _messageController.text = text;
+        _messageController.selection = TextSelection.collapsed(
+          offset: _messageController.text.length,
+        );
+      });
+      return;
+    }
+
+    if (_messagesViewModel.conversationId != activeConversation.id) {
+      await _messagesViewModel.loadMessages(activeConversation.id);
+      if (!mounted) {
+        return;
+      }
+    }
+
+    final sentMessage = await _messagesViewModel.sendMessage(
+      senderId: currentUserId,
+      content: text,
+    );
+    if (!mounted || sentMessage == null) {
+      if (_messageController.text.trim().isEmpty) {
+        setState(() {
+          _messageController.text = text;
+          _messageController.selection = TextSelection.collapsed(
+            offset: _messageController.text.length,
+          );
+        });
+      }
+      return;
+    }
+
+    final updatedConversation = _conversationFromMessage(
+      base: _latestConversation(),
+      message: sentMessage,
+    );
+    _conversation = updatedConversation;
+    context.read<ConversationsViewModel>().refreshConversation(
+          updatedConversation,
+        );
+  }
+
+  Future<void> _handleAttachmentTap() async {
+    if (_messagesViewModel.isUploadingMedia || _isPreparingConversation) {
+      return;
+    }
+
+    final currentUserId = _currentUserId;
+    if (currentUserId == null) {
+      return;
+    }
+
+    final activeConversation = await _ensureConversation();
+    if (!mounted || activeConversation == null) {
+      return;
+    }
+
+    if (_messagesViewModel.conversationId != activeConversation.id) {
+      await _messagesViewModel.loadMessages(activeConversation.id);
+      if (!mounted) {
+        return;
+      }
+    }
+
     final pickedFile = await _imagePicker.pickImage(
       source: ImageSource.gallery,
       imageQuality: 85,
     );
+    if (pickedFile == null || !mounted) {
+      return;
+    }
 
-    if (pickedFile == null) return;
+    final sentMessage = await _messagesViewModel.sendImageMessage(
+      senderId: currentUserId,
+      filePath: pickedFile.path,
+    );
+    if (!mounted || sentMessage == null) {
+      return;
+    }
 
-    final imageFile = File(pickedFile.path);
-    final fileSize = await imageFile.length();
+    final updatedConversation = _conversationFromMessage(
+      base: _latestConversation(),
+      message: sentMessage,
+    );
+    _conversation = updatedConversation;
+    context.read<ConversationsViewModel>().refreshConversation(
+          updatedConversation,
+        );
+  }
 
-    await _chatController.insertMessage(
-      core.Message.image(
-        id: _nextMessageId(),
-        authorId: _currentUserId,
-        source: pickedFile.path,
-        size: fileSize,
-        createdAt: DateTime.now(),
-        status: core.MessageStatus.sent,
-      ),
+  Future<void> _confirmDeleteMessage(MessageModel message) async {
+    final currentUserId = _currentUserId;
+    if (currentUserId == null ||
+        !message.isSentByMe(currentUserId) ||
+        message.isDeleted ||
+        message.id < 0) {
+      return;
+    }
+
+    showNativePopup(
+      context,
+      title: ViewConstants.deleteMessage,
+      description: ViewConstants.deleteMessageDescription,
+      secondaryActionTitle: ViewConstants.cancel,
+      primaryActionTitle: ViewConstants.delete,
+      secondaryAction: () {},
+      primaryAction: () => _deleteMessage(message),
     );
   }
 
-  String _nextMessageId() {
-    _messageIdCounter += 1;
-    return '${DateTime.now().microsecondsSinceEpoch}_$_messageIdCounter';
+  Future<void> _deleteMessage(MessageModel message) async {
+    final currentConversation = _latestConversation();
+    final wasLatestMessage = currentConversation.lastMessageId == message.id;
+    final wasDeleted = await _messagesViewModel.softDeleteMessage(message.id);
+    if (!mounted || !wasDeleted) {
+      return;
+    }
+
+    if (!wasLatestMessage) {
+      return;
+    }
+
+    final updatedConversation = _messagesViewModel.messages.isEmpty
+        ? _copyConversation(
+            currentConversation,
+            clearLastMessageId: true,
+            lastMessageAt: currentConversation.createdAt,
+            clearLastMessageContent: true,
+            clearLastMessageMediaUrl: true,
+            clearLastMessageSenderId: true,
+            clearLastMessageStatus: true,
+          )
+        : _conversationFromMessage(
+            base: currentConversation,
+            message: _messagesViewModel.messages.last,
+          );
+
+    _conversation = updatedConversation;
+    context
+        .read<ConversationsViewModel>()
+        .replaceConversation(updatedConversation);
   }
 
-  ImageProvider? _resolveImageProvider(String source) {
-    final isRemote =
-        source.startsWith('http://') || source.startsWith('https://');
+  Future<ConversationModel?> _ensureConversation() async {
+    if (_conversation.id > 0) {
+      return _conversation;
+    }
 
-    if (isRemote) return null;
-    return FileImage(File(source));
+    if (widget.conversationResolver == null) {
+      return null;
+    }
+
+    _resolveConversationFuture ??= widget.conversationResolver!.call();
+    final resolvedConversation = await _resolveConversationFuture;
+    if (resolvedConversation == null) {
+      _resolveConversationFuture = null;
+      return null;
+    }
+
+    if (!mounted) {
+      return resolvedConversation;
+    }
+
+    final hydratedConversation = _hydrateConversation(resolvedConversation);
+    if (_conversation.id != hydratedConversation.id) {
+      setState(() {
+        _conversation = hydratedConversation;
+      });
+    } else {
+      _conversation = hydratedConversation;
+    }
+
+    return _conversation;
+  }
+
+  ConversationModel _hydrateConversation(ConversationModel resolved) {
+    final currentUserId = _currentUserId;
+    if (currentUserId == null) {
+      return resolved;
+    }
+
+    if (resolved.participant1Id == currentUserId) {
+      return resolved.copyWith(
+        participant2Name:
+            resolved.participant2Name ?? _conversation.participant2Name,
+        participant2Avatar:
+            resolved.participant2Avatar ?? _conversation.participant2Avatar,
+      );
+    }
+
+    if (resolved.participant2Id == currentUserId) {
+      return resolved.copyWith(
+        participant1Name:
+            resolved.participant1Name ?? _conversation.participant1Name,
+        participant1Avatar:
+            resolved.participant1Avatar ?? _conversation.participant1Avatar,
+      );
+    }
+
+    return resolved;
+  }
+
+  ConversationModel _latestConversation() {
+    final conversations = context.read<ConversationsViewModel>().conversations;
+    final index = conversations.indexWhere(
+      (conversation) => conversation.id == _conversation.id,
+    );
+    if (index == -1) {
+      return _conversation;
+    }
+
+    return conversations[index];
+  }
+
+  ConversationModel _conversationFromMessage({
+    required ConversationModel base,
+    required MessageModel message,
+  }) {
+    return _copyConversation(
+      base,
+      lastMessageId: message.id,
+      lastMessageAt: message.createdAt,
+      lastMessageContent: message.content,
+      clearLastMessageContent: message.content == null,
+      lastMessageMediaUrl: message.mediaUrl,
+      clearLastMessageMediaUrl: message.mediaUrl == null,
+      lastMessageSenderId: message.senderId,
+      lastMessageStatus: message.messageStatus,
+    );
+  }
+
+  ConversationModel _copyConversation(
+    ConversationModel base, {
+    int? lastMessageId,
+    bool clearLastMessageId = false,
+    DateTime? lastMessageAt,
+    String? lastMessageContent,
+    bool clearLastMessageContent = false,
+    String? lastMessageMediaUrl,
+    bool clearLastMessageMediaUrl = false,
+    int? lastMessageSenderId,
+    bool clearLastMessageSenderId = false,
+    String? lastMessageStatus,
+    bool clearLastMessageStatus = false,
+  }) {
+    return ConversationModel(
+      id: base.id,
+      participant1Id: base.participant1Id,
+      participant2Id: base.participant2Id,
+      lastMessageId:
+          clearLastMessageId ? null : lastMessageId ?? base.lastMessageId,
+      lastMessageAt: lastMessageAt ?? base.lastMessageAt,
+      deletedAtByParticipant1: base.deletedAtByParticipant1,
+      deletedAtByParticipant2: base.deletedAtByParticipant2,
+      createdAt: base.createdAt,
+      participant1Name: base.participant1Name,
+      participant1Avatar: base.participant1Avatar,
+      participant2Name: base.participant2Name,
+      participant2Avatar: base.participant2Avatar,
+      lastMessageContent: clearLastMessageContent
+          ? null
+          : lastMessageContent ?? base.lastMessageContent,
+      lastMessageMediaUrl: clearLastMessageMediaUrl
+          ? null
+          : lastMessageMediaUrl ?? base.lastMessageMediaUrl,
+      lastMessageSenderId: clearLastMessageSenderId
+          ? null
+          : lastMessageSenderId ?? base.lastMessageSenderId,
+      lastMessageStatus: clearLastMessageStatus
+          ? null
+          : lastMessageStatus ?? base.lastMessageStatus,
+    );
+  }
+
+  void _jumpToBottomOnNextFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scrollController.hasClients) {
+        return;
+      }
+      _scrollController.jumpTo(0);
+    });
+  }
+
+  String _conversationName(int currentUserId) {
+    final name = _conversation.otherParticipantName(currentUserId)?.trim();
+    if (name == null || name.isEmpty) {
+      return ViewConstants.unknown.tr();
+    }
+    return name;
+  }
+
+  String _messageUiId(MessageModel message) =>
+      message.uiId ?? message.id.toString();
+
+  bool _isRemotePath(String path) {
+    return path.startsWith('http://') || path.startsWith('https://');
+  }
+
+  String _formatMessageTime(DateTime timestamp) {
+    return DateFormat('h:mm a').format(timestamp);
+  }
+
+  String _formatDatePill(DateTime timestamp) {
+    final now = DateTime.now();
+    if (_isSameDay(timestamp, now)) {
+      return '${ViewConstants.today.tr()}, ${DateFormat('h:mm a').format(timestamp)}';
+    }
+
+    final yesterday = now.subtract(const Duration(days: 1));
+    if (_isSameDay(timestamp, yesterday)) {
+      return '${ViewConstants.yesterday.tr()}, ${DateFormat('h:mm a').format(timestamp)}';
+    }
+
+    return DateFormat('MMM d, yyyy').format(timestamp);
+  }
+
+  bool _isSameDay(DateTime a, DateTime b) {
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
+  String _initialsFromName(String name) {
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .toList();
+
+    if (parts.isEmpty) {
+      return '??';
+    }
+    if (parts.length == 1) {
+      return parts.first.substring(0, 1).toUpperCase();
+    }
+
+    return '${parts.first.substring(0, 1)}${parts.last.substring(0, 1)}'
+        .toUpperCase();
+  }
+
+  List<_ChatEntry> _buildChatEntries(List<MessageModel> messages) {
+    final entries = <_ChatEntry>[];
+    for (var index = 0; index < messages.length; index++) {
+      final message = messages[index];
+      if (index == 0 ||
+          !_isSameDay(message.createdAt, messages[index - 1].createdAt)) {
+        entries.add(_ChatEntry.date(_formatDatePill(message.createdAt)));
+      }
+      entries.add(_ChatEntry.message(message));
+    }
+    return entries;
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.watch<ThemeProvider>().baseTheme;
-    final isDark = theme.background.computeLuminance() < 0.5;
+    final themeProvider = context.watch<ThemeProvider>();
+    final theme = themeProvider.baseTheme;
+    final isDark = themeProvider.themeType == 'dark';
+    final currentUserId = _currentUserId;
+    final conversationName = currentUserId == null
+        ? ViewConstants.unknown.tr()
+        : _conversationName(currentUserId);
+    final avatarUrl = currentUserId == null
+        ? null
+        : _conversation.otherParticipantAvatar(currentUserId);
+    final bgColor = isDark ? const Color(0xFF102216) : Colors.white;
+    final chatBgColor =
+        isDark ? const Color(0xFF102216) : const Color(0xFFF9FAFB);
+    final canSend = _messageController.text.trim().isNotEmpty &&
+        !_messagesViewModel.isUploadingMedia &&
+        !_isPreparingConversation;
 
-    final chatTheme = core.ChatTheme(
-      colors: core.ChatColors(
-        primary: theme.primary,
-        onPrimary: theme.onPrimary,
-        surface: isDark ? theme.background : theme.surface,
-        onSurface: theme.primaryText,
-        surfaceContainerLow:
-            isDark ? const Color(0xFF15281E) : const Color(0xFFF8FAFC),
-        surfaceContainer:
-            isDark ? const Color(0xFF1D3327) : const Color(0xFFF1F5F9),
-        surfaceContainerHigh:
-            isDark ? const Color(0xFF2A4033) : const Color(0xFFE2E8F0),
-      ),
-      typography: core.ChatTypography.standard(fontFamily: 'Inter').copyWith(
-        bodyMedium: TextStyle(
-          fontSize: AppConstants.font16Px.f,
-          fontWeight: FontWeight.w500,
-        ),
-        labelSmall: TextStyle(
-          fontSize: AppConstants.font12Px.f,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-      shape: BorderRadius.circular(AppConstants.radius16Px.w),
-    );
+    return ChangeNotifierProvider.value(
+      value: _messagesViewModel,
+      child: Consumer<MessagesViewModel>(
+        builder: (context, vm, _) {
+          final entries = _buildChatEntries(vm.messages);
+          final reversedEntries = entries.reversed.toList(growable: false);
 
-    return Scaffold(
-      backgroundColor: chatTheme.colors.surface,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _ConversationHeader(
-              name: widget.chatName,
-              initials: widget.chatInitials,
-              avatarUrl: widget.chatAvatarUrl,
+          return Scaffold(
+            backgroundColor: bgColor,
+            body: Column(
+              children: [
+                SafeArea(
+                  bottom: false,
+                  child: CustomAppBar(
+                    title: conversationName,
+                    titleColor: isDark ? Colors.grey[100] : Colors.grey[900],
+                    rightAction: ProfileAvatar(
+                      url: avatarUrl,
+                      size: 28.w,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Container(
+                    color: chatBgColor,
+                    child: Stack(
+                      children: [
+                        ListView.builder(
+                          controller: _scrollController,
+                          reverse: true,
+                          padding: EdgeInsets.fromLTRB(
+                            16.w,
+                            16.h,
+                            16.w,
+                            16.h,
+                          ),
+                          itemCount: reversedEntries.length +
+                              (vm.isLoadingMore ? 1 : 0),
+                          itemBuilder: (context, index) {
+                            if (vm.isLoadingMore &&
+                                index == reversedEntries.length) {
+                              return Padding(
+                                padding: EdgeInsets.only(top: 16.h),
+                                child: Center(
+                                  child: SizedBox(
+                                    width: 18.w,
+                                    height: 18.w,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: theme.subText,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }
+
+                            final entry = reversedEntries[index];
+                            if (entry.dateLabel != null) {
+                              return Padding(
+                                padding: EdgeInsets.only(top: 16.h),
+                                child: _DatePill(
+                                  label: entry.dateLabel!,
+                                  isDark: isDark,
+                                ),
+                              );
+                            }
+
+                            final message = entry.message!;
+                            final isSentByMe = currentUserId != null &&
+                                message.isSentByMe(currentUserId);
+                            return Padding(
+                              padding: EdgeInsets.only(top: 16.h),
+                              child: GestureDetector(
+                                onLongPress: () =>
+                                    _confirmDeleteMessage(message),
+                                child: isSentByMe
+                                    ? _SentMessageTile(
+                                        message: message,
+                                        primaryColor: _primaryColor,
+                                        timeLabel: _formatMessageTime(
+                                          message.createdAt,
+                                        ),
+                                        statusIcon: _buildStatusIcon(
+                                          message,
+                                        ),
+                                        mediaBuilder: _buildMessageMedia,
+                                      )
+                                    : _ReceivedMessageTile(
+                                        message: message,
+                                        isDark: isDark,
+                                        timeLabel: _formatMessageTime(
+                                          message.createdAt,
+                                        ),
+                                        avatarUrl: avatarUrl,
+                                        initials: _initialsFromName(
+                                          conversationName,
+                                        ),
+                                        mediaBuilder: _buildMessageMedia,
+                                      ),
+                              ),
+                            );
+                          },
+                        ),
+                        if (vm.isLoading && vm.messages.isEmpty)
+                          Center(
+                            child: CircularProgressIndicator(
+                              color: _primaryColor,
+                            ),
+                          ),
+                        if (!_isPreparingConversation &&
+                            !vm.isLoading &&
+                            vm.messages.isEmpty &&
+                            vm.errorMessage == null)
+                          _ConversationStateView(
+                            message: ViewConstants.noMessagesYet.tr(),
+                            textColor: theme.subText,
+                          ),
+                        if (!_isPreparingConversation &&
+                            _conversationSetupError != null)
+                          _ConversationStateView(
+                            message: _conversationSetupError!,
+                            textColor: theme.subText,
+                            actionIcon: Icons.refresh,
+                            actionColor: _primaryColor,
+                            onAction: _reloadConversation,
+                          ),
+                        if (!_isPreparingConversation &&
+                            !vm.isLoading &&
+                            vm.errorMessage != null &&
+                            vm.messages.isEmpty)
+                          _ConversationStateView(
+                            message: vm.errorMessage!,
+                            textColor: theme.subText,
+                            actionIcon: Icons.refresh,
+                            actionColor: _primaryColor,
+                            onAction: _reloadConversation,
+                          ),
+                        if (_isPreparingConversation)
+                          Center(
+                            child: CircularProgressIndicator(
+                              color: _primaryColor,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                ActionInputTile(
+                  controller: _messageController,
+                  hintText: ViewConstants.typeAMessage.tr(),
+                  actionText: ViewConstants.send,
+                  onActionPressed: canSend ? _handleSendPressed : null,
+                  onAttachmentPressed:
+                      vm.isUploadingMedia || _isPreparingConversation
+                          ? null
+                          : _handleAttachmentTap,
+                ),
+              ],
             ),
-            Expanded(
-              child: Chat(
-                currentUserId: _currentUserId,
-                resolveUser: _resolveUser,
-                chatController: _chatController,
-                onMessageSend: _handleMessageSend,
-                onAttachmentTap: _handleAttachmentTap,
-                theme: chatTheme,
-                builders: core.Builders(
-                  chatAnimatedListBuilder: (context, itemBuilder) {
-                    return ChatAnimatedListReversed(itemBuilder: itemBuilder);
-                  },
-                  textMessageBuilder: (
-                    context,
-                    message,
-                    index, {
-                    required isSentByMe,
-                    groupStatus,
-                  }) {
-                    return FlyerChatTextMessage(
-                      message: message,
-                      index: index,
-                      sentBackgroundColor: chatTheme.colors.primary,
-                      receivedBackgroundColor:
-                          chatTheme.colors.surfaceContainer,
-                      sentTextStyle: TextStyle(
-                        color: chatTheme.colors.onPrimary,
-                        fontSize: AppConstants.font14Px.f,
-                        fontWeight: FontWeight.w500,
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildStatusIcon(MessageModel message) {
+    final isRead = message.messageStatus == AppConstants.readMessageStatus;
+    return Icon(
+      isRead ? Icons.done_all : Icons.done,
+      size: 14.d,
+      color: isRead ? _primaryColor : Colors.grey[400],
+    );
+  }
+
+  Widget _buildMessageMedia(String mediaUrl) {
+    final normalizedUrl = mediaUrl.trim();
+    final borderRadius = BorderRadius.circular(12.d);
+    final imageReference = _extractStorageReference(normalizedUrl);
+
+    if (!_isRemotePath(normalizedUrl)) {
+      final file = File(normalizedUrl);
+      if (file.existsSync()) {
+        return ClipRRect(
+          borderRadius: borderRadius,
+          child: Image.file(
+            file,
+            width: 192.w,
+            height: 256.h,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) {
+              return _MessageImagePlaceholder(
+                width: 192.w,
+                height: 256.h,
+              );
+            },
+          ),
+        );
+      }
+    }
+
+    if (imageReference != null) {
+      return ClipRRect(
+        borderRadius: borderRadius,
+        child: SupabaseImage(
+          key: Key(imageReference),
+          imageReference: imageReference,
+          bucket: AppConstants.communityStorageBucket,
+          width: 192.w,
+          height: 256.h,
+          fit: BoxFit.cover,
+          placeholder: _MessageImagePlaceholder(
+            width: 192.w,
+            height: 256.h,
+          ),
+          errorWidget: _MessageImagePlaceholder(
+            width: 192.w,
+            height: 256.h,
+          ),
+        ),
+      );
+    }
+
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: Image.network(
+        normalizedUrl,
+        width: 192.w,
+        height: 256.h,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return _MessageImagePlaceholder(
+            width: 192.w,
+            height: 256.h,
+          );
+        },
+      ),
+    );
+  }
+
+  String? _extractStorageReference(String mediaUrl) {
+    if (mediaUrl.isEmpty) {
+      return null;
+    }
+
+    if (!_isRemotePath(mediaUrl)) {
+      return mediaUrl;
+    }
+
+    final uri = Uri.tryParse(mediaUrl);
+    if (uri == null) {
+      return null;
+    }
+
+    final pathSegments = uri.pathSegments;
+    final bucketIndex =
+        pathSegments.indexOf(AppConstants.communityStorageBucket);
+    if (bucketIndex == -1 || bucketIndex >= pathSegments.length - 1) {
+      return null;
+    }
+
+    return Uri.decodeComponent(
+      pathSegments.skip(bucketIndex + 1).join('/'),
+    );
+  }
+}
+
+class _DatePill extends StatelessWidget {
+  const _DatePill({
+    required this.label,
+    required this.isDark,
+  });
+
+  final String label;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1F2937) : const Color(0xFFF3F4F6),
+          borderRadius: BorderRadius.circular(16.d),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.f,
+            fontWeight: FontWeight.w600,
+            color: Colors.grey[400],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReceivedMessageTile extends StatelessWidget {
+  const _ReceivedMessageTile({
+    required this.message,
+    required this.isDark,
+    required this.timeLabel,
+    required this.initials,
+    required this.mediaBuilder,
+    this.avatarUrl,
+  });
+
+  final MessageModel message;
+  final bool isDark;
+  final String timeLabel;
+  final String initials;
+  final String? avatarUrl;
+  final Widget Function(String mediaUrl) mediaBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasMedia = message.mediaUrl?.trim().isNotEmpty == true;
+    final hasText = message.content?.trim().isNotEmpty == true;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        _MessageAvatar(
+          avatarUrl: avatarUrl,
+          initials: initials,
+        ),
+        SizedBox(width: 12.w),
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: EdgeInsets.all(hasMedia ? 4.w : 14.w),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1F2937) : Colors.white,
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(16.d),
+                    topRight: Radius.circular(16.d),
+                    bottomRight: Radius.circular(16.d),
+                    bottomLeft: Radius.circular(4.d),
+                  ),
+                  border: Border.all(
+                    color: isDark
+                        ? const Color(0xFF374151)
+                        : const Color(0xFFF3F4F6),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 2,
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (hasMedia) mediaBuilder(message.mediaUrl!.trim()),
+                    if (hasMedia && hasText) SizedBox(height: 10.h),
+                    if (hasText)
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: hasMedia ? 10.w : 0,
+                          vertical: hasMedia ? 6.h : 0,
+                        ),
+                        child: Text(
+                          message.content!.trim(),
+                          style: TextStyle(
+                            fontSize: 15.f,
+                            color: isDark ? Colors.grey[200] : Colors.grey[800],
+                            height: 1.5,
+                          ),
+                        ),
                       ),
-                      receivedTextStyle: TextStyle(
-                        color: chatTheme.colors.onSurface,
-                        fontSize: AppConstants.font14Px.f,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    );
-                  },
-                  imageMessageBuilder: (
-                    context,
-                    message,
-                    index, {
-                    required isSentByMe,
-                    groupStatus,
-                  }) {
-                    return FlyerChatImageMessage(
-                      message: message,
-                      index: index,
-                      customImageProvider:
-                          _resolveImageProvider(message.source),
-                    );
-                  },
-                  composerBuilder: (context) {
-                    return Composer(
-                      attachmentIcon: const Icon(Icons.image_outlined),
-                      sendIcon: const Icon(Icons.send_rounded),
-                      sendButtonVisibilityMode: SendButtonVisibilityMode.hidden,
-                      hintText: 'Type a message',
-                      backgroundColor: chatTheme.colors.surfaceContainerLow,
-                      inputFillColor: chatTheme.colors.surfaceContainerHigh,
-                      hintColor: theme.subText,
-                      textColor: chatTheme.colors.onSurface,
-                      attachmentIconColor: theme.subText,
-                      sendIconColor: theme.primary,
-                      emptyFieldSendIconColor: theme.subText,
-                    );
-                  },
+                  ],
                 ),
               ),
+              SizedBox(height: 4.h),
+              Padding(
+                padding: EdgeInsets.only(left: 4.w),
+                child: Text(
+                  timeLabel,
+                  style: TextStyle(
+                    fontSize: 10.f,
+                    color: Colors.grey[400],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(width: 48.w),
+      ],
+    );
+  }
+}
+
+class _SentMessageTile extends StatelessWidget {
+  const _SentMessageTile({
+    required this.message,
+    required this.primaryColor,
+    required this.timeLabel,
+    required this.statusIcon,
+    required this.mediaBuilder,
+  });
+
+  final MessageModel message;
+  final Color primaryColor;
+  final String timeLabel;
+  final Widget statusIcon;
+  final Widget Function(String mediaUrl) mediaBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasMedia = message.mediaUrl?.trim().isNotEmpty == true;
+    final hasText = message.content?.trim().isNotEmpty == true;
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        SizedBox(width: 48.w),
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Container(
+                padding: EdgeInsets.all(hasMedia ? 4.w : 14.w),
+                decoration: BoxDecoration(
+                  color: primaryColor,
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(16.d),
+                    topRight: Radius.circular(16.d),
+                    bottomLeft: Radius.circular(16.d),
+                    bottomRight: Radius.circular(4.d),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: primaryColor.withValues(alpha: 0.2),
+                      blurRadius: 6,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (hasMedia) mediaBuilder(message.mediaUrl!.trim()),
+                    if (hasMedia && hasText) SizedBox(height: 10.h),
+                    if (hasText)
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: hasMedia ? 10.w : 0,
+                          vertical: hasMedia ? 6.h : 0,
+                        ),
+                        child: Text(
+                          message.content!.trim(),
+                          style: TextStyle(
+                            fontSize: 15.f,
+                            color: Colors.white,
+                            height: 1.5,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              SizedBox(height: 4.h),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    timeLabel,
+                    style: TextStyle(
+                      fontSize: 10.f,
+                      color: Colors.grey[400],
+                    ),
+                  ),
+                  SizedBox(width: 4.w),
+                  statusIcon,
+                  SizedBox(width: 4.w),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MessageAvatar extends StatelessWidget {
+  const _MessageAvatar({
+    required this.initials,
+    this.avatarUrl,
+  });
+
+  final String initials;
+  final String? avatarUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 32.w,
+      height: 32.w,
+      clipBehavior: Clip.antiAlias,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Colors.orange[100],
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 2,
+          ),
+        ],
+      ),
+      child: avatarUrl != null && avatarUrl!.trim().isNotEmpty
+          ? Image.network(
+              avatarUrl!,
+              fit: BoxFit.cover,
+              width: 32.w,
+              height: 32.w,
+              errorBuilder: (_, __, ___) => _fallback(),
+            )
+          : _fallback(),
+    );
+  }
+
+  Widget _fallback() {
+    return Text(
+      initials,
+      style: TextStyle(
+        color: Colors.orange[600],
+        fontSize: 12.f,
+        fontWeight: FontWeight.bold,
+      ),
+    );
+  }
+}
+
+class _MessageImagePlaceholder extends StatelessWidget {
+  const _MessageImagePlaceholder({
+    required this.width,
+    required this.height,
+  });
+
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: height,
+      color: Colors.grey[300],
+      alignment: Alignment.center,
+      child: const Icon(Icons.image, color: Colors.grey),
+    );
+  }
+}
+
+class _ConversationStateView extends StatelessWidget {
+  const _ConversationStateView({
+    required this.message,
+    required this.textColor,
+    this.actionIcon,
+    this.actionColor,
+    this.onAction,
+  });
+
+  final String message;
+  final Color textColor;
+  final IconData? actionIcon;
+  final Color? actionColor;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: AppConstants.gap24Px.w),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: AppConstants.font14Px.f,
+                color: textColor,
+              ),
             ),
+            if (actionIcon != null && onAction != null) ...[
+              SizedBox(height: AppConstants.gap16Px.h),
+              GestureDetector(
+                onTap: onAction,
+                child: Icon(
+                  actionIcon,
+                  size: 32.d,
+                  color: actionColor,
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -269,110 +1216,16 @@ class _ConversationScreenState extends State<ChatConversationScreen> {
   }
 }
 
-class _ConversationHeader extends StatelessWidget {
-  const _ConversationHeader({
-    required this.name,
-    required this.initials,
-    this.avatarUrl,
+class _ChatEntry {
+  const _ChatEntry._({
+    this.dateLabel,
+    this.message,
   });
 
-  final String name;
-  final String initials;
-  final String? avatarUrl;
+  const _ChatEntry.date(String label) : this._(dateLabel: label);
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.watch<ThemeProvider>().baseTheme;
-    final isDark = theme.background.computeLuminance() < 0.5;
+  const _ChatEntry.message(MessageModel value) : this._(message: value);
 
-    return Container(
-      height: 44.h,
-      padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
-      decoration: BoxDecoration(
-        color: isDark ? theme.background : theme.surface,
-        border: Border(
-            bottom:
-                BorderSide(color: theme.dividerColor.withValues(alpha: 0.35))),
-      ),
-      child: Row(
-        children: [
-          GestureDetector(
-            onTap: () => AppRouter.pop(context),
-            child: Icon(
-              Icons.arrow_back_ios_new,
-              size: 20.d,
-              color: theme.primaryText,
-            ),
-          ),
-          SizedBox(width: AppConstants.gap12Px.w),
-          _HeaderAvatar(
-            avatarUrl: avatarUrl,
-            initials: initials,
-          ),
-          SizedBox(width: AppConstants.gap10Px.w),
-          Expanded(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: theme.primaryText,
-                fontSize: AppConstants.font16Px.f,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HeaderAvatar extends StatelessWidget {
-  const _HeaderAvatar({
-    required this.initials,
-    this.avatarUrl,
-  });
-
-  final String initials;
-  final String? avatarUrl;
-
-  @override
-  Widget build(BuildContext context) {
-    if (avatarUrl != null && avatarUrl!.isNotEmpty) {
-      return ClipOval(
-        child: Image.network(
-          avatarUrl!,
-          width: 24.w,
-          height: 24.w,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _fallback(context),
-        ),
-      );
-    }
-
-    return _fallback(context);
-  }
-
-  Widget _fallback(BuildContext context) {
-    final theme = context.watch<ThemeProvider>().baseTheme;
-
-    return Container(
-      width: 34.w,
-      height: 34.w,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: theme.primary.withValues(alpha: 0.14),
-        shape: BoxShape.circle,
-      ),
-      child: Text(
-        initials,
-        style: TextStyle(
-          color: theme.primary,
-          fontSize: AppConstants.font12Px.f,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
+  final String? dateLabel;
+  final MessageModel? message;
 }

@@ -5,7 +5,7 @@ import '../../config/theme/fonts.dart';
 import '../../core/utils/enums.dart';
 import '../../models/post_models.dart';
 import '../../widgets/custom_refresh_indicator.dart';
-import '../chats_listing_screen.dart';
+import '../chat/chats_listing_screen.dart';
 import '../notifications_screen.dart';
 import '../settings_screen.dart';
 import 'create_post_screen.dart';

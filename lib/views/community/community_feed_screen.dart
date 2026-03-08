@@ -212,7 +212,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                                     width: 10.w,
                                     height: 10.w,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFEF4444),
+                                      color: theme.critical,
                                       borderRadius: BorderRadius.circular(
                                         AppConstants.radiusMax,
                                       ),
@@ -249,7 +249,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                               ),
                               if (_notificationBadgeViewModel.hasUnreadBadge)
                                 Positioned(
-                                  right: 8.w,
+                                  right: 6.w,
                                   top: 8.h,
                                   child: Container(
                                     constraints: BoxConstraints(
@@ -261,7 +261,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                                       vertical: AppConstants.gap2Px.h,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFEF4444),
+                                      color: theme.critical,
                                       borderRadius: BorderRadius.circular(
                                         AppConstants.radiusMax,
                                       ),

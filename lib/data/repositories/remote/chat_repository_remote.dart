@@ -136,6 +136,45 @@ class ChatRepositoryRemote {
     );
   }
 
+  Future<DataState<List<MessageModel>>> getMessagesSince({
+    required int conversationId,
+    required int sinceMessageId,
+  }) async {
+    return await ErrorHandler.onNetworkRequest<List<MessageModel>>(
+      fetch: () async {
+        final response = await _supabase.rpc(
+          AppConstants.getMessagesSinceRpc,
+          params: {
+            'p_conversation_id': conversationId,
+            'p_since_id': sinceMessageId,
+          },
+        );
+
+        final rows = response as List? ?? const [];
+        return rows
+            .map((json) => MessageModel.fromJson(json as Map<String, dynamic>))
+            .toList();
+      },
+    );
+  }
+
+  Future<DataState<int>> getUnreadCount({
+    required int currentUserId,
+  }) async {
+    return await ErrorHandler.onNetworkRequest<int>(
+      fetch: () async {
+        final response = await _supabase.rpc(
+          AppConstants.getUnreadCountRpc,
+          params: {
+            'p_user_id': currentUserId,
+          },
+        );
+
+        return _parseUnreadCount(response);
+      },
+    );
+  }
+
   Future<DataState<MessageModel>> sendMessage({
     required int conversationId,
     required int senderId,
@@ -220,79 +259,26 @@ class ChatRepositoryRemote {
     );
   }
 
-  Future<DataState<void>> softDeleteMessage({
-    required int messageId,
-  }) async {
-    return await ErrorHandler.onNetworkRequest<void>(
-      fetch: () async {
-        final messageJson = await _supabase
-            .from(AppConstants.messagesTable)
-            .select(
-              '${MessageFields.id},'
-              '${MessageFields.conversationId}',
-            )
-            .eq(MessageFields.id, messageId)
-            .maybeSingle();
-        if (messageJson == null) {
-          return;
-        }
-
-        final conversationId = messageJson[MessageFields.conversationId] as int;
-
-        await _supabase.from(AppConstants.messagesTable).update({
-          MessageFields.deletedAt: DateTime.now().toIso8601String(),
-        }).eq(MessageFields.id, messageId);
-
-        final conversationJson = await _supabase
-            .from(AppConstants.conversationsTable)
-            .select(
-              '${ConversationFields.id},'
-              '${ConversationFields.createdAt},'
-              '${ConversationFields.lastMessageId}',
-            )
-            .eq(ConversationFields.id, conversationId)
-            .maybeSingle();
-        if (conversationJson == null ||
-            conversationJson[ConversationFields.lastMessageId] != messageId) {
-          return;
-        }
-
-        final previousMessageJson = await _supabase
-            .from(AppConstants.messagesTable)
-            .select(
-              '${MessageFields.id},'
-              '${MessageFields.createdAt}',
-            )
-            .eq(MessageFields.conversationId, conversationId)
-            .filter(MessageFields.deletedAt, 'is', null)
-            .order(MessageFields.id, ascending: false)
-            .limit(1)
-            .maybeSingle();
-
-        final updatePayload = previousMessageJson == null
-            ? {
-                ConversationFields.lastMessageId: null,
-                ConversationFields.lastMessageAt:
-                    conversationJson[ConversationFields.createdAt],
-              }
-            : {
-                ConversationFields.lastMessageId:
-                    previousMessageJson[MessageFields.id],
-                ConversationFields.lastMessageAt:
-                    previousMessageJson[MessageFields.createdAt],
-              };
-
-        await _supabase
-            .from(AppConstants.conversationsTable)
-            .update(updatePayload)
-            .eq(ConversationFields.id, conversationId);
-      },
-    );
-  }
-
   String? _normalizeNullableText(String? value) {
     final trimmed = value?.trim();
     if (trimmed == null || trimmed.isEmpty) return null;
     return trimmed;
+  }
+
+  int _parseUnreadCount(dynamic response) {
+    if (response == null) return 0;
+    if (response is int) return response;
+    if (response is num) return response.toInt();
+    if (response is String) return int.tryParse(response) ?? 0;
+
+    if (response is Map<String, dynamic> && response.isNotEmpty) {
+      return _parseUnreadCount(response.values.first);
+    }
+
+    if (response is List && response.isNotEmpty) {
+      return _parseUnreadCount(response.first);
+    }
+
+    return 0;
   }
 }

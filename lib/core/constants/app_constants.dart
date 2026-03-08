@@ -90,6 +90,8 @@ class AppConstants {
   static const String getMyConversationsRpc = 'get_my_conversations';
   static const String getMessagesRpc = 'get_messages';
   static const String sendMessageRpc = 'send_message';
+  static const String getMessagesSinceRpc = 'get_messages_since';
+  static const String getUnreadCountRpc = 'get_unread_count';
 
   // Chat Message Status
   static const String unreadMessageStatus = 'UNREAD';

@@ -27,6 +27,7 @@ import 'data/repositories/remote/notifications/notification_repository.dart';
 import 'data/repositories/remote/posts/post_repository.dart';
 import 'data/repositories/remote/posts/user_repository.dart';
 import 'data/repositories/remote/storage/storage_repository.dart';
+import 'services/chat_polling_service.dart';
 import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/community_feed_view_model.dart';
 import 'viewmodels/conversations_view_model.dart';
@@ -88,6 +89,8 @@ Future<void> initializeDependencies() async {
   sl.registerLazySingleton<AuthRepository>(() => AuthRepository(sl(), sl()));
   sl.registerLazySingleton<ChatRepositoryRemote>(
       () => ChatRepositoryRemote(sl()));
+  sl.registerLazySingleton<ChatPollingService>(
+      () => ChatPollingService(sl<ChatRepositoryRemote>()));
   sl.registerLazySingleton<PostRepository>(() => PostRepository(sl()));
   sl.registerLazySingleton<UserRepository>(() => UserRepository(sl()));
   sl.registerLazySingleton<StorageRepository>(() => StorageRepository(sl()));
@@ -107,12 +110,14 @@ Future<void> initializeDependencies() async {
       sl<AuthRepository>(), sl<AuthRepoLocal>(), sl<StorageRepository>()));
   sl.registerFactory<CommunityFeedViewModel>(() => CommunityFeedViewModel(
       sl<PostRepository>(), sl<LocationRepoLocal>(), sl<StorageRepository>()));
-  sl.registerFactory<ConversationsViewModel>(
-      () => ConversationsViewModel(sl<ChatRepositoryRemote>()));
+  sl.registerFactory<ConversationsViewModel>(() => ConversationsViewModel(
+      sl<ChatRepositoryRemote>(), sl<ChatPollingService>()));
   sl.registerLazySingleton<CreatePostViewModel>(
       () => CreatePostViewModel(sl<PostRepository>(), sl<StorageRepository>()));
   sl.registerFactory<LocationSearchViewModel>(() => LocationSearchViewModel(
       sl<LocationRepository>(), sl<LocalStorageManager>()));
-  sl.registerFactory<MessagesViewModel>(() =>
-      MessagesViewModel(sl<ChatRepositoryRemote>(), sl<StorageRepository>()));
+  sl.registerFactory<MessagesViewModel>(() => MessagesViewModel(
+      sl<ChatRepositoryRemote>(),
+      sl<StorageRepository>(),
+      sl<ChatPollingService>()));
 }

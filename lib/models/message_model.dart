@@ -90,8 +90,6 @@ class MessageModel {
 
   bool get isRead => messageStatus == AppConstants.readMessageStatus;
 
-  bool get isDeleted => deletedAt != null;
-
   bool get isMediaOnly => content == null && mediaUrl != null;
 
   bool get isTextOnly => content != null && mediaUrl == null;

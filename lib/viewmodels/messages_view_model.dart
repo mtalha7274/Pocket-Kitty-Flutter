@@ -11,11 +11,13 @@ import '../data/repositories/remote/chat_repository_remote.dart';
 import '../data/repositories/remote/storage/storage_repository.dart';
 import '../main.dart';
 import '../models/message_model.dart';
+import '../services/chat_polling_service.dart';
 import 'auth_view_model.dart';
 
 class MessagesViewModel extends ChangeNotifier {
   final ChatRepositoryRemote _chatRepositoryRemote;
   final StorageRepository _storageRepository;
+  final ChatPollingService _chatPollingService;
 
   List<MessageModel> _messages = [];
   bool _isLoading = false;
@@ -28,7 +30,11 @@ class MessagesViewModel extends ChangeNotifier {
 
   static const int _pageSize = 20;
 
-  MessagesViewModel(this._chatRepositoryRemote, this._storageRepository);
+  MessagesViewModel(
+    this._chatRepositoryRemote,
+    this._storageRepository,
+    this._chatPollingService,
+  );
 
   List<MessageModel> get messages => _messages;
   bool get isLoading => _isLoading;
@@ -41,6 +47,7 @@ class MessagesViewModel extends ChangeNotifier {
   Future<void> loadMessages(int conversationId) async {
     if (_isLoading) return;
 
+    stopPolling();
     _conversationId = conversationId;
     _isLoading = true;
     _messages = [];
@@ -58,12 +65,30 @@ class MessagesViewModel extends ChangeNotifier {
       final fetchedMessages = result.data ?? [];
       _messages = fetchedMessages.reversed.toList();
       _hasMore = fetchedMessages.length == _pageSize;
+      startPolling();
     } else if (result is DataFailed) {
       _errorMessage = result.error;
     }
 
     _isLoading = false;
     notifyListeners();
+  }
+
+  void startPolling() {
+    final activeConversationId = _conversationId;
+    if (activeConversationId == null) {
+      return;
+    }
+
+    _chatPollingService.startMessagePolling(
+      conversationId: activeConversationId,
+      sinceMessageId: _latestServerMessageId,
+      onNewMessages: onNewMessagesReceived,
+    );
+  }
+
+  void stopPolling() {
+    _chatPollingService.stopMessagePolling();
   }
 
   Future<void> loadOlderMessages() async {
@@ -259,26 +284,44 @@ class MessagesViewModel extends ChangeNotifier {
     return null;
   }
 
-  Future<void> onNewMessageReceived(MessageModel message) async {
-    if (_conversationId != message.conversationId) return;
-
-    final existingIndex = _messages
-        .indexWhere((existingMessage) => existingMessage.id == message.id);
-    if (existingIndex != -1) {
-      _messages[existingIndex] = message;
-    } else {
-      _messages.add(message);
+  Future<void> onNewMessagesReceived(List<MessageModel> newMessages) async {
+    final activeConversationId = _conversationId;
+    if (activeConversationId == null || newMessages.isEmpty) {
+      return;
     }
-    notifyListeners();
+
+    var hasChanges = false;
+    for (final message in newMessages) {
+      if (message.conversationId != activeConversationId) {
+        continue;
+      }
+
+      final existingIndex = _messages
+          .indexWhere((existingMessage) => existingMessage.id == message.id);
+      if (existingIndex != -1) {
+        _messages[existingIndex] = message;
+        hasChanges = true;
+      } else {
+        _messages.add(message);
+        hasChanges = true;
+      }
+    }
+
+    if (hasChanges) {
+      notifyListeners();
+    }
 
     final currentUserId =
         navigatorKey.currentContext?.read<AuthViewModel>().appUser?.id;
     if (currentUserId != null) {
-      await markAsRead(currentUserId);
+      await markAsRead(currentUserId, silent: true);
     }
   }
 
-  Future<bool> markAsRead(int currentUserId) async {
+  Future<bool> markAsRead(
+    int currentUserId, {
+    bool silent = false,
+  }) async {
     final activeConversationId = _conversationId;
     if (activeConversationId == null) return false;
 
@@ -303,36 +346,16 @@ class MessagesViewModel extends ChangeNotifier {
       }
       return true;
     } else if (result is DataFailed) {
-      _errorMessage = result.error;
-      notifyListeners();
+      if (!silent) {
+        _errorMessage = result.error;
+        notifyListeners();
+      }
     }
     return false;
   }
 
-  Future<bool> softDeleteMessage(int messageId) async {
-    final index = _messages.indexWhere((message) => message.id == messageId);
-    if (index == -1) return false;
-
-    final originalMessage = _messages[index];
-    _messages.removeAt(index);
-    notifyListeners();
-
-    final result = await _chatRepositoryRemote.softDeleteMessage(
-      messageId: messageId,
-    );
-
-    if (result is DataFailed) {
-      final safeIndex = index > _messages.length ? _messages.length : index;
-      _messages.insert(safeIndex, originalMessage);
-      _errorMessage = result.error;
-      notifyListeners();
-      return false;
-    }
-
-    return true;
-  }
-
   void clearState({bool notify = true}) {
+    stopPolling();
     _messages = [];
     _isLoading = false;
     _isLoadingMore = false;
@@ -346,6 +369,12 @@ class MessagesViewModel extends ChangeNotifier {
     }
   }
 
+  @override
+  void dispose() {
+    stopPolling();
+    super.dispose();
+  }
+
   String? _normalizeNullableText(String? value) {
     final trimmed = value?.trim();
     if (trimmed == null || trimmed.isEmpty) return null;
@@ -354,6 +383,17 @@ class MessagesViewModel extends ChangeNotifier {
 
   void _removeOptimisticMessage(int messageId) {
     _messages.removeWhere((message) => message.id == messageId);
+  }
+
+  int get _latestServerMessageId {
+    for (var index = _messages.length - 1; index >= 0; index--) {
+      final messageId = _messages[index].id;
+      if (messageId > 0) {
+        return messageId;
+      }
+    }
+
+    return 0;
   }
 
   String _buildStoragePath({

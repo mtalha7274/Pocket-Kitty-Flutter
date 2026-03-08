@@ -28,10 +28,12 @@ class _ChatsListingScreenState extends State<ChatsListingScreen> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final Set<int> _selectedConversationIds = <int>{};
+  late final ConversationsViewModel _conversationsViewModel;
 
   @override
   void initState() {
     super.initState();
+    _conversationsViewModel = context.read<ConversationsViewModel>();
     _searchController.addListener(_handleSearchChanged);
     _scrollController.addListener(_handleScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -41,6 +43,7 @@ class _ChatsListingScreenState extends State<ChatsListingScreen> {
 
   @override
   void dispose() {
+    _conversationsViewModel.stopListPolling();
     _searchController.removeListener(_handleSearchChanged);
     _scrollController.removeListener(_handleScroll);
     _searchController.dispose();
@@ -70,9 +73,10 @@ class _ChatsListingScreenState extends State<ChatsListingScreen> {
     final currentUserId = context.read<AuthViewModel>().appUser?.id;
     if (currentUserId == null) return;
 
-    await context
-        .read<ConversationsViewModel>()
-        .loadConversations(currentUserId);
+    await _conversationsViewModel.loadConversations(currentUserId);
+    if (!mounted) return;
+
+    _conversationsViewModel.startListPolling(currentUserId);
   }
 
   bool get _hasSelection => _selectedConversationIds.isNotEmpty;

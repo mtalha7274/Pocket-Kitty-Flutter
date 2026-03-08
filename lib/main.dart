@@ -137,6 +137,55 @@ class BaseApp extends StatefulWidget {
 }
 
 class _BaseAppState extends State<BaseApp> {
+  late final AuthViewModel _authViewModel;
+  late final ConversationsViewModel _conversationsViewModel;
+  int? _activeUnreadPollingUserId;
+
+  @override
+  void initState() {
+    super.initState();
+    _authViewModel = context.read<AuthViewModel>();
+    _conversationsViewModel = context.read<ConversationsViewModel>();
+    _authViewModel.addListener(_handleAuthChanged);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncUnreadPollingWithAuth();
+    });
+  }
+
+  @override
+  void dispose() {
+    _authViewModel.removeListener(_handleAuthChanged);
+    _conversationsViewModel.stopUnreadPolling();
+    super.dispose();
+  }
+
+  void _handleAuthChanged() {
+    _syncUnreadPollingWithAuth();
+  }
+
+  void _syncUnreadPollingWithAuth() {
+    if (!mounted) {
+      return;
+    }
+
+    final currentUserId = _authViewModel.appUser?.id;
+    if (currentUserId == null) {
+      if (_activeUnreadPollingUserId != null) {
+        _activeUnreadPollingUserId = null;
+        _conversationsViewModel.stopUnreadPolling();
+      }
+      return;
+    }
+
+    if (_activeUnreadPollingUserId == currentUserId) {
+      return;
+    }
+
+    _activeUnreadPollingUserId = currentUserId;
+    _conversationsViewModel.startUnreadPolling(currentUserId);
+  }
+
   @override
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();

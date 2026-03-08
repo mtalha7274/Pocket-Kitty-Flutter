@@ -18,6 +18,7 @@ import '../../core/extensions/double.dart';
 import '../../core/constants/app_constants.dart';
 import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/notifications_view_model.dart';
+import '../../viewmodels/conversations_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/community_feed_widgets/topics_tile.dart';
 import '../../widgets/profile_avatar.dart';
@@ -182,17 +183,45 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                         style: AppFonts.title,
                       ),
                       const Spacer(),
-                      IconButton(
-                        onPressed: () {
-                          AppRouter.push(context, const ChatsListingScreen());
+                      Selector<ConversationsViewModel, bool>(
+                        selector: (_, viewModel) => viewModel.hasUnreadMessages,
+                        builder: (context, hasUnreadMessages, child) {
+                          return Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              IconButton(
+                                onPressed: () {
+                                  AppRouter.push(
+                                    context,
+                                    const ChatsListingScreen(),
+                                  );
+                                },
+                                icon: Icon(
+                                  Icons.chat_bubble_outline,
+                                  color: theme.primaryText,
+                                  size: 24.d,
+                                ),
+                                padding: EdgeInsets.zero,
+                                constraints: BoxConstraints(),
+                              ),
+                              if (hasUnreadMessages)
+                                Positioned(
+                                  right: 6.w,
+                                  top: 8.h,
+                                  child: Container(
+                                    width: 10.w,
+                                    height: 10.w,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFEF4444),
+                                      borderRadius: BorderRadius.circular(
+                                        AppConstants.radiusMax,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          );
                         },
-                        icon: Icon(
-                          Icons.chat_bubble_outline,
-                          color: theme.primaryText,
-                          size: 24.d,
-                        ),
-                        padding: EdgeInsets.zero,
-                        constraints: BoxConstraints(),
                       ),
                       AnimatedBuilder(
                         animation: _notificationBadgeViewModel,

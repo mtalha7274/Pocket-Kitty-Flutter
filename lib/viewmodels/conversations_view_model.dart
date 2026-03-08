@@ -4,32 +4,46 @@ import '../core/constants/view_constants.dart';
 import '../core/resources/data_state.dart';
 import '../data/repositories/remote/chat_repository_remote.dart';
 import '../models/conversation_model.dart';
+import '../services/chat_polling_service.dart';
 
 class ConversationsViewModel extends ChangeNotifier {
   final ChatRepositoryRemote _chatRepositoryRemote;
+  final ChatPollingService _chatPollingService;
 
   List<ConversationModel> _conversations = [];
   bool _isLoading = false;
   bool _isLoadingMore = false;
   bool _hasMore = true;
   String? _errorMessage;
+  int _unreadCount = 0;
+  bool _isDisposed = false;
 
   static const int _pageSize = 20;
 
-  ConversationsViewModel(this._chatRepositoryRemote);
+  ConversationsViewModel(
+    this._chatRepositoryRemote,
+    this._chatPollingService,
+  );
 
   List<ConversationModel> get conversations => _conversations;
   bool get isLoading => _isLoading;
   bool get isLoadingMore => _isLoadingMore;
   bool get hasMore => _hasMore;
   String? get errorMessage => _errorMessage;
+  int get unreadCount => _unreadCount;
+  bool get hasUnreadMessages => _unreadCount > 0;
 
-  Future<void> loadConversations(int currentUserId) async {
+  Future<void> loadConversations(
+    int currentUserId, {
+    bool silent = false,
+  }) async {
     if (_isLoading) return;
 
     _isLoading = true;
     _errorMessage = null;
-    notifyListeners();
+    if (!silent) {
+      _notifySafely();
+    }
 
     final result = await _chatRepositoryRemote.getConversations(
       userId: currentUserId,
@@ -37,15 +51,21 @@ class ConversationsViewModel extends ChangeNotifier {
       cursor: null,
     );
 
+    var shouldNotify = !silent;
     if (result is DataSuccess) {
       _conversations = result.data ?? [];
       _hasMore = _conversations.length == _pageSize;
+      shouldNotify = true;
     } else if (result is DataFailed) {
-      _errorMessage = result.error;
+      if (!silent) {
+        _errorMessage = result.error;
+      }
     }
 
     _isLoading = false;
-    notifyListeners();
+    if (shouldNotify) {
+      _notifySafely();
+    }
   }
 
   Future<void> loadMore(int currentUserId) async {
@@ -127,10 +147,47 @@ class ConversationsViewModel extends ChangeNotifier {
     return null;
   }
 
+  void startListPolling(int currentUserId) {
+    _chatPollingService.startConversationsPolling(
+      onConversationsUpdated: () => loadConversations(
+        currentUserId,
+        silent: true,
+      ),
+    );
+  }
+
+  void stopListPolling() {
+    _chatPollingService.stopConversationsPolling();
+  }
+
+  void startUnreadPolling(int currentUserId) {
+    _chatPollingService.startUnreadPolling(
+      currentUserId: currentUserId,
+      onUnreadCountUpdated: (count) {
+        if (_unreadCount == count) {
+          return;
+        }
+
+        _unreadCount = count;
+        _notifySafely();
+      },
+    );
+  }
+
+  void stopUnreadPolling({bool resetCount = true}) {
+    _chatPollingService.stopUnreadPolling();
+    if (!resetCount || _unreadCount == 0) {
+      return;
+    }
+
+    _unreadCount = 0;
+    _notifySafely();
+  }
+
   void refreshConversation(ConversationModel updated) {
     _conversations.removeWhere((conversation) => conversation.id == updated.id);
     _conversations.insert(0, updated);
-    notifyListeners();
+    _notifySafely();
   }
 
   void replaceConversation(ConversationModel updated) {
@@ -139,6 +196,19 @@ class ConversationsViewModel extends ChangeNotifier {
     if (index == -1) return;
 
     _conversations[index] = updated;
+    _notifySafely();
+  }
+
+  void _notifySafely() {
+    if (_isDisposed) return;
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    stopListPolling();
+    stopUnreadPolling(resetCount: false);
+    super.dispose();
   }
 }

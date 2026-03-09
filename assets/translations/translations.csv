@@ -221,3 +221,4 @@ deleteMessageDescription,Are you sure you want to delete this message?
 searchConversations,Search conversations
 typeAMessage,Type a message
 messageDeleted,This message was deleted
+copiedToClipboard,Copied to clipboard

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -10,6 +11,7 @@ import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
+import 'package:pet_assistant/core/utils/ui_utils.dart';
 import 'package:pet_assistant/injection_container.dart';
 import 'package:pet_assistant/models/conversation_model.dart';
 import 'package:pet_assistant/models/message_model.dart';
@@ -525,6 +527,16 @@ class _ChatScreenState extends State<ConversationScreen> {
   String _messageUiId(MessageModel message) =>
       message.uiId ?? message.id.toString();
 
+  Future<void> _handleMessageLongPress(String text) async {
+    final trimmedText = text.trim();
+    if (trimmedText.isEmpty) {
+      return;
+    }
+
+    await Clipboard.setData(ClipboardData(text: trimmedText));
+    showToast(ViewConstants.copiedToClipboard);
+  }
+
   bool _isRemotePath(String path) {
     return path.startsWith('http://') || path.startsWith('https://');
   }
@@ -683,6 +695,10 @@ class _ChatScreenState extends State<ConversationScreen> {
                                       statusIcon: _buildStatusIcon(
                                         message,
                                       ),
+                                      onTextLongPress: () =>
+                                          _handleMessageLongPress(
+                                        message.content ?? '',
+                                      ),
                                       mediaBuilder: _buildMessageMedia,
                                     )
                                   : _ReceivedMessageTile(
@@ -694,6 +710,10 @@ class _ChatScreenState extends State<ConversationScreen> {
                                       avatarUrl: avatarUrl,
                                       initials: _initialsFromName(
                                         conversationName,
+                                      ),
+                                      onTextLongPress: () =>
+                                          _handleMessageLongPress(
+                                        message.content ?? '',
                                       ),
                                       mediaBuilder: _buildMessageMedia,
                                     ),
@@ -950,6 +970,7 @@ class _ReceivedMessageTile extends StatelessWidget {
     required this.isDark,
     required this.timeLabel,
     required this.initials,
+    required this.onTextLongPress,
     required this.mediaBuilder,
     this.avatarUrl,
   });
@@ -959,6 +980,7 @@ class _ReceivedMessageTile extends StatelessWidget {
   final String timeLabel;
   final String initials;
   final String? avatarUrl;
+  final VoidCallback onTextLongPress;
   final Widget Function(MessageMedia media) mediaBuilder;
 
   @override
@@ -1007,19 +1029,24 @@ class _ReceivedMessageTile extends StatelessWidget {
                     if (hasMedia) mediaBuilder(message.media!),
                     if (hasMedia && hasText) SizedBox(height: 10.h),
                     if (hasText)
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: hasMedia ? 10.w : 0,
-                          vertical: hasMedia ? 6.h : 0,
-                        ),
-                        child: LinkRichText(
-                          text: message.content!.trim(),
-                          theme: theme,
-                          style: TextStyle(
-                            fontSize: 15.f,
-                            fontWeight: FontWeight.w500,
-                            color: isDark ? Colors.grey[200] : Colors.grey[800],
-                            height: 1.5,
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onLongPress: onTextLongPress,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: hasMedia ? 10.w : 0,
+                            vertical: hasMedia ? 6.h : 0,
+                          ),
+                          child: LinkRichText(
+                            text: message.content!.trim(),
+                            theme: theme,
+                            style: TextStyle(
+                              fontSize: 15.f,
+                              fontWeight: FontWeight.w500,
+                              color:
+                                  isDark ? Colors.grey[200] : Colors.grey[800],
+                              height: 1.5,
+                            ),
                           ),
                         ),
                       ),
@@ -1052,6 +1079,7 @@ class _SentMessageTile extends StatelessWidget {
     required this.primaryColor,
     required this.timeLabel,
     required this.statusIcon,
+    required this.onTextLongPress,
     required this.mediaBuilder,
   });
 
@@ -1059,6 +1087,7 @@ class _SentMessageTile extends StatelessWidget {
   final Color primaryColor;
   final String timeLabel;
   final Widget statusIcon;
+  final VoidCallback onTextLongPress;
   final Widget Function(MessageMedia media) mediaBuilder;
 
   @override
@@ -1100,19 +1129,23 @@ class _SentMessageTile extends StatelessWidget {
                     if (hasMedia) mediaBuilder(message.media!),
                     if (hasMedia && hasText) SizedBox(height: 10.h),
                     if (hasText)
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: hasMedia ? 10.w : 0,
-                          vertical: hasMedia ? 6.h : 0,
-                        ),
-                        child: LinkRichText(
-                          text: message.content!.trim(),
-                          theme: theme,
-                          style: TextStyle(
-                            fontSize: 15.f,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.white,
-                            height: 1.5,
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onLongPress: onTextLongPress,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: hasMedia ? 10.w : 0,
+                            vertical: hasMedia ? 6.h : 0,
+                          ),
+                          child: LinkRichText(
+                            text: message.content!.trim(),
+                            theme: theme,
+                            style: TextStyle(
+                              fontSize: 15.f,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.white,
+                              height: 1.5,
+                            ),
                           ),
                         ),
                       ),

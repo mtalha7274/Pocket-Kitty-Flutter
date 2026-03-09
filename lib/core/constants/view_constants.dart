@@ -198,6 +198,7 @@ class ViewConstants {
   static const String searchConversations = "searchConversations";
   static const String typeAMessage = "typeAMessage";
   static const String messageDeleted = "messageDeleted";
+  static const String copiedToClipboard = "copiedToClipboard";
   static const String seeMore = "seeMore";
   static const String seeLess = "seeLess";
   static const String saveImage = "saveImage";

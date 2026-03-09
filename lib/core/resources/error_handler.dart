@@ -1,11 +1,30 @@
 import 'dart:async';
 
+import 'package:easy_localization/easy_localization.dart';
+
 import '../constants/view_constants.dart';
 import '../utils/helpers.dart';
 import 'custom_exceptions.dart';
 import 'data_state.dart';
 
 class ErrorHandler {
+  static String get defaultCatchPhrase => ViewConstants.somethingWentWrong.tr();
+
+  static String resolveErrorMessage(String? errorMessage) {
+    final trimmedMessage = errorMessage?.trim();
+    if (trimmedMessage == null || trimmedMessage.isEmpty) {
+      return defaultCatchPhrase;
+    }
+
+    final translatedMessage = trimmedMessage.tr();
+    if (_isUnclearErrorMessage(trimmedMessage) ||
+        _isUnclearErrorMessage(translatedMessage)) {
+      return defaultCatchPhrase;
+    }
+
+    return translatedMessage;
+  }
+
   static Future<DataState<T>> onNetworkRequest<T>({
     required Future<dynamic> Function() fetch,
     Duration timeout = const Duration(seconds: 30),
@@ -17,19 +36,30 @@ class ErrorHandler {
       ) as T;
       return DataSuccess<T>(response);
     } on TimeoutException catch (e, s) {
-      final errorMessage = e.message!;
+      final errorMessage = resolveErrorMessage(e.message);
       _showErrorInConsole(error: errorMessage, stackTrace: s);
       return DataFailed(errorMessage);
     } on CustomException catch (e, s) {
-      final errorMessage = e.message;
-      final errorToLog = e.error ?? errorMessage;
+      final errorMessage = resolveErrorMessage(e.message);
+      final errorToLog = e.error ?? e.message;
       _showErrorInConsole(error: errorToLog, stackTrace: e.stackTrace ?? s);
       return DataFailed(errorMessage);
     } catch (e, s) {
-      final error = e.toString();
-      _showErrorInConsole(error: error, stackTrace: s);
-      return DataFailed(error);
+      final rawError = e.toString();
+      final errorMessage = resolveErrorMessage(rawError);
+      _showErrorInConsole(error: rawError, stackTrace: s);
+      return DataFailed(errorMessage);
     }
+  }
+
+  static bool _isUnclearErrorMessage(String errorMessage) {
+    return errorMessage.startsWith('{') ||
+        errorMessage.startsWith('[') ||
+        errorMessage.contains('FormatException') ||
+        errorMessage.contains("type '") ||
+        errorMessage.contains('Exception:') ||
+        errorMessage.startsWith('Instance of ') ||
+        errorMessage.startsWith('Unhandled exception');
   }
 
   static void _showErrorInConsole<T>({

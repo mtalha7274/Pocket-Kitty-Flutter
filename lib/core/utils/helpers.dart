@@ -66,11 +66,7 @@ Future<void> openUrl(String url) async {
   }
 
   try {
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else {
-      printLog('Could not launch $url');
-    }
+    await launchUrl(uri, mode: LaunchMode.platformDefault);
   } catch (e) {
     printLog('Error launching url: $e');
   }

@@ -19,6 +19,7 @@ import 'package:pet_assistant/viewmodels/auth_view_model.dart';
 import 'package:pet_assistant/viewmodels/conversations_view_model.dart';
 import 'package:pet_assistant/viewmodels/messages_view_model.dart';
 import 'package:pet_assistant/viewmodels/providers/theme_provider.dart';
+import 'package:pet_assistant/views/community/user_profile_screen.dart';
 import 'package:pet_assistant/widgets/action_input_tile.dart';
 import 'package:pet_assistant/widgets/custom_app_bar.dart';
 import 'package:pet_assistant/widgets/link_rich_text.dart';
@@ -537,6 +538,23 @@ class _ChatScreenState extends State<ConversationScreen> {
     showToast(ViewConstants.copiedToClipboard);
   }
 
+  void _openParticipantProfile() {
+    final currentUserId = _currentUserId;
+    if (currentUserId == null) {
+      return;
+    }
+
+    AppRouter.push(
+      context,
+      UserProfileScreen(
+        id: _conversation.otherParticipantId(currentUserId),
+        name: _conversationName(currentUserId),
+        photoUrl: _conversation.otherParticipantAvatar(currentUserId),
+        showChatButton: false,
+      ),
+    );
+  }
+
   bool _isRemotePath(String path) {
     return path.startsWith('http://') || path.startsWith('https://');
   }
@@ -633,6 +651,7 @@ class _ChatScreenState extends State<ConversationScreen> {
                       url: avatarUrl,
                       size: 28.w,
                     ),
+                    onRightTap: _openParticipantProfile,
                   ),
                 ),
                 Expanded(

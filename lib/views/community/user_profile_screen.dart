@@ -26,12 +26,14 @@ class UserProfileScreen extends StatefulWidget {
   final int id;
   final String name;
   final String? photoUrl;
+  final bool showChatButton;
 
   const UserProfileScreen({
     super.key,
     required this.id,
     required this.name,
     this.photoUrl,
+    this.showChatButton = true,
   });
 
   @override
@@ -101,8 +103,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
     final currentUserId = context.watch<AuthViewModel>().appUser?.id;
-    final shouldShowChatButton =
-        currentUserId != null && currentUserId != widget.id;
+    final shouldShowChatButton = widget.showChatButton &&
+        currentUserId != null &&
+        currentUserId != widget.id;
 
     return Scaffold(
       backgroundColor: theme.background,

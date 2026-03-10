@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../constants/view_constants.dart';
 import '../utils/helpers.dart';
@@ -44,6 +45,15 @@ class ErrorHandler {
       final errorToLog = e.error ?? e.message;
       _showErrorInConsole(error: errorToLog, stackTrace: e.stackTrace ?? s);
       return DataFailed(errorMessage);
+    } on PostgrestException catch (e, s) {
+      _showErrorInConsole(
+        error: 'PostgrestException: ${e.message}'
+            '\nCode: ${e.code}'
+            '\nDetails: ${e.details}'
+            '\nHint: ${e.hint}',
+        stackTrace: s,
+      );
+      return DataFailed(defaultCatchPhrase);
     } catch (e, s) {
       final rawError = e.toString();
       final errorMessage = resolveErrorMessage(rawError);

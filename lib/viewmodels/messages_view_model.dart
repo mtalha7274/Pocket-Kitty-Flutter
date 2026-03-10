@@ -327,7 +327,6 @@ class MessagesViewModel extends ChangeNotifier {
 
     final result = await _chatRepositoryRemote.markMessagesAsRead(
       conversationId: activeConversationId,
-      currentUserId: currentUserId,
     );
 
     if (result is DataSuccess) {

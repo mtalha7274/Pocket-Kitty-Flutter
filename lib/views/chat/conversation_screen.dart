@@ -214,8 +214,7 @@ class _ChatScreenState extends State<ConversationScreen> {
     final shouldUpdatePreview =
         currentConversation.lastMessageSenderId != null &&
             currentConversation.lastMessageSenderId != currentUserId &&
-            currentConversation.lastMessageStatus ==
-                MessageStatus.unread.value;
+            currentConversation.lastMessageStatus == MessageStatus.unread.value;
     if (!shouldUpdatePreview) {
       return;
     }

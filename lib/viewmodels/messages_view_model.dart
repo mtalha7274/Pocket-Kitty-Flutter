@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../core/constants/app_constants.dart';
 import '../core/constants/view_constants.dart';
+import '../core/utils/enums.dart';
 import '../core/resources/data_state.dart';
 import '../data/repositories/remote/chat_repository_remote.dart';
 import '../data/repositories/remote/storage/storage_repository.dart';
@@ -150,7 +151,7 @@ class MessagesViewModel extends ChangeNotifier {
       conversationId: activeConversationId,
       senderId: senderId,
       content: normalizedContent,
-      messageStatus: AppConstants.unreadMessageStatus,
+      messageStatus: MessageStatus.unread.value,
       createdAt: DateTime.now(),
       uiId: 'local_text_${DateTime.now().microsecondsSinceEpoch}',
     );
@@ -192,7 +193,7 @@ class MessagesViewModel extends ChangeNotifier {
       conversationId: activeConversationId,
       senderId: senderId,
       media: optimisticMedia,
-      messageStatus: AppConstants.unreadMessageStatus,
+      messageStatus: MessageStatus.unread.value,
       createdAt: DateTime.now(),
       uiId: 'local_media_${DateTime.now().microsecondsSinceEpoch}',
     );
@@ -335,7 +336,7 @@ class MessagesViewModel extends ChangeNotifier {
         if (!message.isSentByMe(currentUserId) && !message.isRead) {
           hasChanges = true;
           return message.copyWith(
-            messageStatus: AppConstants.readMessageStatus,
+            messageStatus: MessageStatus.read.value,
           );
         }
         return message;

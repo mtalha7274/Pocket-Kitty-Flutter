@@ -1,6 +1,7 @@
 import 'dart:convert' as convert;
 
 import '../core/constants/app_constants.dart';
+import '../core/utils/enums.dart';
 
 class MessageMedia {
   final String url;
@@ -174,7 +175,7 @@ class MessageModel {
 
   bool isSentByMe(int currentUserId) => senderId == currentUserId;
 
-  bool get isRead => messageStatus == AppConstants.readMessageStatus;
+  bool get isRead => messageStatus == MessageStatus.read.value;
 
   String? get mediaUrl => media?.url;
 

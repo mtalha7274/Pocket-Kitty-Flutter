@@ -92,12 +92,6 @@ class AppConstants {
   static const String sendMessageRpc = 'send_message';
   static const String getMessagesSinceRpc = 'get_messages_since';
   static const String getUnreadCountRpc = 'get_unread_count';
-
-  // Chat Message Status
-  static const String unreadMessageStatus = 'UNREAD';
-  static const String readMessageStatus = 'READ';
-  static const String sendingMessageStatus = 'SENDING';
-
   // Supabase Storage
   static const String communityStorageBucket = 'community';
 

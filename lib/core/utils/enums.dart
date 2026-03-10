@@ -248,6 +248,36 @@ enum UserTier {
   }
 }
 
+enum MessageStatus {
+  unread,
+  read,
+  sending;
+
+  String get value {
+    switch (this) {
+      case MessageStatus.unread:
+        return 'UNREAD';
+      case MessageStatus.read:
+        return 'READ';
+      case MessageStatus.sending:
+        return 'SENDING';
+    }
+  }
+
+  static MessageStatus fromString(String value) {
+    switch (value.toUpperCase()) {
+      case 'UNREAD':
+        return MessageStatus.unread;
+      case 'READ':
+        return MessageStatus.read;
+      case 'SENDING':
+        return MessageStatus.sending;
+      default:
+        return MessageStatus.unread;
+    }
+  }
+}
+
 enum AccountStatus {
   active,
   suspended;

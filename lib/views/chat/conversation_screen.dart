@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
+import 'package:pet_assistant/core/utils/enums.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/core/utils/ui_utils.dart';
@@ -214,14 +215,14 @@ class _ChatScreenState extends State<ConversationScreen> {
         currentConversation.lastMessageSenderId != null &&
             currentConversation.lastMessageSenderId != currentUserId &&
             currentConversation.lastMessageStatus ==
-                AppConstants.unreadMessageStatus;
+                MessageStatus.unread.value;
     if (!shouldUpdatePreview) {
       return;
     }
 
     final updatedConversation = _copyConversation(
       currentConversation,
-      lastMessageStatus: AppConstants.readMessageStatus,
+      lastMessageStatus: MessageStatus.read.value,
     );
     _conversation = updatedConversation;
     context
@@ -790,7 +791,7 @@ class _ChatScreenState extends State<ConversationScreen> {
   }
 
   Widget _buildStatusIcon(MessageModel message) {
-    final isRead = message.messageStatus == AppConstants.readMessageStatus;
+    final isRead = message.messageStatus == MessageStatus.read.value;
     return Icon(
       isRead ? Icons.done_all : Icons.done,
       size: 14.d,

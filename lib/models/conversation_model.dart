@@ -1,4 +1,5 @@
 import '../core/constants/app_constants.dart';
+import '../core/utils/enums.dart';
 import 'message_model.dart';
 
 class ConversationModel {
@@ -166,6 +167,6 @@ class ConversationModel {
   bool hasUnreadMessage(int currentUserId) {
     return lastMessageSenderId != null &&
         lastMessageSenderId != currentUserId &&
-        lastMessageStatus == AppConstants.unreadMessageStatus;
+        lastMessageStatus == MessageStatus.unread.value;
   }
 }

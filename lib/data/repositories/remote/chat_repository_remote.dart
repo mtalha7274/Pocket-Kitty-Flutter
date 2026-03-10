@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/resources/data_state.dart';
+import '../../../core/utils/enums.dart';
 import '../../../core/resources/error_handler.dart';
 import '../../../models/conversation_model.dart';
 import '../../../models/message_model.dart';
@@ -224,11 +225,11 @@ class ChatRepositoryRemote {
         await _supabase
             .from(AppConstants.messagesTable)
             .update({
-              MessageFields.messageStatus: AppConstants.readMessageStatus,
+              MessageFields.messageStatus: MessageStatus.read.value,
             })
             .eq(MessageFields.conversationId, conversationId)
             .neq(MessageFields.senderId, currentUserId)
-            .eq(MessageFields.messageStatus, AppConstants.unreadMessageStatus)
+            .eq(MessageFields.messageStatus, MessageStatus.unread.value)
             .filter(MessageFields.deletedAt, 'is', null);
       },
     );

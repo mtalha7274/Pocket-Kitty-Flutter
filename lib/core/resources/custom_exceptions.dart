@@ -3,6 +3,7 @@ enum CustomExceptionType {
   invalidServerResponse,
   errorMessageFromServer,
   googleSignInError,
+  appleSignInError,
 }
 
 class CustomException implements Exception {

@@ -54,6 +54,8 @@ class AppConstants {
   // App Links
   static const String countryUrl = "http://ip-api.com";
   static const String emailScheme = 'mailto';
+  static const String appleSignInRedirectUrl =
+      'com.thepocketkitty.app://apple-signin-redirect';
 
   // .env
   static final bool debug = dotenv.env['DEBUG'] == 'true';

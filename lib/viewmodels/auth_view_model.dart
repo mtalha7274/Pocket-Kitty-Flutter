@@ -14,6 +14,11 @@ import '../data/repositories/remote/auth/auth_repository.dart';
 import '../data/repositories/remote/storage/storage_repository.dart';
 import '../models/auth_models.dart';
 
+enum _SocialSignInProvider {
+  google,
+  apple,
+}
+
 class AuthViewModel extends ChangeNotifier {
   final AuthRepository _authRepository;
   final AuthRepoLocal _authRepoLocal;
@@ -24,6 +29,7 @@ class AuthViewModel extends ChangeNotifier {
   LoadingState _authLoadingState = LoadingState.idle;
   bool _isFetchingAppUser = false;
   bool _shouldCompletePersonalDetails = false;
+  _SocialSignInProvider? _activeSocialSignInProvider;
 
   AuthChangeEvent? _lastProcessedEvent;
 
@@ -40,6 +46,10 @@ class AuthViewModel extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   LoadingState get authLoadingState => _authLoadingState;
   bool get isLoading => _authLoadingState == LoadingState.fetching;
+  bool get isGoogleSignInLoading =>
+      isLoading && _activeSocialSignInProvider == _SocialSignInProvider.google;
+  bool get isAppleSignInLoading =>
+      isLoading && _activeSocialSignInProvider == _SocialSignInProvider.apple;
   bool get shouldCompletePersonalDetails => _shouldCompletePersonalDetails;
 
   String? formattedLocation(LocationType? locationType) {
@@ -77,6 +87,7 @@ class AuthViewModel extends ChangeNotifier {
             _appUser = null;
             _shouldCompletePersonalDetails = false;
             _authLoadingState = LoadingState.fetched;
+            _activeSocialSignInProvider = null;
             _lastProcessedEvent = null;
             unawaited(_authRepoLocal.deleteUser());
             notifyListeners();
@@ -88,6 +99,7 @@ class AuthViewModel extends ChangeNotifier {
       } catch (e) {
         printLog('[AUTH] Error: $e');
         _authLoadingState = LoadingState.error;
+        _activeSocialSignInProvider = null;
         _errorMessage = ViewConstants.somethingWentWrong;
         notifyListeners();
       }
@@ -136,6 +148,7 @@ class AuthViewModel extends ChangeNotifier {
       if (_user == null) {
         _appUser = null;
         _authLoadingState = LoadingState.fetched;
+        _activeSocialSignInProvider = null;
         notifyListeners();
         return;
       }
@@ -148,10 +161,12 @@ class AuthViewModel extends ChangeNotifier {
           _appUser = null;
           _deletedAccountPopupPending = true;
           _authLoadingState = LoadingState.fetched;
+          _activeSocialSignInProvider = null;
           await signOut();
         } else {
           _appUser = user;
           if (!silent) _authLoadingState = LoadingState.fetched;
+          _activeSocialSignInProvider = null;
           _shouldCompletePersonalDetails =
               _shouldCompletePersonalDetails || (userData.isNewUser);
           unawaited(_authRepoLocal.saveUser(user));
@@ -162,6 +177,7 @@ class AuthViewModel extends ChangeNotifier {
         if (!silent) {
           _appUser = null;
           _authLoadingState = LoadingState.error;
+          _activeSocialSignInProvider = null;
           _errorMessage = result.error;
           onError?.call();
         }
@@ -172,24 +188,41 @@ class AuthViewModel extends ChangeNotifier {
   }
 
   Future<void> signInWithGoogle() async {
-    _errorMessage = null;
-    _authLoadingState = LoadingState.fetching;
-    notifyListeners();
+    await _signInWithSocialProvider(
+      provider: _SocialSignInProvider.google,
+      signIn: _authRepository.signInWithGoogle,
+    );
+  }
 
-    final result = await _authRepository.signInWithGoogle();
-    if (result is DataFailed) {
-      _errorMessage = result.error;
-      _authLoadingState = LoadingState.error;
-    } else {
-      _errorMessage = null;
-      _authLoadingState = LoadingState.fetched;
-    }
-
-    notifyListeners();
+  Future<void> signInWithApple() async {
+    await _signInWithSocialProvider(
+      provider: _SocialSignInProvider.apple,
+      signIn: _authRepository.signInWithApple,
+    );
   }
 
   Future<void> signOut() async {
     await _authRepository.signOut();
+  }
+
+  Future<void> _signInWithSocialProvider({
+    required _SocialSignInProvider provider,
+    required Future<DataState<void>> Function() signIn,
+  }) async {
+    if (isLoading) return;
+
+    _errorMessage = null;
+    _authLoadingState = LoadingState.fetching;
+    _activeSocialSignInProvider = provider;
+    notifyListeners();
+
+    final result = await signIn();
+    if (result is DataFailed) {
+      _errorMessage = result.error;
+      _authLoadingState = LoadingState.error;
+      _activeSocialSignInProvider = null;
+      notifyListeners();
+    }
   }
 
   bool _deletedAccountPopupPending = false;

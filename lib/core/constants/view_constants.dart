@@ -6,6 +6,7 @@ class ViewConstants {
   static const String errorOpeningCamera = 'errorOpeningCamera';
   static const String cameraAccessDenied = 'cameraAccessDenied';
   static const String googleSignInError = 'googleSignInError';
+  static const String appleSignInError = 'appleSignInError';
   static const String userNotFound = 'userNotFound';
   static const String nameCannotBeEmpty = 'nameCannotBeEmpty';
   static const String enterYourFullName = 'enterYourFullName';

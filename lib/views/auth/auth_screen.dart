@@ -130,8 +130,8 @@ class _AuthScreenState extends State<AuthScreen> {
               Column(
                 children: [
                   _buildGoogleButton(authViewModel),
-                  // Gap(AppConstants.gap16Px.h),
-                  // _buildAppleButton(),
+                  Gap(AppConstants.gap16Px.h),
+                  _buildAppleButton(),
                   Gap(AppConstants.gap32Px.h),
                   _buildTermsText(),
                   Gap(AppConstants.gap16Px.h),

@@ -54,6 +54,8 @@ class AppConstants {
   // App Links
   static const String countryUrl = "http://ip-api.com";
   static const String emailScheme = 'mailto';
+  static const String appleSignInRedirectUrl =
+      'com.thepocketkitty.app://apple-signin-redirect';
 
   // .env
   static final bool debug = dotenv.env['DEBUG'] == 'true';
@@ -76,14 +78,57 @@ class AppConstants {
   static const String locationsTable = 'locations';
   static const String notificationsTable = 'notifications';
   static const String devicesTable = 'devices';
+  static const String conversationsTable = 'conversations';
+  static const String messagesTable = 'messages';
 
   // Supabase Views
   static const String postsFeedView = 'posts_feed';
   static const String postCommentsView = 'comments_view';
   static const String notificationsView = 'notifications_view';
+  static const String conversationsView = 'conversations_view';
+  static const String messagesView = 'messages_view';
 
+  // Supabase RPCs
+  static const String getMyConversationsRpc = 'get_my_conversations';
+  static const String getMessagesRpc = 'get_messages';
+  static const String sendMessageRpc = 'send_message';
+  static const String getMessagesSinceRpc = 'get_messages_since';
+  static const String getUnreadCountRpc = 'get_unread_count';
+  static const String markMessagesReadRpc = 'mark_messages_read';
   // Supabase Storage
   static const String communityStorageBucket = 'community';
 
   // Other Constants
+}
+
+class ConversationFields {
+  static const String id = 'id';
+  static const String participant1Id = 'participant_1_id';
+  static const String participant2Id = 'participant_2_id';
+  static const String lastMessageId = 'last_message_id';
+  static const String lastMessageAt = 'last_message_at';
+  static const String deletedAtByParticipant1 = 'deleted_at_by_participant_1';
+  static const String deletedAtByParticipant2 = 'deleted_at_by_participant_2';
+  static const String createdAt = 'created_at';
+  static const String participant1Name = 'participant_1_name';
+  static const String participant1Avatar = 'participant_1_avatar';
+  static const String participant2Name = 'participant_2_name';
+  static const String participant2Avatar = 'participant_2_avatar';
+  static const String lastMessageContent = 'last_message_content';
+  static const String lastMessageMediaUrl = 'last_message_media_url';
+  static const String lastMessageSenderId = 'last_message_sender_id';
+  static const String lastMessageStatus = 'last_message_status';
+}
+
+class MessageFields {
+  static const String id = 'id';
+  static const String conversationId = 'conversation_id';
+  static const String senderId = 'sender_id';
+  static const String content = 'content';
+  static const String mediaUrl = 'media_url';
+  static const String messageStatus = 'message_status';
+  static const String deletedAt = 'deleted_at';
+  static const String createdAt = 'created_at';
+  static const String senderName = 'sender_name';
+  static const String senderAvatar = 'sender_avatar';
 }

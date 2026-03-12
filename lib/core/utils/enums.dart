@@ -248,10 +248,39 @@ enum UserTier {
   }
 }
 
+enum MessageStatus {
+  unread,
+  read,
+  sending;
+
+  String get value {
+    switch (this) {
+      case MessageStatus.unread:
+        return 'UNREAD';
+      case MessageStatus.read:
+        return 'READ';
+      case MessageStatus.sending:
+        return 'SENDING';
+    }
+  }
+
+  static MessageStatus fromString(String value) {
+    switch (value.toUpperCase()) {
+      case 'UNREAD':
+        return MessageStatus.unread;
+      case 'READ':
+        return MessageStatus.read;
+      case 'SENDING':
+        return MessageStatus.sending;
+      default:
+        return MessageStatus.unread;
+    }
+  }
+}
+
 enum AccountStatus {
   active,
-  suspended,
-  deleted;
+  suspended;
 
   String get value {
     switch (this) {
@@ -259,8 +288,6 @@ enum AccountStatus {
         return 'ACTIVE';
       case AccountStatus.suspended:
         return 'SUSPENDED';
-      case AccountStatus.deleted:
-        return 'DELETED';
     }
   }
 
@@ -270,10 +297,43 @@ enum AccountStatus {
         return AccountStatus.active;
       case 'SUSPENDED':
         return AccountStatus.suspended;
-      case 'DELETED':
-        return AccountStatus.deleted;
       default:
         return AccountStatus.active;
+    }
+  }
+}
+
+enum PostStatus {
+  pendingAi,
+  approved,
+  flaggedAdmin,
+  rejected;
+
+  String get value {
+    switch (this) {
+      case PostStatus.pendingAi:
+        return 'PENDING_AI';
+      case PostStatus.approved:
+        return 'APPROVED';
+      case PostStatus.flaggedAdmin:
+        return 'FLAGGED_ADMIN';
+      case PostStatus.rejected:
+        return 'REJECTED';
+    }
+  }
+
+  static PostStatus fromString(String value) {
+    switch (value.toUpperCase()) {
+      case 'PENDING_AI':
+        return PostStatus.pendingAi;
+      case 'APPROVED':
+        return PostStatus.approved;
+      case 'FLAGGED_ADMIN':
+        return PostStatus.flaggedAdmin;
+      case 'REJECTED':
+        return PostStatus.rejected;
+      default:
+        return PostStatus.pendingAi;
     }
   }
 }

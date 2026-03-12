@@ -27,8 +27,8 @@ import '../../widgets/community_feed_widgets/comment_card.dart';
 import '../../widgets/community_feed_widgets/post_card.dart';
 import '../../widgets/community_feed_widgets/skeleton_comment_card.dart';
 import '../../widgets/community_feed_widgets/skeleton_post_card.dart';
+import '../../widgets/action_input_tile.dart';
 import '../../widgets/custom_app_bar.dart';
-import '../../widgets/custom_button.dart';
 import '../../widgets/translated_text.dart';
 import '../mixins/image_editor.dart';
 import '../mixins/image_picker.dart';
@@ -515,93 +515,17 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
   }
 
   Widget _buildBottomInput(BuildContext context, BaseTheme theme) {
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: theme.dividerColor),
-        ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (_replyingToCommentId != null) _buildReplyIndicator(theme),
-          if (_selectedImage != null) _buildImagePreview(context, theme),
-          _buildTextField(context, theme),
-          _buildGalleryAndPostButton(theme),
-          Gap(MediaQuery.paddingOf(context).bottom / 2)
-        ],
-      ),
-    );
-  }
-
-  Container _buildGalleryAndPostButton(BaseTheme theme) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: AppConstants.gap8Px.w),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconButton(
-            onPressed: _selectedImage != null ? null : _openGallery,
-            icon: Icon(
-              Icons.image,
-              size: 24.d,
-              color: _selectedImage != null
-                  ? theme.primary.withAlpha(100)
-                  : theme.primary,
-            ),
-            style: IconButton.styleFrom(
-              backgroundColor: Colors.transparent,
-            ),
-          ),
-          AnimatedBuilder(
-            animation: _viewModel.commentsViewModel,
-            builder: (context, child) {
-              return CustomButton(
-                text: ViewConstants.commentAction,
-                onPressed: !_canPost ? null : () => _handleComment(context),
-                width: null,
-                height: 32.h,
-                padding:
-                    EdgeInsets.symmetric(horizontal: AppConstants.gap20Px.w),
-                borderRadius: BorderRadius.circular(AppConstants.radiusMax),
-                textStyle: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: AppConstants.font14Px.f,
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTextField(BuildContext context, BaseTheme theme) {
-    return TextField(
+    return ActionInputTile(
       controller: _commentController,
       focusNode: _commentFocusNode,
-      onTapOutside: (event) {
-        FocusScope.of(context).unfocus();
-      },
-      minLines: 1,
-      maxLines: 3,
-      decoration: InputDecoration(
-        hintText: ViewConstants.addCommentPlaceholder.tr(),
-        hintStyle: TextStyle(
-          color: theme.inputHint,
-          fontSize: AppConstants.font14Px.f,
-        ),
-        border: InputBorder.none,
-        isDense: true,
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: AppConstants.gap16Px.w,
-          vertical: AppConstants.gap12Px.h,
-        ),
-      ),
-      style: TextStyle(
-        color: theme.primaryText,
-        fontSize: AppConstants.font14Px.f,
-      ),
+      hintText: ViewConstants.addCommentPlaceholder.tr(),
+      actionText: ViewConstants.commentAction,
+      onActionPressed: !_canPost ? null : () => _handleComment(context),
+      onAttachmentPressed: _selectedImage != null ? null : _openGallery,
+      topChildren: [
+        if (_replyingToCommentId != null) _buildReplyIndicator(theme),
+        if (_selectedImage != null) _buildImagePreview(context, theme),
+      ],
     );
   }
 

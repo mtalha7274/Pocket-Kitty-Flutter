@@ -20,6 +20,8 @@ import 'core/utils/device_orientation.dart';
 import 'injection_container.dart';
 import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/community_feed_view_model.dart';
+import 'viewmodels/conversations_view_model.dart';
+import 'viewmodels/messages_view_model.dart';
 import 'viewmodels/notifications_view_model.dart';
 import 'viewmodels/providers/language_provider.dart';
 import 'viewmodels/providers/info_provider.dart';
@@ -118,6 +120,8 @@ class MainApp extends StatelessWidget {
       ChangeNotifierProvider<InfoProvider>(create: (_) => sl(), lazy: false),
       ChangeNotifierProvider<AuthViewModel>(create: (_) => sl()),
       ChangeNotifierProvider<CommunityFeedViewModel>(create: (_) => sl()),
+      ChangeNotifierProvider<ConversationsViewModel>(create: (_) => sl()),
+      ChangeNotifierProvider<MessagesViewModel>(create: (_) => sl()),
       ChangeNotifierProvider<NotificationsViewModel>(create: (_) => sl()),
     ], child: const BaseApp());
   }
@@ -133,6 +137,55 @@ class BaseApp extends StatefulWidget {
 }
 
 class _BaseAppState extends State<BaseApp> {
+  late final AuthViewModel _authViewModel;
+  late final ConversationsViewModel _conversationsViewModel;
+  int? _activeUnreadPollingUserId;
+
+  @override
+  void initState() {
+    super.initState();
+    _authViewModel = context.read<AuthViewModel>();
+    _conversationsViewModel = context.read<ConversationsViewModel>();
+    _authViewModel.addListener(_handleAuthChanged);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncUnreadPollingWithAuth();
+    });
+  }
+
+  @override
+  void dispose() {
+    _authViewModel.removeListener(_handleAuthChanged);
+    _conversationsViewModel.stopUnreadPolling();
+    super.dispose();
+  }
+
+  void _handleAuthChanged() {
+    _syncUnreadPollingWithAuth();
+  }
+
+  void _syncUnreadPollingWithAuth() {
+    if (!mounted) {
+      return;
+    }
+
+    final currentUserId = _authViewModel.appUser?.id;
+    if (currentUserId == null) {
+      if (_activeUnreadPollingUserId != null) {
+        _activeUnreadPollingUserId = null;
+        _conversationsViewModel.stopUnreadPolling();
+      }
+      return;
+    }
+
+    if (_activeUnreadPollingUserId == currentUserId) {
+      return;
+    }
+
+    _activeUnreadPollingUserId = currentUserId;
+    _conversationsViewModel.startUnreadPolling(currentUserId);
+  }
+
   @override
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();

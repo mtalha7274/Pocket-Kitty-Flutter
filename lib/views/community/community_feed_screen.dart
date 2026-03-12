@@ -5,6 +5,7 @@ import '../../config/theme/fonts.dart';
 import '../../core/utils/enums.dart';
 import '../../models/post_models.dart';
 import '../../widgets/custom_refresh_indicator.dart';
+import '../chat/chats_listing_screen.dart';
 import '../notifications_screen.dart';
 import '../settings_screen.dart';
 import 'create_post_screen.dart';
@@ -17,6 +18,7 @@ import '../../core/extensions/double.dart';
 import '../../core/constants/app_constants.dart';
 import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/notifications_view_model.dart';
+import '../../viewmodels/conversations_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/community_feed_widgets/topics_tile.dart';
 import '../../widgets/profile_avatar.dart';
@@ -181,6 +183,46 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                         style: AppFonts.title,
                       ),
                       const Spacer(),
+                      Selector<ConversationsViewModel, bool>(
+                        selector: (_, viewModel) => viewModel.hasUnreadMessages,
+                        builder: (context, hasUnreadMessages, child) {
+                          return Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              IconButton(
+                                onPressed: () {
+                                  AppRouter.push(
+                                    context,
+                                    const ChatsListingScreen(),
+                                  );
+                                },
+                                icon: Icon(
+                                  Icons.chat_bubble_outline,
+                                  color: theme.primaryText,
+                                  size: 24.d,
+                                ),
+                                padding: EdgeInsets.zero,
+                                constraints: BoxConstraints(),
+                              ),
+                              if (hasUnreadMessages)
+                                Positioned(
+                                  right: 6.w,
+                                  top: 8.h,
+                                  child: Container(
+                                    width: 10.w,
+                                    height: 10.w,
+                                    decoration: BoxDecoration(
+                                      color: theme.critical,
+                                      borderRadius: BorderRadius.circular(
+                                        AppConstants.radiusMax,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
                       AnimatedBuilder(
                         animation: _notificationBadgeViewModel,
                         builder: (context, child) {
@@ -207,7 +249,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                               ),
                               if (_notificationBadgeViewModel.hasUnreadBadge)
                                 Positioned(
-                                  right: 8.w,
+                                  right: 6.w,
                                   top: 8.h,
                                   child: Container(
                                     constraints: BoxConstraints(
@@ -219,7 +261,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                                       vertical: AppConstants.gap2Px.h,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFEF4444),
+                                      color: theme.critical,
                                       borderRadius: BorderRadius.circular(
                                         AppConstants.radiusMax,
                                       ),

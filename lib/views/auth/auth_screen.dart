@@ -130,8 +130,8 @@ class _AuthScreenState extends State<AuthScreen> {
               Column(
                 children: [
                   _buildGoogleButton(authViewModel),
-                  // Gap(AppConstants.gap16Px.h),
-                  // _buildAppleButton(),
+                  Gap(AppConstants.gap16Px.h),
+                  _buildAppleButton(authViewModel),
                   Gap(AppConstants.gap32Px.h),
                   _buildTermsText(),
                   Gap(AppConstants.gap16Px.h),
@@ -145,18 +145,19 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Widget _buildGoogleButton(AuthViewModel authViewModel) {
-    final isLoading = authViewModel.isLoading;
+    final isBusy = authViewModel.isLoading;
+    final isLoading = authViewModel.isGoogleSignInLoading;
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: isLoading ? null : () => _onGoogleButtonTap(authViewModel),
+        onTap: isBusy ? null : () => _onGoogleButtonTap(authViewModel),
         borderRadius: BorderRadius.circular(12.0),
         child: Container(
           width: double.infinity,
           height: 56.h,
           padding: EdgeInsets.symmetric(horizontal: AppConstants.gap24Px.w),
           decoration: BoxDecoration(
-            color: isLoading ? theme.surface.withAlpha(128) : theme.surface,
+            color: isBusy ? theme.surface.withAlpha(128) : theme.surface,
             borderRadius: BorderRadius.circular(12.0),
             border: Border.all(
               color: theme.inputBorder,
@@ -190,7 +191,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 style: TextStyle(
                   fontSize: AppConstants.font16Px.f,
                   fontWeight: FontWeight.w600,
-                  color: isLoading
+                  color: isBusy
                       ? theme.primaryText.withAlpha(128)
                       : theme.primaryText,
                 ),
@@ -202,24 +203,20 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  Widget _buildAppleButton() {
+  Widget _buildAppleButton(AuthViewModel authViewModel) {
+    final isBusy = authViewModel.isLoading;
+    final isLoading = authViewModel.isAppleSignInLoading;
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text("Apple Sign In coming soon"),
-            ),
-          );
-        },
+        onTap: isBusy ? null : () => _onAppleButtonTap(authViewModel),
         borderRadius: BorderRadius.circular(12.0),
         child: Container(
           width: double.infinity,
           height: 56.h,
           padding: EdgeInsets.symmetric(horizontal: 24.w),
           decoration: BoxDecoration(
-            color: Colors.black,
+            color: isBusy ? Colors.black.withAlpha(180) : Colors.black,
             borderRadius: BorderRadius.circular(12.0),
             boxShadow: [
               BoxShadow(
@@ -232,14 +229,25 @@ class _AuthScreenState extends State<AuthScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _buildAppleIcon(),
+              if (isLoading)
+                SizedBox(
+                  width: 20.d,
+                  height: 20.d,
+                  child: const CircularProgressIndicator(
+                    strokeWidth: 1,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                )
+              else
+                _buildAppleIcon(),
               Gap(AppConstants.gap12Px.w),
               TranslatedText(
                 ViewConstants.continueWithApple,
                 style: TextStyle(
                   fontSize: AppConstants.font16Px.f,
                   fontWeight: FontWeight.w600,
-                  color: theme.onPrimary,
+                  color:
+                      isBusy ? theme.onPrimary.withAlpha(180) : theme.onPrimary,
                 ),
               ),
             ],
@@ -336,6 +344,13 @@ class _AuthScreenState extends State<AuthScreen> {
 
   void _onGoogleButtonTap(AuthViewModel authViewModel) async {
     await authViewModel.signInWithGoogle();
+    if (authViewModel.errorMessage != null && mounted) {
+      showToast(authViewModel.errorMessage!);
+    }
+  }
+
+  void _onAppleButtonTap(AuthViewModel authViewModel) async {
+    await authViewModel.signInWithApple();
     if (authViewModel.errorMessage != null && mounted) {
       showToast(authViewModel.errorMessage!);
     }

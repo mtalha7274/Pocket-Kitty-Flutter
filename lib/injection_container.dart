@@ -21,15 +21,19 @@ import 'viewmodels/providers/language_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/services/supabase_auth_service.dart';
 import 'data/repositories/remote/auth/auth_repository.dart';
+import 'data/repositories/remote/chat_repository_remote.dart';
 import 'data/repositories/remote/location/location_repository.dart';
 import 'data/repositories/remote/notifications/notification_repository.dart';
 import 'data/repositories/remote/posts/post_repository.dart';
 import 'data/repositories/remote/posts/user_repository.dart';
 import 'data/repositories/remote/storage/storage_repository.dart';
+import 'services/chat_polling_service.dart';
 import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/community_feed_view_model.dart';
+import 'viewmodels/conversations_view_model.dart';
 import 'viewmodels/create_post_view_model.dart';
 import 'viewmodels/location_search_view_model.dart';
+import 'viewmodels/messages_view_model.dart';
 import 'viewmodels/notifications_view_model.dart';
 import 'viewmodels/providers/info_provider.dart';
 import 'viewmodels/providers/theme_provider.dart';
@@ -83,6 +87,10 @@ Future<void> initializeDependencies() async {
   sl.registerLazySingleton<SupabaseAuthService>(
       () => SupabaseAuthService(sl()));
   sl.registerLazySingleton<AuthRepository>(() => AuthRepository(sl(), sl()));
+  sl.registerLazySingleton<ChatRepositoryRemote>(
+      () => ChatRepositoryRemote(sl()));
+  sl.registerLazySingleton<ChatPollingService>(
+      () => ChatPollingService(sl<ChatRepositoryRemote>()));
   sl.registerLazySingleton<PostRepository>(() => PostRepository(sl()));
   sl.registerLazySingleton<UserRepository>(() => UserRepository(sl()));
   sl.registerLazySingleton<StorageRepository>(() => StorageRepository(sl()));
@@ -102,8 +110,14 @@ Future<void> initializeDependencies() async {
       sl<AuthRepository>(), sl<AuthRepoLocal>(), sl<StorageRepository>()));
   sl.registerFactory<CommunityFeedViewModel>(() => CommunityFeedViewModel(
       sl<PostRepository>(), sl<LocationRepoLocal>(), sl<StorageRepository>()));
+  sl.registerFactory<ConversationsViewModel>(() => ConversationsViewModel(
+      sl<ChatRepositoryRemote>(), sl<ChatPollingService>()));
   sl.registerLazySingleton<CreatePostViewModel>(
       () => CreatePostViewModel(sl<PostRepository>(), sl<StorageRepository>()));
   sl.registerFactory<LocationSearchViewModel>(() => LocationSearchViewModel(
       sl<LocationRepository>(), sl<LocalStorageManager>()));
+  sl.registerFactory<MessagesViewModel>(() => MessagesViewModel(
+      sl<ChatRepositoryRemote>(),
+      sl<StorageRepository>(),
+      sl<ChatPollingService>()));
 }

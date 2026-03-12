@@ -113,7 +113,7 @@ class NotificationRepository {
       fetch: () async {
         await _supabase
             .from(AppConstants.devicesTable)
-            .upsert(data, onConflict: 'token');
+            .upsert(data, onConflict: 'user_id, token');
       },
     );
   }

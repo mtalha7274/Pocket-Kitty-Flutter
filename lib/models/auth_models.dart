@@ -84,6 +84,7 @@ class AppUser {
   final String? photoUrl;
   final UserTier tier;
   final AccountStatus accountStatus;
+  final DateTime? deletedAt;
   final DateTime createdAt;
   final DateTime? lastActiveAt;
   final AppUserLocation? location;
@@ -97,6 +98,7 @@ class AppUser {
     this.photoUrl,
     this.tier = UserTier.free,
     this.accountStatus = AccountStatus.active,
+    this.deletedAt,
     required this.createdAt,
     this.lastActiveAt,
     this.location,
@@ -111,6 +113,8 @@ class AppUser {
       if (photoUrl != null) 'photo_url': photoUrl,
       'tier': tier.value,
       'account_status': accountStatus.value,
+      if (deletedAt != null)
+        'deleted_at': deletedAt!.toUtc().toIso8601String(),
       if (lastActiveAt != null)
         'last_active_at': lastActiveAt!.toUtc().toIso8601String(),
       if (location?.id != null) 'location_id': location!.id,
@@ -127,6 +131,7 @@ class AppUser {
       'photo_url': photoUrl,
       'tier': tier.value,
       'account_status': accountStatus.value,
+      'deleted_at': deletedAt?.toUtc().toIso8601String(),
       'created_at': createdAt.toUtc().toIso8601String(),
       'last_active_at': lastActiveAt?.toUtc().toIso8601String(),
       'locations': location?.toStorageJson(),
@@ -144,6 +149,9 @@ class AppUser {
       tier: UserTier.fromString(json['tier'] as String? ?? 'FREE'),
       accountStatus: AccountStatus.fromString(
           json['account_status'] as String? ?? 'ACTIVE'),
+      deletedAt: json['deleted_at'] != null
+          ? DateTime.parse(json['deleted_at'] as String).toLocal()
+          : null,
       createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
       lastActiveAt: json['last_active_at'] != null
           ? DateTime.parse(json['last_active_at'] as String).toLocal()
@@ -163,6 +171,7 @@ class AppUser {
     String? photoUrl,
     UserTier? tier,
     AccountStatus? accountStatus,
+    DateTime? deletedAt,
     DateTime? createdAt,
     DateTime? lastActiveAt,
     AppUserLocation? location,
@@ -176,6 +185,7 @@ class AppUser {
       photoUrl: photoUrl ?? this.photoUrl,
       tier: tier ?? this.tier,
       accountStatus: accountStatus ?? this.accountStatus,
+      deletedAt: deletedAt ?? this.deletedAt,
       createdAt: createdAt ?? this.createdAt,
       lastActiveAt: lastActiveAt ?? this.lastActiveAt,
       location: location ?? this.location,

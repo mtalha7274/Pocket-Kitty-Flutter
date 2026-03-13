@@ -20,12 +20,14 @@ import '../../widgets/supabase_image.dart';
 class ImageViewerScreen extends StatefulWidget {
   final List<String> imageReferences;
   final int initialIndex;
+  final String heroTagPrefix;
 
   ImageViewerScreen({
     super.key,
     String? imageReference,
     List<String>? imageReferences,
     this.initialIndex = 0,
+    this.heroTagPrefix = 'image_',
   })  : assert(
           imageReference != null ||
               (imageReferences != null && imageReferences.isNotEmpty),
@@ -342,7 +344,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
   Widget _buildStaticImagePage(String imageReference) {
     return Center(
       child: Hero(
-        tag: 'image_$imageReference',
+        tag: '${widget.heroTagPrefix}$imageReference',
         child: SupabaseImage(
           key: Key(imageReference),
           imageReference: imageReference,

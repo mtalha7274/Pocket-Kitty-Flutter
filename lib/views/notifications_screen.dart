@@ -11,6 +11,7 @@ import 'package:pet_assistant/widgets/custom_app_bar.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
 import 'package:provider/provider.dart';
+import '../widgets/profile_avatar.dart';
 import '../widgets/skeleton_loader.dart';
 import 'community/post_detail_screen.dart';
 import '../views/sheets/notification_option_sheet.dart';
@@ -231,8 +232,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         isUnread ? const Color(0xFF111827) : const Color(0xFF374151);
     final icon = _iconForType(notification.type);
     final iconBgColor = _iconBgColorForType(notification.type, theme);
-    final initials = _getInitials(notification.actorName);
-    final avatarColors = _avatarColorsForType(notification.type);
 
     List<TextSpan> spans = [
       TextSpan(
@@ -261,40 +260,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              Container(
-                width: 60.d,
-                height: 60.d,
-                decoration: BoxDecoration(
-                  color: avatarColors.$1,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 1),
-                ),
-                alignment: Alignment.center,
-                child: notification.actorPhotoUrl != null
-                    ? ClipOval(
-                        child: Image.network(
-                          notification.actorPhotoUrl!,
-                          width: 60.d,
-                          height: 60.d,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Text(
-                            initials,
-                            style: TextStyle(
-                              color: avatarColors.$2,
-                              fontWeight: FontWeight.bold,
-                              fontSize: AppConstants.font16Px.f,
-                            ),
-                          ),
-                        ),
-                      )
-                    : Text(
-                        initials,
-                        style: TextStyle(
-                          color: avatarColors.$2,
-                          fontWeight: FontWeight.bold,
-                          fontSize: AppConstants.font16Px.f,
-                        ),
-                      ),
+              ProfileAvatar(
+                url: notification.actorPhotoUrl,
+                size: 60.d,
               ),
               Positioned(
                 bottom: -2.d,
@@ -493,28 +461,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
   }
 
-  (Color, Color) _avatarColorsForType(NotificationType type) {
-    switch (type) {
-      case NotificationType.postLike:
-      case NotificationType.commentLike:
-        return (const Color(0xFFFCE7F3), const Color(0xFFDB2777));
-      case NotificationType.comment:
-        return (const Color(0xFFDBEAFE), const Color(0xFF2563EB));
-      case NotificationType.commentReply:
-        return (const Color(0xFFFFEDD5), const Color(0xFFEA580C));
-      case NotificationType.system:
-        return (const Color(0xFFCCFBF1), const Color(0xFF0D9488));
-    }
-  }
-
-  String _getInitials(String? name) {
-    if (name == null || name.trim().isEmpty) return '??';
-    final parts = name.trim().split(' ');
-    if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    return parts[0].substring(0, parts[0].length >= 2 ? 2 : 1).toUpperCase();
-  }
 }
 
 class _SectionItem {

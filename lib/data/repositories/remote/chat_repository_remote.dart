@@ -18,28 +18,53 @@ class ChatRepositoryRemote {
   }) async {
     return await ErrorHandler.onNetworkRequest<List<ConversationModel>>(
       fetch: () async {
-        var query = _supabase.from(AppConstants.conversationsView).select().or(
-              'and(${ConversationFields.participant1Id}.eq.$userId,'
-              '${ConversationFields.deletedAtByParticipant1}.is.null),'
-              'and(${ConversationFields.participant2Id}.eq.$userId,'
-              '${ConversationFields.deletedAtByParticipant2}.is.null)',
-            );
+        final conversations = <ConversationModel>[];
+        DateTime? currentCursor = cursor;
 
-        if (cursor != null) {
-          query = query.lt(
-            ConversationFields.lastMessageAt,
-            cursor.toIso8601String(),
-          );
+        while (conversations.length < limit) {
+          var query =
+              _supabase.from(AppConstants.conversationsView).select().or(
+                    '${ConversationFields.participant1Id}.eq.$userId,'
+                    '${ConversationFields.participant2Id}.eq.$userId',
+                  );
+
+          if (currentCursor != null) {
+            query = query.lt(
+              ConversationFields.lastMessageAt,
+              currentCursor.toIso8601String(),
+            );
+          }
+
+          final response = await query
+              .order(ConversationFields.lastMessageAt, ascending: false)
+              .limit(limit);
+
+          final fetchedConversations = (response as List)
+              .map((json) =>
+                  ConversationModel.fromJson(json as Map<String, dynamic>))
+              .toList();
+
+          if (fetchedConversations.isEmpty) {
+            break;
+          }
+
+          for (final conversation in fetchedConversations) {
+            if (_isConversationVisibleToUser(conversation, userId)) {
+              conversations.add(conversation);
+              if (conversations.length == limit) {
+                break;
+              }
+            }
+          }
+
+          if (fetchedConversations.length < limit) {
+            break;
+          }
+
+          currentCursor = fetchedConversations.last.lastMessageAt;
         }
 
-        final response = await query
-            .order(ConversationFields.lastMessageAt, ascending: false)
-            .limit(limit);
-
-        return (response as List)
-            .map((json) =>
-                ConversationModel.fromJson(json as Map<String, dynamic>))
-            .toList();
+        return conversations;
       },
     );
   }
@@ -50,62 +75,21 @@ class ChatRepositoryRemote {
   }) async {
     return await ErrorHandler.onNetworkRequest<ConversationModel>(
       fetch: () async {
-        final existingConversation = await _supabase
-            .from(AppConstants.conversationsTable)
-            .select()
-            .or(
-              'and(${ConversationFields.participant1Id}.eq.$currentUserId,'
-              '${ConversationFields.participant2Id}.eq.$otherUserId),'
-              'and(${ConversationFields.participant1Id}.eq.$otherUserId,'
-              '${ConversationFields.participant2Id}.eq.$currentUserId)',
-            )
-            .order(ConversationFields.createdAt, ascending: false)
-            .limit(1)
-            .maybeSingle();
+        final rpcResponse = await _supabase.rpc(
+          AppConstants.getOrCreateConversationRpc,
+          params: {
+            'p_other_user_id': otherUserId,
+          },
+        );
 
-        Map<String, dynamic> conversationJson;
-
-        if (existingConversation != null) {
-          conversationJson = existingConversation;
-
-          final isParticipant1 =
-              conversationJson[ConversationFields.participant1Id] ==
-                  currentUserId;
-          final deletedField = isParticipant1
-              ? ConversationFields.deletedAtByParticipant1
-              : ConversationFields.deletedAtByParticipant2;
-
-          if (conversationJson[deletedField] != null) {
-            await _supabase.from(AppConstants.conversationsTable).update({
-              deletedField: null,
-            }).eq(
-              ConversationFields.id,
-              conversationJson[ConversationFields.id] as int,
-            );
-          }
-        } else {
-          conversationJson = await _supabase
-              .from(AppConstants.conversationsTable)
-              .insert({
-                ConversationFields.participant1Id: currentUserId,
-                ConversationFields.participant2Id: otherUserId,
-              })
-              .select()
-              .single();
-        }
-
-        final conversationId = conversationJson[ConversationFields.id] as int;
+        final conversationId = _parseConversationId(rpcResponse);
         final conversationFromView = await _supabase
             .from(AppConstants.conversationsView)
             .select()
             .eq(ConversationFields.id, conversationId)
-            .maybeSingle();
+            .single();
 
-        if (conversationFromView != null) {
-          return ConversationModel.fromJson(conversationFromView);
-        }
-
-        return ConversationModel.fromJson(conversationJson);
+        return ConversationModel.fromJson(conversationFromView);
       },
     );
   }
@@ -247,7 +231,7 @@ class ChatRepositoryRemote {
         await _supabase
             .from(AppConstants.conversationsTable)
             .update({
-              deletedField: DateTime.now().toIso8601String(),
+              deletedField: DateTime.now().toUtc().toIso8601String(),
             })
             .eq(ConversationFields.id, conversationId)
             .eq(participantField, currentUserId);
@@ -289,5 +273,53 @@ class ChatRepositoryRemote {
     }
 
     return 0;
+  }
+
+  int _parseConversationId(dynamic response) {
+    if (response is int) return response;
+    if (response is num) return response.toInt();
+    if (response is String) {
+      final parsedId = int.tryParse(response);
+      if (parsedId != null) {
+        return parsedId;
+      }
+    }
+
+    if (response is Map<String, dynamic>) {
+      final parsedId = _parseConversationId(response[ConversationFields.id]);
+      if (parsedId > 0) {
+        return parsedId;
+      }
+    }
+
+    if (response is List && response.isNotEmpty) {
+      final parsedId = _parseConversationId(response.first);
+      if (parsedId > 0) {
+        return parsedId;
+      }
+    }
+
+    throw StateError('Unable to parse conversation id from RPC response.');
+  }
+
+  bool _isConversationVisibleToUser(
+    ConversationModel conversation,
+    int userId,
+  ) {
+    DateTime? deletedAt;
+
+    if (conversation.participant1Id == userId) {
+      deletedAt = conversation.deletedAtByParticipant1;
+    } else if (conversation.participant2Id == userId) {
+      deletedAt = conversation.deletedAtByParticipant2;
+    } else {
+      return false;
+    }
+
+    if (deletedAt == null) {
+      return true;
+    }
+
+    return conversation.lastMessageAt.isAfter(deletedAt);
   }
 }

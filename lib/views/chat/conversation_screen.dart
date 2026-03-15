@@ -703,6 +703,9 @@ class _ChatScreenState extends State<ConversationScreen> {
                             final isSentByMe = currentUserId != null &&
                                 message.isSentByMe(currentUserId);
                             return Padding(
+                              key: ValueKey(
+                                'message_${_messageUiId(message)}',
+                              ),
                               padding: EdgeInsets.only(top: 16.h),
                               child: isSentByMe
                                   ? _SentMessageTile(
@@ -804,12 +807,17 @@ class _ChatScreenState extends State<ConversationScreen> {
         final normalizedUrl = media.url.trim();
         final borderRadius = BorderRadius.circular(12.d);
         final imageReference = _extractStorageReference(normalizedUrl);
+        final localPreviewPath = media.localPreviewPath;
         final displayHeight = _resolveMessageMediaHeight(
           media: media,
           availableWidth: constraints.maxWidth,
         );
         final placeholderHeight = displayHeight ?? 200.h;
         final maxBubbleHeight = 300.h;
+        final previewFile =
+            localPreviewPath == null || localPreviewPath.trim().isEmpty
+                ? null
+                : File(localPreviewPath);
 
         Widget buildFrame(Widget child) {
           return ClipRRect(
@@ -854,10 +862,23 @@ class _ChatScreenState extends State<ConversationScreen> {
               width: double.infinity,
               height: displayHeight,
               fit: BoxFit.cover,
-              placeholder: _MessageImagePlaceholder(
-                width: double.infinity,
-                height: placeholderHeight,
-              ),
+              placeholder: previewFile != null && previewFile.existsSync()
+                  ? Image.file(
+                      previewFile,
+                      width: double.infinity,
+                      height: displayHeight,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return _MessageImagePlaceholder(
+                          width: double.infinity,
+                          height: placeholderHeight,
+                        );
+                      },
+                    )
+                  : _MessageImagePlaceholder(
+                      width: double.infinity,
+                      height: placeholderHeight,
+                    ),
               errorWidget: _MessageImagePlaceholder(
                 width: double.infinity,
                 height: placeholderHeight,

@@ -7,11 +7,13 @@ class MessageMedia {
   final String url;
   final int? height;
   final int? width;
+  final String? localPreviewPath;
 
   MessageMedia({
     required this.url,
     this.height,
     this.width,
+    this.localPreviewPath,
   });
 
   Map<String, dynamic> toJson() {
@@ -71,11 +73,13 @@ class MessageMedia {
     String? url,
     int? height,
     int? width,
+    String? localPreviewPath,
   }) {
     return MessageMedia(
       url: url ?? this.url,
       height: height ?? this.height,
       width: width ?? this.width,
+      localPreviewPath: localPreviewPath ?? this.localPreviewPath,
     );
   }
 
@@ -182,6 +186,7 @@ class MessageModel {
   int? get mediaHeight => media?.height;
 
   int? get mediaWidth => media?.width;
+  String? get mediaLocalPreviewPath => media?.localPreviewPath;
 
   bool get isMediaOnly => content == null && media != null;
 

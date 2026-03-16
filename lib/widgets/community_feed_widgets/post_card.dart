@@ -1120,6 +1120,16 @@ class _PostCardState extends State<PostCard> {
                   ),
                 ),
               ),
+            if (value.isInitialized && !value.isPlaying)
+              IgnorePointer(
+                child: Center(
+                  child: Icon(
+                    Icons.play_circle_outline,
+                    color: Colors.white,
+                    size: 52.d,
+                  ),
+                ),
+              ),
             if (widget.isDetailView &&
                 widget.autoplayVideoIndex == index &&
                 value.isInitialized &&

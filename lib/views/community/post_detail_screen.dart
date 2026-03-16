@@ -93,8 +93,8 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.onOpened?.call();
+      _viewModel.loadInitialData();
     });
-    _viewModel.loadInitialData();
   }
 
   @override
@@ -244,6 +244,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
       viewModel: _viewModel.feedViewModel,
       onCommentTap: () => _commentFocusNode.requestFocus(),
       onPostDeleted: () => AppRouter.pop(context),
+      heroTagPrefix: 'detail_image_',
     );
   }
 

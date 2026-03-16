@@ -31,6 +31,7 @@ class PostCard extends StatefulWidget {
   final CommunityFeedViewModel viewModel;
   final VoidCallback? onCommentTap;
   final VoidCallback? onPostDeleted;
+  final String heroTagPrefix;
 
   const PostCard({
     super.key,
@@ -38,6 +39,7 @@ class PostCard extends StatefulWidget {
     required this.viewModel,
     this.onCommentTap,
     this.onPostDeleted,
+    this.heroTagPrefix = 'image_',
   });
 
   @override
@@ -739,8 +741,9 @@ class _PostCardState extends State<PostCard> {
       ),
     );
 
+    final heroTag = '${widget.heroTagPrefix}$imageReference';
     final imageChild = Hero(
-      tag: 'image_$imageReference',
+      tag: heroTag,
       child: image,
     );
 
@@ -754,6 +757,7 @@ class _PostCardState extends State<PostCard> {
           ImageViewerScreen(
             imageReferences: allUrls,
             initialIndex: index,
+            heroTagPrefix: widget.heroTagPrefix,
           ),
           transition: RouteTransition.fade,
         );

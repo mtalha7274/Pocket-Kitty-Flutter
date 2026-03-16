@@ -53,13 +53,13 @@ class PostDetailViewModel extends ChangeNotifier {
         CommunityFeedViewModel(
             postRepository, locationRepoLocal, storageRepository);
 
-    if (initialPost != null) {
-      this.feedViewModel.upsertPost(initialPost);
-    }
+    _pendingInitialPost = initialPost;
 
     commentsViewModel.addListener(_onChildUpdated);
     this.feedViewModel.addListener(_onChildUpdated);
   }
+
+  Post? _pendingInitialPost;
 
   bool get isLoadingPost => _isLoadingPost;
   bool get isLoadingInitialData => _isLoadingInitialData;
@@ -99,6 +99,11 @@ class PostDetailViewModel extends ChangeNotifier {
 
   Future<void> loadInitialData() async {
     if (_isLoadingInitialData) return;
+
+    if (_pendingInitialPost != null) {
+      feedViewModel.upsertPost(_pendingInitialPost!);
+      _pendingInitialPost = null;
+    }
 
     _isLoadingInitialData = true;
     _notifySafely();

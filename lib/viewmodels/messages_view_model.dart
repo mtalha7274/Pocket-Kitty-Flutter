@@ -250,8 +250,10 @@ class MessagesViewModel extends ChangeNotifier {
         _messages.indexWhere((message) => message.id == optimisticMessage.id);
 
     if (result is DataSuccess && result.data != null) {
-      final resolvedMessage =
-          result.data!.copyWith(uiId: optimisticMessage.uiId);
+      final resolvedMessage = _preserveOptimisticUiState(
+        resolvedMessage: result.data!,
+        optimisticMessage: optimisticMessage,
+      ).copyWith(uiId: optimisticMessage.uiId);
       _mergeResolvedMessage(
         resolvedMessage: resolvedMessage,
         optimisticMessageId: optimisticMessage.id,
@@ -298,9 +300,29 @@ class MessagesViewModel extends ChangeNotifier {
       final existingIndex = _messages
           .indexWhere((existingMessage) => existingMessage.id == message.id);
       if (existingIndex != -1) {
-        _messages[existingIndex] = message;
+        _messages[existingIndex] = _preserveOptimisticUiState(
+          resolvedMessage: message,
+          optimisticMessage: _messages[existingIndex],
+        );
         hasChanges = true;
       } else {
+        final matchingOptimisticIndex =
+            _findMatchingOptimisticMediaIndex(message);
+        if (matchingOptimisticIndex != -1) {
+          _messages[matchingOptimisticIndex] = _preserveOptimisticUiState(
+            resolvedMessage: message,
+            optimisticMessage: _messages[matchingOptimisticIndex],
+          ).copyWith(
+            uiId: _messages[matchingOptimisticIndex].uiId,
+          );
+          _removeDuplicateMessagesById(
+            message.id,
+            keepIndex: matchingOptimisticIndex,
+          );
+          hasChanges = true;
+          continue;
+        }
+
         _messages.add(message);
         hasChanges = true;
       }
@@ -450,7 +472,10 @@ class MessagesViewModel extends ChangeNotifier {
   Future<MessageMedia> _buildMessageMedia(String filePath) async {
     final file = File(filePath);
     if (!await file.exists()) {
-      return MessageMedia(url: filePath);
+      return MessageMedia(
+        url: filePath,
+        localPreviewPath: filePath,
+      );
     }
 
     try {
@@ -461,13 +486,68 @@ class MessagesViewModel extends ChangeNotifier {
         url: filePath,
         width: frame.image.width,
         height: frame.image.height,
+        localPreviewPath: filePath,
       );
       frame.image.dispose();
       codec.dispose();
       return media;
     } catch (_) {
-      return MessageMedia(url: filePath);
+      return MessageMedia(
+        url: filePath,
+        localPreviewPath: filePath,
+      );
     }
+  }
+
+  MessageModel _preserveOptimisticUiState({
+    required MessageModel resolvedMessage,
+    required MessageModel optimisticMessage,
+  }) {
+    final optimisticPreviewPath = optimisticMessage.mediaLocalPreviewPath;
+    if (resolvedMessage.media == null ||
+        optimisticPreviewPath == null ||
+        optimisticPreviewPath.trim().isEmpty) {
+      return resolvedMessage;
+    }
+
+    return resolvedMessage.copyWith(
+      media: resolvedMessage.media!.copyWith(
+        localPreviewPath: optimisticPreviewPath,
+      ),
+    );
+  }
+
+  int _findMatchingOptimisticMediaIndex(MessageModel serverMessage) {
+    if (serverMessage.id <= 0 || serverMessage.media == null) {
+      return -1;
+    }
+
+    var bestIndex = -1;
+    Duration? bestTimeDelta;
+
+    for (var index = 0; index < _messages.length; index++) {
+      final existingMessage = _messages[index];
+      if (existingMessage.id >= 0 ||
+          existingMessage.conversationId != serverMessage.conversationId ||
+          existingMessage.senderId != serverMessage.senderId ||
+          existingMessage.media == null ||
+          existingMessage.content != serverMessage.content) {
+        continue;
+      }
+
+      final timeDelta =
+          existingMessage.createdAt.difference(serverMessage.createdAt).abs();
+      if (timeDelta > const Duration(minutes: 2)) {
+        continue;
+      }
+
+      if (bestTimeDelta == null || timeDelta < bestTimeDelta) {
+        bestIndex = index;
+        bestTimeDelta = timeDelta;
+      }
+    }
+
+    return bestIndex;
   }
 
   int get _latestServerMessageId {

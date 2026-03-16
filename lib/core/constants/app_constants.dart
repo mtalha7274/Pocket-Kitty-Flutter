@@ -90,6 +90,7 @@ class AppConstants {
 
   // Supabase RPCs
   static const String getMyConversationsRpc = 'get_my_conversations';
+  static const String getOrCreateConversationRpc = 'get_or_create_conversation';
   static const String getMessagesRpc = 'get_messages';
   static const String sendMessageRpc = 'send_message';
   static const String getMessagesSinceRpc = 'get_messages_since';

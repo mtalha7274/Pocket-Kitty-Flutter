@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../config/theme/base.dart';
 import '../core/extensions/int.dart';
 import '../viewmodels/providers/theme_provider.dart';
 
@@ -123,49 +124,56 @@ class _SupabaseImageState extends State<SupabaseImage> {
     }
   }
 
+  Widget _buildPlaceholder(BaseTheme theme) {
+    return widget.placeholder ??
+        Container(
+          width: widget.width,
+          height: widget.height ?? 200.h,
+          color: theme.dividerColor,
+        );
+  }
+
+  Widget _buildErrorWidget(BaseTheme theme) {
+    return widget.errorWidget ??
+        Container(
+          width: widget.width,
+          height: widget.height ?? 200.h,
+          color: theme.dividerColor,
+          child: Center(
+            child: Icon(Icons.broken_image, color: theme.subText),
+          ),
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = context.read<ThemeProvider>().baseTheme;
+    final placeholder = _buildPlaceholder(theme);
+    final errorWidget = _buildErrorWidget(theme);
 
     if (_hasError) {
-      return widget.errorWidget ??
-          Container(
-            width: widget.width,
-            height: widget.height ?? 200.h,
-            color: theme.dividerColor,
-            child: Center(
-              child: Icon(Icons.broken_image, color: theme.subText),
-            ),
-          );
+      return errorWidget;
     }
 
     if (_isLoading || _signedUrl == null) {
-      return widget.placeholder ??
-          Container(
-            width: widget.width,
-            height: widget.height ?? 200.h,
-            color: theme.dividerColor,
-          );
+      return placeholder;
     }
 
-    final imageWidget = Image.file(
+    return Image.file(
       File(_signedUrl!),
       fit: widget.fit,
       width: widget.width,
       height: widget.height,
+      gaplessPlayback: true,
+      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+        if (wasSynchronouslyLoaded || frame != null) {
+          return child;
+        }
+        return placeholder;
+      },
       errorBuilder: (context, error, stackTrace) {
-        return widget.errorWidget ??
-            Container(
-              width: widget.width,
-              height: widget.height ?? 200.h,
-              color: theme.dividerColor,
-              child: Center(
-                child: Icon(Icons.broken_image, color: theme.subText),
-              ),
-            );
+        return errorWidget;
       },
     );
-
-    return imageWidget;
   }
 }

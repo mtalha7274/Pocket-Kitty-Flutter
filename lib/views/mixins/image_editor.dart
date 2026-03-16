@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_image_compress/flutter_image_compress.dart';
@@ -9,12 +8,12 @@ import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/resources/custom_exceptions.dart';
 import 'package:pet_assistant/core/utils/helpers.dart';
 import 'package:pet_assistant/models/post_models.dart';
-import 'package:video_compress/video_compress.dart';
+import 'package:v_video_compressor/v_video_compressor.dart';
 
 mixin ImageEditorMixin {
-  static const int _mediaGenerationRetryCount = 2;
   static const int _readyFilePollCount = 10;
   static const Duration _readyFilePollDelay = Duration(milliseconds: 250);
+  static const int _skipVideoCompressionBelowBytes = 15 * 1024 * 1024;
 
   Future<File> compressImage(File file) async {
     try {
@@ -54,8 +53,11 @@ mixin ImageEditorMixin {
   }
 
   Future<int?> getVideoDurationMs(String videoPath) async {
-    final mediaInfo = await VideoCompress.getMediaInfo(videoPath);
-    return mediaInfo.duration?.toInt();
+    final compressor = VVideoCompressor();
+    final videoInfo = await compressor.getVideoInfo(videoPath);
+
+    if (videoInfo == null) return null;
+    return videoInfo.durationMillis;
   }
 
   Future<PostMediaUpload> prepareVideoForPost({
@@ -63,8 +65,17 @@ mixin ImageEditorMixin {
     String? existingThumbnailPath,
   }) async {
     final originalVideoFile = File(videoPath);
-    final mediaInfo = await VideoCompress.getMediaInfo(videoPath);
-    final durationMs = (mediaInfo.duration ?? 0).toInt();
+    final compressor = VVideoCompressor();
+    final mediaInfo = await compressor.getVideoInfo(videoPath);
+
+    if (mediaInfo == null) {
+      throw CustomException(
+        type: CustomExceptionType.errorMessageFromServer,
+        message: ViewConstants.somethingWentWrong,
+      );
+    }
+
+    final durationMs = mediaInfo.durationMillis;
 
     if (durationMs > AppConstants.maxVideoDurationMs) {
       throw CustomException(
@@ -73,34 +84,35 @@ mixin ImageEditorMixin {
       );
     }
 
-    final compressedInfo = await _compressVideoSafely(videoPath);
-    final compressedFile = await _resolveCompressedVideoFile(
-      compressedInfo,
-      originalVideoFile,
+    final compressedFile = await _compressVideoSafely(
+      videoPath: videoPath,
+      compressor: compressor,
     );
+    final compressedInfo = await compressor.getVideoInfo(compressedFile.path);
     final thumbnailFile = await _resolveThumbnailFile(
       videoPath: videoPath,
       existingThumbnailPath: existingThumbnailPath,
+      compressor: compressor,
     );
 
-    final preparedVideoFile = await _copyToStableTempFile(
-      sourceFile: compressedFile,
-      prefix: 'post_video',
-      fallbackExtension: '.mp4',
-    );
+    final preparedVideoFile = compressedFile.path == originalVideoFile.path
+        ? compressedFile
+        : await _copyToStableTempFile(
+            sourceFile: compressedFile,
+            prefix: 'post_video',
+            fallbackExtension: '.mp4',
+          );
     final preparedThumbnailFile = await _copyToStableTempFile(
       sourceFile: thumbnailFile,
       prefix: 'post_video_thumb',
       fallbackExtension: '.jpg',
     );
 
-    unawaited(VideoCompress.deleteAllCache());
-
     return PostMediaUpload(
       originalPath: videoPath,
       localFilePath: preparedVideoFile.path,
-      width: compressedInfo?.width?.toInt() ?? mediaInfo.width?.toInt(),
-      height: compressedInfo?.height?.toInt() ?? mediaInfo.height?.toInt(),
+      width: compressedInfo?.width ?? mediaInfo.width,
+      height: compressedInfo?.height ?? mediaInfo.height,
       type: AppConstants.mediaTypeVideo,
       thumbnailLocalPath: preparedThumbnailFile.path,
     );
@@ -109,12 +121,16 @@ mixin ImageEditorMixin {
   Future<String> prepareVideoPreviewThumbnail({
     required String videoPath,
   }) async {
-    final thumbnailFile = await VideoCompress.getFileThumbnail(
-      videoPath,
-      quality: 70,
+    final compressor = VVideoCompressor();
+    final thumbnailFile = await _generateThumbnailFile(
+      videoPath: videoPath,
+      compressor: compressor,
     );
 
-    if (!thumbnailFile.existsSync()) {
+    if (thumbnailFile == null) {
+      printLog(
+        '[ImageEditorMixin] Failed to generate preview thumbnail for: $videoPath',
+      );
       throw CustomException(
         type: CustomExceptionType.errorMessageFromServer,
         message: ViewConstants.somethingWentWrong,
@@ -130,61 +146,91 @@ mixin ImageEditorMixin {
     return persistedThumbnail.path;
   }
 
-  Future<MediaInfo?> _compressVideoSafely(String videoPath) async {
-    MediaInfo? compressedInfo;
+  Future<File> _compressVideoSafely({
+    required String videoPath,
+    required VVideoCompressor compressor,
+  }) async {
+    final inputFile = File(videoPath);
+    final inputSize = await inputFile.length();
+    final stopwatch = Stopwatch()..start();
+    final tempDir = await getTemporaryDirectory();
+    final outputPath = path.join(
+      tempDir.path,
+      'compressed_${DateTime.now().millisecondsSinceEpoch}.mp4',
+    );
 
-    for (int attempt = 0; attempt < _mediaGenerationRetryCount; attempt++) {
-      try {
-        compressedInfo = await VideoCompress.compressVideo(
-          videoPath,
-          quality: VideoQuality.MediumQuality,
-          deleteOrigin: false,
-          includeAudio: true,
-          frameRate: 30,
-        );
-      } catch (e) {
-        printLog('[ImageEditorMixin] Error compressing video: $e');
-        compressedInfo = null;
-      }
+    printLog(
+      '[ImageEditorMixin] Starting video compression. inputSize: $inputSize, inputPath: $videoPath',
+    );
 
-      final readyCompressedFile = await _waitForReadyFile(
-        _fileFromMediaInfo(compressedInfo),
+    if (inputSize < _skipVideoCompressionBelowBytes) {
+      printLog(
+        '[ImageEditorMixin] Skipped video compression for small file. inputSize: $inputSize, elapsedMs: ${stopwatch.elapsedMilliseconds}',
       );
-      if (readyCompressedFile != null) {
-        return compressedInfo;
+      return inputFile;
+    }
+
+    try {
+      final result = await compressor.compressVideo(
+        videoPath,
+        VVideoCompressionConfig(
+          quality: VVideoCompressQuality.medium,
+          outputPath: outputPath,
+          advanced: const VVideoAdvancedConfig(
+            autoCorrectOrientation: true,
+            frameRate: 30.0,
+            audioBitrate: 128000,
+          ),
+        ),
+        onProgress: (progress) {
+          printLog(
+            '[ImageEditorMixin] Video compression progress: ${(progress * 100).toStringAsFixed(1)}%',
+          );
+        },
+      );
+
+      if (result == null) {
+        printLog(
+          '[ImageEditorMixin] Video compression returned null result. inputSize: $inputSize, elapsedMs: ${stopwatch.elapsedMilliseconds}',
+        );
+        return inputFile;
       }
 
-      await VideoCompress.deleteAllCache();
+      final compressedPath = result.compressedFilePath;
+      if (compressedPath.isEmpty) {
+        printLog(
+          '[ImageEditorMixin] Video compression missing output path. inputSize: $inputSize, elapsedMs: ${stopwatch.elapsedMilliseconds}',
+        );
+        return inputFile;
+      }
+
+      final readyOutputFile = await _waitForReadyFile(File(compressedPath));
+      if (readyOutputFile == null) {
+        printLog(
+          '[ImageEditorMixin] Video compression output was not ready. inputSize: $inputSize, elapsedMs: ${stopwatch.elapsedMilliseconds}',
+        );
+        return inputFile;
+      }
+
+      final outputSize = await readyOutputFile.length();
+      printLog(
+        '[ImageEditorMixin] Video compression success. inputSize: $inputSize, outputSize: $outputSize, spaceSaved: ${result.spaceSavedFormatted}, duration: ${result.timeTakenFormatted}',
+      );
+      return readyOutputFile;
+    } catch (e) {
+      printLog('[ImageEditorMixin] Error compressing video: $e');
     }
 
-    return compressedInfo;
-  }
-
-  Future<File> _resolveCompressedVideoFile(
-    MediaInfo? compressedInfo,
-    File originalVideoFile,
-  ) async {
-    final readyCompressedFile = await _waitForReadyFile(
-      _fileFromMediaInfo(compressedInfo),
+    printLog(
+      '[ImageEditorMixin] Falling back to original video after compression failure. inputSize: $inputSize, elapsedMs: ${stopwatch.elapsedMilliseconds}',
     );
-    if (readyCompressedFile != null) {
-      return readyCompressedFile;
-    }
-
-    final readyOriginalFile = await _waitForReadyFile(originalVideoFile);
-    if (readyOriginalFile != null) {
-      return readyOriginalFile;
-    }
-
-    throw CustomException(
-      type: CustomExceptionType.errorMessageFromServer,
-      message: ViewConstants.somethingWentWrong,
-    );
+    return inputFile;
   }
 
   Future<File> _resolveThumbnailFile({
     required String videoPath,
     String? existingThumbnailPath,
+    required VVideoCompressor compressor,
   }) async {
     if (existingThumbnailPath != null) {
       final readyExistingThumbnail = await _waitForReadyFile(
@@ -195,21 +241,12 @@ mixin ImageEditorMixin {
       }
     }
 
-    for (int attempt = 0; attempt < _mediaGenerationRetryCount; attempt++) {
-      try {
-        final generatedThumbnail = await VideoCompress.getFileThumbnail(
-          videoPath,
-          quality: 70,
-        );
-        final readyThumbnail = await _waitForReadyFile(generatedThumbnail);
-        if (readyThumbnail != null) {
-          return readyThumbnail;
-        }
-      } catch (e) {
-        printLog('[ImageEditorMixin] Error generating thumbnail: $e');
-      }
-
-      await VideoCompress.deleteAllCache();
+    final generatedThumbnail = await _generateThumbnailFile(
+      videoPath: videoPath,
+      compressor: compressor,
+    );
+    if (generatedThumbnail != null) {
+      return generatedThumbnail;
     }
 
     throw CustomException(
@@ -218,18 +255,42 @@ mixin ImageEditorMixin {
     );
   }
 
-  File? _fileFromMediaInfo(MediaInfo? mediaInfo) {
-    final file = mediaInfo?.file;
-    if (file != null) {
-      return file;
-    }
+  Future<File?> _generateThumbnailFile({
+    required String videoPath,
+    required VVideoCompressor compressor,
+  }) async {
+    try {
+      final thumbnail = await compressor.getVideoThumbnail(
+        videoPath,
+        const VVideoThumbnailConfig(
+          timeMs: 0,
+          maxWidth: 1280,
+          maxHeight: 720,
+          format: VThumbnailFormat.jpeg,
+          quality: 85,
+        ),
+      );
 
-    final mediaPath = mediaInfo?.path;
-    if (mediaPath == null || mediaPath.isEmpty) {
+      if (thumbnail == null) {
+        printLog(
+          '[ImageEditorMixin] Thumbnail generation returned null for: $videoPath',
+        );
+        return null;
+      }
+
+      final thumbnailPath = thumbnail.thumbnailPath;
+      if (thumbnailPath.isEmpty) {
+        printLog(
+          '[ImageEditorMixin] Thumbnail generation returned empty path for: $videoPath',
+        );
+        return null;
+      }
+
+      return _waitForReadyFile(File(thumbnailPath));
+    } catch (e) {
+      printLog('[ImageEditorMixin] Error generating thumbnail: $e');
       return null;
     }
-
-    return File(mediaPath);
   }
 
   Future<File?> _waitForReadyFile(File? file) async {

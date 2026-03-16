@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
-import 'package:video_compress/video_compress.dart';
+import 'package:v_video_compressor/v_video_compressor.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
@@ -901,10 +901,10 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       });
     }
 
-    final compressionSubscription = VideoCompress.compressProgress$.subscribe(
-      (progress) {
-        if (!mounted) return;
-        final normalizedProgress = (progress / 100).clamp(0.02, 0.98);
+    final compressionSubscription = VVideoCompressor.listen(
+      (event) {
+        if (!mounted || event.videoPath != video.path) return;
+        final normalizedProgress = event.progress.clamp(0.02, 0.98);
         _updateMediaProgress(draft.id, normalizedProgress);
       },
     );
@@ -916,7 +916,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
         videoPath: video.path,
       );
 
-      compressionSubscription.unsubscribe();
+      await compressionSubscription.cancel();
 
       if (!mounted) return;
 
@@ -935,7 +935,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
         ),
       );
     } catch (error) {
-      compressionSubscription.unsubscribe();
+      await compressionSubscription.cancel();
 
       if (!mounted) return;
 

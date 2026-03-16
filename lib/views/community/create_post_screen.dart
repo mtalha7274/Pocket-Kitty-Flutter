@@ -20,7 +20,7 @@ import 'package:provider/provider.dart';
 
 import '../../config/router/app_router.dart';
 import '../../core/utils/enums.dart';
-import '../../core/resources/data_state.dart';
+import '../../core/resources/custom_exceptions.dart';
 import '../../core/utils/ui_utils.dart';
 import '../../models/auth_models.dart';
 import '../../viewmodels/community_feed_view_model.dart';
@@ -875,18 +875,14 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   Future<void> _handleVideoSelected(XFile video) async {
     if (_selectedMedia.length >= AppConstants.maxPostMediaCount) return;
 
-    MediaInfo videoInfo;
     try {
-      videoInfo = await VideoCompress.getMediaInfo(video.path);
+      final durationMs = await getVideoDurationMs(video.path);
+      if ((durationMs ?? 0) > AppConstants.maxVideoDurationMs) {
+        showToast(ViewConstants.videoTooLong);
+        return;
+      }
     } catch (_) {
       showToast(ViewConstants.somethingWentWrong);
-      return;
-    }
-
-    final durationMs = (videoInfo.duration ?? 0).toInt();
-
-    if (durationMs > AppConstants.maxVideoDurationMs) {
-      showToast(ViewConstants.videoTooLong);
       return;
     }
 
@@ -915,35 +911,41 @@ class _CreatePostScreenState extends State<CreatePostScreen>
 
     _updateMediaProgress(draft.id, 0.02);
 
-    final prepareResult = await _viewModel.prepareVideoForPost(
-      videoPath: video.path,
-    );
+    try {
+      final preparedVideo = await prepareVideoForPost(
+        videoPath: video.path,
+      );
 
-    compressionSubscription.unsubscribe();
+      compressionSubscription.unsubscribe();
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    if (prepareResult is DataFailed || prepareResult.data == null) {
+      _updateMediaProgress(draft.id, 1.0);
+
+      _updateMediaDraft(
+        draft.id,
+        (current) => current.copyWith(
+          previewPath: preparedVideo.thumbnailLocalPath ?? current.previewPath,
+          uploadPath: preparedVideo.localFilePath,
+          thumbnailPath: preparedVideo.thumbnailLocalPath,
+          width: preparedVideo.width,
+          height: preparedVideo.height,
+          isProcessing: false,
+          progress: 0.0,
+        ),
+      );
+    } catch (error) {
+      compressionSubscription.unsubscribe();
+
+      if (!mounted) return;
+
       _removeMediaById(draft.id);
-      showToast(prepareResult.error ?? ViewConstants.somethingWentWrong);
-      return;
+      showToast(
+        error is CustomException
+            ? error.message
+            : ViewConstants.somethingWentWrong,
+      );
     }
-
-    _updateMediaProgress(draft.id, 1.0);
-
-    final preparedVideo = prepareResult.data!;
-    _updateMediaDraft(
-      draft.id,
-      (current) => current.copyWith(
-        previewPath: preparedVideo.thumbnailLocalPath ?? current.previewPath,
-        uploadPath: preparedVideo.localFilePath,
-        thumbnailPath: preparedVideo.thumbnailLocalPath,
-        width: preparedVideo.width,
-        height: preparedVideo.height,
-        isProcessing: false,
-        progress: 0.0,
-      ),
-    );
   }
 
   void _updateMediaDraft(

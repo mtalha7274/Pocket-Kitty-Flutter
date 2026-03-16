@@ -1,15 +1,11 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:path/path.dart' as path;
-import 'package:path_provider/path_provider.dart';
 import 'package:pet_assistant/main.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:video_compress/video_compress.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/view_constants.dart';
-import '../../../../core/resources/custom_exceptions.dart';
 import '../../../../core/resources/data_state.dart';
 import '../../../../core/resources/error_handler.dart';
 import '../../../../core/utils/enums.dart';
@@ -19,10 +15,6 @@ import '../../../../viewmodels/auth_view_model.dart';
 import '../storage/storage_repository.dart';
 
 class PostRepository {
-  static const int _mediaGenerationRetryCount = 2;
-  static const int _readyFilePollCount = 10;
-  static const Duration _readyFilePollDelay = Duration(milliseconds: 250);
-
   final SupabaseClient _supabase;
   final StorageRepository _storageRepository;
 
@@ -31,86 +23,6 @@ class PostRepository {
   int? get userId {
     final appUser = navigatorKey.currentContext?.read<AuthViewModel>().appUser;
     return appUser?.id;
-  }
-
-  Future<DataState<PostMediaUpload>> prepareVideoForPost({
-    required String videoPath,
-    String? existingThumbnailPath,
-  }) async {
-    return await ErrorHandler.onNetworkRequest<PostMediaUpload>(
-      fetch: () async {
-        final originalVideoFile = File(videoPath);
-        final mediaInfo = await VideoCompress.getMediaInfo(videoPath);
-        final durationMs = (mediaInfo.duration ?? 0).toInt();
-
-        if (durationMs > AppConstants.maxVideoDurationMs) {
-          throw CustomException(
-            type: CustomExceptionType.errorMessageFromServer,
-            message: ViewConstants.videoTooLong,
-          );
-        }
-
-        final compressedInfo = await _compressVideoSafely(videoPath);
-        final compressedFile = await _resolveCompressedVideoFile(
-          compressedInfo,
-          originalVideoFile,
-        );
-        final thumbnailFile = await _resolveThumbnailFile(
-          videoPath: videoPath,
-          existingThumbnailPath: existingThumbnailPath,
-        );
-
-        final preparedVideoFile = await _copyToStableTempFile(
-          sourceFile: compressedFile,
-          prefix: 'post_video',
-          fallbackExtension: '.mp4',
-        );
-        final preparedThumbnailFile = await _copyToStableTempFile(
-          sourceFile: thumbnailFile,
-          prefix: 'post_video_thumb',
-          fallbackExtension: '.jpg',
-        );
-
-        unawaited(VideoCompress.deleteAllCache());
-
-        return PostMediaUpload(
-          originalPath: videoPath,
-          localFilePath: preparedVideoFile.path,
-          width: compressedInfo?.width?.toInt() ?? mediaInfo.width?.toInt(),
-          height: compressedInfo?.height?.toInt() ?? mediaInfo.height?.toInt(),
-          type: AppConstants.mediaTypeVideo,
-          thumbnailLocalPath: preparedThumbnailFile.path,
-        );
-      },
-    );
-  }
-
-  Future<DataState<String>> prepareVideoPreviewThumbnail({
-    required String videoPath,
-  }) async {
-    return await ErrorHandler.onNetworkRequest<String>(
-      fetch: () async {
-        final thumbnailFile = await VideoCompress.getFileThumbnail(
-          videoPath,
-          quality: 70,
-        );
-
-        if (!thumbnailFile.existsSync()) {
-          throw CustomException(
-            type: CustomExceptionType.errorMessageFromServer,
-            message: ViewConstants.somethingWentWrong,
-          );
-        }
-
-        final persistedThumbnail = await _copyToStableTempFile(
-          sourceFile: thumbnailFile,
-          prefix: 'post_video_preview',
-          fallbackExtension: '.jpg',
-        );
-
-        return persistedThumbnail.path;
-      },
-    );
   }
 
   Future<DataState<List<PostMedia>>> uploadPostMedia({
@@ -235,140 +147,6 @@ class PostRepository {
       default:
         return 'image/webp';
     }
-  }
-
-  Future<MediaInfo?> _compressVideoSafely(String videoPath) async {
-    MediaInfo? compressedInfo;
-
-    for (int attempt = 0; attempt < _mediaGenerationRetryCount; attempt++) {
-      try {
-        compressedInfo = await VideoCompress.compressVideo(
-          videoPath,
-          quality: VideoQuality.MediumQuality,
-          deleteOrigin: false,
-          includeAudio: true,
-          frameRate: 30,
-        );
-      } catch (_) {
-        compressedInfo = null;
-      }
-
-      final readyCompressedFile = await _waitForReadyFile(
-        _fileFromMediaInfo(compressedInfo),
-      );
-      if (readyCompressedFile != null) {
-        return compressedInfo;
-      }
-
-      await VideoCompress.deleteAllCache();
-    }
-
-    return compressedInfo;
-  }
-
-  Future<File> _resolveCompressedVideoFile(
-    MediaInfo? compressedInfo,
-    File originalVideoFile,
-  ) async {
-    final readyCompressedFile = await _waitForReadyFile(
-      _fileFromMediaInfo(compressedInfo),
-    );
-    if (readyCompressedFile != null) {
-      return readyCompressedFile;
-    }
-
-    final readyOriginalFile = await _waitForReadyFile(originalVideoFile);
-    if (readyOriginalFile != null) {
-      return readyOriginalFile;
-    }
-
-    throw CustomException(
-      type: CustomExceptionType.errorMessageFromServer,
-      message: ViewConstants.somethingWentWrong,
-    );
-  }
-
-  Future<File> _resolveThumbnailFile({
-    required String videoPath,
-    String? existingThumbnailPath,
-  }) async {
-    if (existingThumbnailPath != null) {
-      final readyExistingThumbnail = await _waitForReadyFile(
-        File(existingThumbnailPath),
-      );
-      if (readyExistingThumbnail != null) {
-        return readyExistingThumbnail;
-      }
-    }
-
-    for (int attempt = 0; attempt < _mediaGenerationRetryCount; attempt++) {
-      try {
-        final generatedThumbnail = await VideoCompress.getFileThumbnail(
-          videoPath,
-          quality: 70,
-        );
-        final readyThumbnail = await _waitForReadyFile(generatedThumbnail);
-        if (readyThumbnail != null) {
-          return readyThumbnail;
-        }
-      } catch (_) {}
-
-      await VideoCompress.deleteAllCache();
-    }
-
-    throw CustomException(
-      type: CustomExceptionType.errorMessageFromServer,
-      message: ViewConstants.somethingWentWrong,
-    );
-  }
-
-  File? _fileFromMediaInfo(MediaInfo? mediaInfo) {
-    final file = mediaInfo?.file;
-    if (file != null) {
-      return file;
-    }
-
-    final mediaPath = mediaInfo?.path;
-    if (mediaPath == null || mediaPath.isEmpty) {
-      return null;
-    }
-
-    return File(mediaPath);
-  }
-
-  Future<File?> _waitForReadyFile(File? file) async {
-    if (file == null) return null;
-
-    for (int attempt = 0; attempt < _readyFilePollCount; attempt++) {
-      try {
-        if (await file.exists() && await file.length() > 0) {
-          return file;
-        }
-      } catch (_) {}
-
-      if (attempt < _readyFilePollCount - 1) {
-        await Future.delayed(_readyFilePollDelay);
-      }
-    }
-
-    return null;
-  }
-
-  Future<File> _copyToStableTempFile({
-    required File sourceFile,
-    required String prefix,
-    required String fallbackExtension,
-  }) async {
-    final tempDir = await getTemporaryDirectory();
-    final extension = path.extension(sourceFile.path).toLowerCase();
-    final normalizedExtension =
-        extension.isEmpty ? fallbackExtension : extension;
-    final targetPath = path.join(
-      tempDir.path,
-      '${prefix}_${DateTime.now().microsecondsSinceEpoch}$normalizedExtension',
-    );
-
-    return sourceFile.copy(targetPath);
   }
 
   Future<DataState<void>> _createNotification({

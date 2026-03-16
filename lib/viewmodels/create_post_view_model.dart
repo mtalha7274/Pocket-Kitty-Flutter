@@ -23,22 +23,6 @@ class CreatePostViewModel extends ChangeNotifier {
   double get progress => _progress;
   String? get errorMessage => _errorMessage;
 
-  Future<DataState<PostMediaUpload>> prepareVideoForPost({
-    required String videoPath,
-    String? existingThumbnailPath,
-  }) {
-    return _postRepository.prepareVideoForPost(
-      videoPath: videoPath,
-      existingThumbnailPath: existingThumbnailPath,
-    );
-  }
-
-  Future<DataState<String>> prepareVideoPreviewThumbnail({
-    required String videoPath,
-  }) {
-    return _postRepository.prepareVideoPreviewThumbnail(videoPath: videoPath);
-  }
-
   Future<DataState<Post>> createPost({
     String? title,
     required String content,

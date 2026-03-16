@@ -91,7 +91,7 @@ Future<void> initializeDependencies() async {
       () => ChatRepositoryRemote(sl()));
   sl.registerLazySingleton<ChatPollingService>(
       () => ChatPollingService(sl<ChatRepositoryRemote>()));
-  sl.registerLazySingleton<PostRepository>(() => PostRepository(sl()));
+  sl.registerLazySingleton<PostRepository>(() => PostRepository(sl(), sl()));
   sl.registerLazySingleton<UserRepository>(() => UserRepository(sl()));
   sl.registerLazySingleton<StorageRepository>(() => StorageRepository(sl()));
   sl.registerLazySingleton<LocationRepository>(() => LocationRepository(sl()));
@@ -108,12 +108,12 @@ Future<void> initializeDependencies() async {
       () => InfoProvider(sl<CountryRepo>(), sl<LocalStorageManager>()));
   sl.registerFactory<AuthViewModel>(() => AuthViewModel(
       sl<AuthRepository>(), sl<AuthRepoLocal>(), sl<StorageRepository>()));
-  sl.registerFactory<CommunityFeedViewModel>(() => CommunityFeedViewModel(
-      sl<PostRepository>(), sl<LocationRepoLocal>(), sl<StorageRepository>()));
+  sl.registerFactory<CommunityFeedViewModel>(() =>
+      CommunityFeedViewModel(sl<PostRepository>(), sl<LocationRepoLocal>()));
   sl.registerFactory<ConversationsViewModel>(() => ConversationsViewModel(
       sl<ChatRepositoryRemote>(), sl<ChatPollingService>()));
   sl.registerLazySingleton<CreatePostViewModel>(
-      () => CreatePostViewModel(sl<PostRepository>(), sl<StorageRepository>()));
+      () => CreatePostViewModel(sl<PostRepository>()));
   sl.registerFactory<LocationSearchViewModel>(() => LocationSearchViewModel(
       sl<LocationRepository>(), sl<LocalStorageManager>()));
   sl.registerFactory<MessagesViewModel>(() => MessagesViewModel(

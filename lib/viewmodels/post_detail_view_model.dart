@@ -50,8 +50,7 @@ class PostDetailViewModel extends ChangeNotifier {
       postId,
     );
     this.feedViewModel = feedViewModel ??
-        CommunityFeedViewModel(
-            postRepository, locationRepoLocal, storageRepository);
+        CommunityFeedViewModel(postRepository, locationRepoLocal);
 
     _pendingInitialPost = initialPost;
 

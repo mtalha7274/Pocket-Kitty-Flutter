@@ -3,12 +3,14 @@ import 'dart:ui' as ui;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:video_player/video_player.dart';
 import '../../config/router/app_router.dart';
 import '../../config/theme/base.dart';
 import '../../config/theme/fonts.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/view_constants.dart';
+import '../../core/utils/community_video_controller_cache.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
 import '../../core/utils/enums.dart';
@@ -20,6 +22,7 @@ import '../../viewmodels/providers/theme_provider.dart';
 import '../../views/community/image_viewer_screen.dart';
 import '../../views/community/post_detail_screen.dart';
 import '../../views/community/user_profile_screen.dart';
+import '../../views/feed/video_viewer_screen.dart';
 import '../../views/sheets/post_options_sheet.dart';
 import '../../widgets/link_rich_text.dart';
 import '../../widgets/profile_avatar.dart';
@@ -32,6 +35,12 @@ class PostCard extends StatefulWidget {
   final VoidCallback? onCommentTap;
   final VoidCallback? onPostDeleted;
   final String heroTagPrefix;
+  final bool isDetailView;
+  final Map<int, VideoPlayerController> videoControllers;
+  final int? autoplayVideoIndex;
+  final bool isAutoplayVideoMuted;
+  final VoidCallback? onAutoplayMuteToggle;
+  final ValueChanged<int>? onVideoTap;
 
   const PostCard({
     super.key,
@@ -40,6 +49,12 @@ class PostCard extends StatefulWidget {
     this.onCommentTap,
     this.onPostDeleted,
     this.heroTagPrefix = 'image_',
+    this.isDetailView = false,
+    this.videoControllers = const {},
+    this.autoplayVideoIndex,
+    this.isAutoplayVideoMuted = true,
+    this.onAutoplayMuteToggle,
+    this.onVideoTap,
   });
 
   @override
@@ -49,6 +64,127 @@ class PostCard extends StatefulWidget {
 class _PostCardState extends State<PostCard> {
   bool _isExpanded = false;
   static const int _collapsedPreviewLines = 3;
+  final Map<int, VideoPlayerController> _feedVideoControllers = {};
+  final Map<int, String> _feedVideoControllerPaths = {};
+  int? _feedAutoplayVideoIndex;
+  String? _feedVideoSignature;
+  int _feedAutoplayRequestId = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncFeedVideoController();
+  }
+
+  @override
+  void didUpdateWidget(covariant PostCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncFeedVideoController();
+  }
+
+  @override
+  void dispose() {
+    _releaseFeedVideoControllers();
+    super.dispose();
+  }
+
+  Map<int, VideoPlayerController> get _activeVideoControllers =>
+      widget.isDetailView ? widget.videoControllers : _feedVideoControllers;
+
+  int? get _activeAutoplayVideoIndex =>
+      widget.isDetailView ? widget.autoplayVideoIndex : _feedAutoplayVideoIndex;
+
+  void _syncFeedVideoController() {
+    if (widget.isDetailView || widget.post.isUploading) {
+      _releaseFeedVideoControllers();
+      return;
+    }
+
+    final mediaItems = widget.post.mediaUrls ?? const <PostMedia>[];
+    MapEntry<int, PostMedia>? firstVideoEntry;
+    for (final entry in mediaItems.asMap().entries) {
+      if (entry.value.isVideo) {
+        firstVideoEntry = entry;
+        break;
+      }
+    }
+
+    final signature = firstVideoEntry == null
+        ? ''
+        : '${firstVideoEntry.key}:${firstVideoEntry.value.url}';
+
+    if (_feedVideoSignature == signature) return;
+
+    final requestId = ++_feedAutoplayRequestId;
+    _prepareFeedAutoplayController(firstVideoEntry, requestId);
+  }
+
+  Future<void> _prepareFeedAutoplayController(
+    MapEntry<int, PostMedia>? firstVideoEntry,
+    int requestId,
+  ) async {
+    _releaseFeedVideoControllers();
+
+    if (firstVideoEntry == null) {
+      if (!mounted || requestId != _feedAutoplayRequestId) return;
+      setState(() {
+        _feedVideoSignature = '';
+        _feedAutoplayVideoIndex = null;
+      });
+      return;
+    }
+
+    final mediaIndex = firstVideoEntry.key;
+    final mediaItem = firstVideoEntry.value;
+
+    try {
+      final controller = await CommunityVideoControllerCache.instance.acquire(
+        bucket: AppConstants.communityStorageBucket,
+        storagePath: mediaItem.url,
+      );
+
+      await controller.setLooping(true);
+      await controller.setVolume(0);
+      await controller.play();
+
+      if (!mounted ||
+          widget.isDetailView ||
+          requestId != _feedAutoplayRequestId) {
+        CommunityVideoControllerCache.instance.release(
+          bucket: AppConstants.communityStorageBucket,
+          storagePath: mediaItem.url,
+        );
+        return;
+      }
+
+      setState(() {
+        _feedVideoControllers[mediaIndex] = controller;
+        _feedVideoControllerPaths[mediaIndex] = mediaItem.url;
+        _feedAutoplayVideoIndex = mediaIndex;
+        _feedVideoSignature = '$mediaIndex:${mediaItem.url}';
+      });
+    } catch (_) {
+      if (!mounted || requestId != _feedAutoplayRequestId) return;
+      setState(() {
+        _feedVideoSignature = '';
+        _feedAutoplayVideoIndex = null;
+      });
+    }
+  }
+
+  void _releaseFeedVideoControllers() {
+    for (final path in _feedVideoControllerPaths.values) {
+      CommunityVideoControllerCache.instance.release(
+        bucket: AppConstants.communityStorageBucket,
+        storagePath: path,
+      );
+    }
+
+    _feedVideoControllers.clear();
+    _feedVideoControllerPaths.clear();
+    _feedAutoplayVideoIndex = null;
+    _feedVideoSignature = null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -533,26 +669,28 @@ class _PostCardState extends State<PostCard> {
 
     if (mediaItems.length == 1) {
       final firstMedia = mediaItems[0];
-      double? singleImageHeight;
+      double singleMediaHeight = imageSize;
       if (firstMedia.width != null &&
           firstMedia.height != null &&
           firstMedia.width! > 0) {
-        singleImageHeight =
+        singleMediaHeight =
             (firstMedia.height! / firstMedia.width!) * screenWidth;
       }
+      singleMediaHeight =
+          singleMediaHeight.clamp(0.0, maxSingleImageHeight).toDouble();
 
       return Container(
         width: imageSize,
-        constraints: BoxConstraints(maxHeight: maxSingleImageHeight),
+        height: singleMediaHeight,
         color: theme.surface,
-        child: _buildTappableImage(
+        child: _buildMediaTile(
           context,
           theme,
-          firstMedia.url,
+          mediaItems,
           0,
-          halfSize,
-          null,
-          placeholderHeight: singleImageHeight ?? imageSize,
+          imageSize,
+          singleMediaHeight,
+          placeholderHeight: singleMediaHeight,
         ),
       );
     }
@@ -565,10 +703,10 @@ class _PostCardState extends State<PostCard> {
         child: Row(
           children: [
             Expanded(
-              child: _buildTappableImage(
+              child: _buildMediaTile(
                 context,
                 theme,
-                mediaItems[0].url,
+                mediaItems,
                 0,
                 halfSize,
                 imageSize,
@@ -576,10 +714,10 @@ class _PostCardState extends State<PostCard> {
             ),
             Container(width: 1.d, color: theme.surface),
             Expanded(
-              child: _buildTappableImage(
+              child: _buildMediaTile(
                 context,
                 theme,
-                mediaItems[1].url,
+                mediaItems,
                 1,
                 halfSize,
                 imageSize,
@@ -601,10 +739,10 @@ class _PostCardState extends State<PostCard> {
               child: Column(
                 children: [
                   Expanded(
-                    child: _buildTappableImage(
+                    child: _buildMediaTile(
                       context,
                       theme,
-                      mediaItems[0].url,
+                      mediaItems,
                       0,
                       halfSize,
                       halfSize,
@@ -612,10 +750,10 @@ class _PostCardState extends State<PostCard> {
                   ),
                   Container(height: 1.d, color: theme.surface),
                   Expanded(
-                    child: _buildTappableImage(
+                    child: _buildMediaTile(
                       context,
                       theme,
-                      mediaItems[1].url,
+                      mediaItems,
                       1,
                       halfSize,
                       halfSize,
@@ -626,10 +764,10 @@ class _PostCardState extends State<PostCard> {
             ),
             Container(width: 1.d, color: theme.surface),
             Expanded(
-              child: _buildTappableImage(
+              child: _buildMediaTile(
                 context,
                 theme,
-                mediaItems[2].url,
+                mediaItems,
                 2,
                 halfSize,
                 imageSize,
@@ -651,10 +789,10 @@ class _PostCardState extends State<PostCard> {
               child: Row(
                 children: [
                   Expanded(
-                    child: _buildTappableImage(
+                    child: _buildMediaTile(
                       context,
                       theme,
-                      mediaItems[0].url,
+                      mediaItems,
                       0,
                       halfSize,
                       halfSize,
@@ -662,10 +800,10 @@ class _PostCardState extends State<PostCard> {
                   ),
                   Container(width: 1.d, color: theme.surface),
                   Expanded(
-                    child: _buildTappableImage(
+                    child: _buildMediaTile(
                       context,
                       theme,
-                      mediaItems[1].url,
+                      mediaItems,
                       1,
                       halfSize,
                       halfSize,
@@ -679,10 +817,10 @@ class _PostCardState extends State<PostCard> {
               child: Row(
                 children: [
                   Expanded(
-                    child: _buildTappableImage(
+                    child: _buildMediaTile(
                       context,
                       theme,
-                      mediaItems[2].url,
+                      mediaItems,
                       2,
                       halfSize,
                       halfSize,
@@ -690,10 +828,10 @@ class _PostCardState extends State<PostCard> {
                   ),
                   Container(width: 1.d, color: theme.surface),
                   Expanded(
-                    child: _buildTappableImage(
+                    child: _buildMediaTile(
                       context,
                       theme,
-                      mediaItems[3].url,
+                      mediaItems,
                       3,
                       halfSize,
                       halfSize,
@@ -710,9 +848,164 @@ class _PostCardState extends State<PostCard> {
     return const SizedBox.shrink();
   }
 
-  Widget _buildTappableImage(BuildContext context, BaseTheme theme,
-      String imageReference, int index, double width, double? height,
+  Widget _buildMediaTile(BuildContext context, BaseTheme theme,
+      List<PostMedia> mediaItems, int index, double width, double? height,
       {double? placeholderHeight}) {
+    final mediaItem = mediaItems[index];
+    final shouldRenderInlineVideo = mediaItem.isVideo &&
+        (_activeAutoplayVideoIndex == index || widget.isDetailView);
+    final mediaContent = mediaItem.isVideo
+        ? (shouldRenderInlineVideo
+            ? _buildInlineVideo(
+                theme,
+                index,
+                width,
+                height ?? placeholderHeight,
+              )
+            : _buildVideoThumbnail(
+                theme,
+                mediaItem,
+                width,
+                height ?? placeholderHeight,
+              ))
+        : _buildImageTile(
+            theme,
+            mediaItem,
+            width,
+            height,
+            placeholderHeight,
+          );
+
+    return GestureDetector(
+      onTap: () {
+        _handleMediaTap(context, mediaItems, index);
+      },
+      child: mediaContent,
+    );
+  }
+
+  Future<void> _handleMediaTap(
+    BuildContext context,
+    List<PostMedia> mediaItems,
+    int index,
+  ) async {
+    final mediaItem = mediaItems[index];
+
+    if (!widget.isDetailView && mediaItem.isVideo) {
+      await _openFeedVideoViewer(context, mediaItem, index);
+      return;
+    }
+
+    if (mediaItem.isVideo) {
+      widget.onVideoTap?.call(index);
+      return;
+    }
+
+    final imageMediaItems = mediaItems.where((media) => media.isImage).toList();
+    final imageIndex =
+        mediaItems.take(index).where((media) => media.isImage).length;
+
+    AppRouter.push(
+      context,
+      ImageViewerScreen(
+        imageReferences: imageMediaItems.map((media) => media.url).toList(),
+        initialIndex: imageIndex,
+        heroTagPrefix: widget.heroTagPrefix,
+      ),
+      transition: RouteTransition.fade,
+    );
+  }
+
+  Future<void> _openFeedVideoViewer(
+    BuildContext context,
+    PostMedia mediaItem,
+    int index,
+  ) async {
+    var controller = _feedVideoControllers[index];
+    var shouldReleaseController = false;
+    var isLoadingDialogVisible = false;
+    final rootNavigator = Navigator.of(context, rootNavigator: true);
+
+    if (controller == null) {
+      isLoadingDialogVisible = true;
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        useRootNavigator: true,
+        builder: (dialogContext) => const Material(
+          color: Colors.black,
+          child: Center(
+            child: Icon(
+              Icons.play_circle_outline,
+              color: Colors.white,
+              size: 56,
+            ),
+          ),
+        ),
+      );
+
+      try {
+        controller = await CommunityVideoControllerCache.instance.acquire(
+          bucket: AppConstants.communityStorageBucket,
+          storagePath: mediaItem.url,
+        );
+        shouldReleaseController = true;
+      } catch (_) {
+        if (isLoadingDialogVisible) {
+          rootNavigator.pop();
+          isLoadingDialogVisible = false;
+        }
+        return;
+      } finally {
+        if (isLoadingDialogVisible && rootNavigator.canPop()) {
+          rootNavigator.pop();
+          isLoadingDialogVisible = false;
+        }
+      }
+    }
+
+    await controller.pause();
+    await controller.play();
+
+    if (!context.mounted) {
+      if (shouldReleaseController) {
+        CommunityVideoControllerCache.instance.release(
+          bucket: AppConstants.communityStorageBucket,
+          storagePath: mediaItem.url,
+        );
+      }
+      return;
+    }
+
+    await AppRouter.push(
+      context,
+      VideoViewerScreen(controller: controller),
+      transition: RouteTransition.fade,
+    );
+
+    if (index == _feedAutoplayVideoIndex) {
+      await controller.setVolume(0);
+      await controller.setLooping(true);
+      await controller.play();
+    }
+
+    if (shouldReleaseController) {
+      CommunityVideoControllerCache.instance.release(
+        bucket: AppConstants.communityStorageBucket,
+        storagePath: mediaItem.url,
+      );
+    }
+  }
+
+  Widget _buildImageTile(
+    BaseTheme theme,
+    PostMedia mediaItem,
+    double width,
+    double? height,
+    double? placeholderHeight,
+  ) {
+    final imageReference = mediaItem.url;
+
     if (widget.post.isUploading) {
       return Image.file(
         File(imageReference),
@@ -742,27 +1035,134 @@ class _PostCardState extends State<PostCard> {
     );
 
     final heroTag = '${widget.heroTagPrefix}$imageReference';
-    final imageChild = Hero(
+    return Hero(
       tag: heroTag,
       child: image,
     );
+  }
 
-    return GestureDetector(
-      onTap: () {
-        final allUrls =
-            (widget.post.mediaUrls ?? []).map((m) => m.url).toList();
-        if (allUrls.isEmpty) allUrls.add(imageReference);
-        AppRouter.push(
-          context,
-          ImageViewerScreen(
-            imageReferences: allUrls,
-            initialIndex: index,
-            heroTagPrefix: widget.heroTagPrefix,
+  Widget _buildVideoThumbnail(
+    BaseTheme theme,
+    PostMedia mediaItem,
+    double width,
+    double? height,
+  ) {
+    final thumbnailReference = mediaItem.thumbnailUrl;
+    final placeholder = _buildVideoPlaceholder(width, height);
+
+    final thumbnail = widget.post.isUploading
+        ? (thumbnailReference != null
+            ? Image.file(
+                File(thumbnailReference),
+                fit: BoxFit.cover,
+                width: width,
+                height: height,
+                errorBuilder: (context, error, stackTrace) => placeholder,
+              )
+            : placeholder)
+        : (thumbnailReference != null
+            ? SupabaseImage(
+                key: Key(thumbnailReference),
+                imageReference: thumbnailReference,
+                bucket: AppConstants.communityStorageBucket,
+                fit: BoxFit.cover,
+                width: width,
+                height: height,
+                placeholder: placeholder,
+                errorWidget: placeholder,
+              )
+            : placeholder);
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        thumbnail,
+        Center(
+          child: Icon(
+            Icons.play_circle_outline,
+            color: Colors.white,
+            size: 44.d,
           ),
-          transition: RouteTransition.fade,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildInlineVideo(
+    BaseTheme theme,
+    int index,
+    double width,
+    double? height,
+  ) {
+    final controller = _activeVideoControllers[index];
+    if (controller == null) {
+      return _buildVideoPlaceholder(width, height);
+    }
+
+    return ValueListenableBuilder<VideoPlayerValue>(
+      valueListenable: controller,
+      builder: (context, value, child) {
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            if (!value.isInitialized)
+              _buildVideoPlaceholder(width, height)
+            else
+              ClipRect(
+                child: FittedBox(
+                  fit: BoxFit.cover,
+                  child: SizedBox(
+                    width: value.size.width <= 0 ? width : value.size.width,
+                    height: value.size.height <= 0
+                        ? (height ?? width)
+                        : value.size.height,
+                    child: VideoPlayer(controller),
+                  ),
+                ),
+              ),
+            if (widget.isDetailView &&
+                widget.autoplayVideoIndex == index &&
+                value.isInitialized &&
+                widget.onAutoplayMuteToggle != null)
+              Positioned(
+                right: AppConstants.gap12Px.w,
+                bottom: AppConstants.gap12Px.h,
+                child: GestureDetector(
+                  onTap: widget.onAutoplayMuteToggle,
+                  child: Container(
+                    padding: EdgeInsets.all(AppConstants.gap8Px.w),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withAlpha(128),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      widget.isAutoplayVideoMuted
+                          ? Icons.volume_off_outlined
+                          : Icons.volume_up_outlined,
+                      color: Colors.white,
+                      size: 20.d,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         );
       },
-      child: imageChild,
+    );
+  }
+
+  Widget _buildVideoPlaceholder(double width, double? height) {
+    return Container(
+      width: width,
+      height: height,
+      color: Colors.black,
+      child: Center(
+        child: Icon(
+          Icons.play_circle_outline,
+          color: Colors.white,
+          size: 44.d,
+        ),
+      ),
     );
   }
 }

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
+import 'package:video_compress/video_compress.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
@@ -19,6 +20,8 @@ import 'package:provider/provider.dart';
 
 import '../../config/router/app_router.dart';
 import '../../core/utils/enums.dart';
+import '../../core/resources/data_state.dart';
+import '../../core/utils/ui_utils.dart';
 import '../../models/auth_models.dart';
 import '../../viewmodels/community_feed_view_model.dart';
 import '../../config/theme/base.dart';
@@ -45,9 +48,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   final TextEditingController _controller = TextEditingController();
   final TextEditingController _titleController = TextEditingController();
   final FocusNode _contentFocusNode = FocusNode();
-  final List<XFile> _selectedImages = [];
-  final Map<int, bool> _compressingImages = {};
-  final Map<int, double> _compressionProgress = {};
+  final List<_ComposerMediaDraft> _selectedMedia = [];
   int _selectedChipIndex = 0;
   bool _showHeadingField = false;
 
@@ -92,9 +93,9 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   Future<void> _handlePost(BuildContext context) async {
     final title = _composePostTitle();
     final content = _controller.text.trim();
-    final hasImages = _selectedImages.isNotEmpty;
+    final hasMedia = _selectedMedia.isNotEmpty;
 
-    if (content.isEmpty && !hasImages && title == null) return;
+    if (content.isEmpty && !hasMedia && title == null) return;
 
     final authViewModel = context.read<AuthViewModel>();
     var appUser = authViewModel.appUser;
@@ -120,28 +121,34 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     }
 
     final topic = _getTopicFromChipIndex(_selectedChipIndex);
-    final originalImagePaths =
-        _selectedImages.map((image) => image.path).toList();
-
-    final compressedImagesMap =
-        Map<String, String>.from(_viewModel.compressedImages);
-
     final localMediaItems = <PostMedia>[];
-    for (final originalPath in originalImagePaths) {
-      final displayPath = compressedImagesMap[originalPath] ?? originalPath;
-      final file = File(displayPath);
+    final mediaUploads = <PostMediaUpload>[];
+
+    for (final draft in _selectedMedia) {
+      final file = File(draft.uploadPath);
+      int? width = draft.width;
+      int? height = draft.height;
+
       if (await file.exists()) {
-        final bytes = await file.readAsBytes();
-        final codec = await ui.instantiateImageCodec(bytes);
-        final frame = await codec.getNextFrame();
-        localMediaItems.add(PostMedia(
-          url: displayPath,
-          width: frame.image.width,
-          height: frame.image.height,
-        ));
-        frame.image.dispose();
-      } else {
-        localMediaItems.add(PostMedia(url: displayPath));
+        if (draft.isImage) {
+          final bytes = await file.readAsBytes();
+          final codec = await ui.instantiateImageCodec(bytes);
+          final frame = await codec.getNextFrame();
+          width = frame.image.width;
+          height = frame.image.height;
+          frame.image.dispose();
+        }
+
+        final upload = PostMediaUpload(
+          originalPath: draft.originalPath,
+          localFilePath: draft.uploadPath,
+          width: width,
+          height: height,
+          type: draft.type,
+          thumbnailLocalPath: draft.thumbnailPath,
+        );
+        mediaUploads.add(upload);
+        localMediaItems.add(upload.toLocalPostMedia());
       }
     }
 
@@ -164,8 +171,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       'title': title,
       'content': content,
       'topic': topic,
-      'originalImagePaths': originalImagePaths,
-      'compressedImages': Map<String, String>.from(_viewModel.compressedImages),
+      'mediaUploads': mediaUploads,
       'locationId': appUser.location?.id,
     };
 
@@ -194,12 +200,12 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                 rightAction: Consumer<CreatePostViewModel>(
                   builder: (context, viewModel, child) {
                     final isCompressing =
-                        _compressingImages.values.any((value) => value);
+                        _selectedMedia.any((media) => media.isProcessing);
                     final title = _composePostTitle();
                     final content = _controller.text.trim();
-                    final hasImages = _selectedImages.isNotEmpty;
+                    final hasMedia = _selectedMedia.isNotEmpty;
                     final canPost =
-                        content.isNotEmpty || hasImages || title != null;
+                        content.isNotEmpty || hasMedia || title != null;
                     return CustomButton(
                       text: ViewConstants.postAction,
                       onPressed:
@@ -244,7 +250,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                                       return Column(
                                         children: [
                                           _buildTextField(context, theme),
-                                          if (_selectedImages.isNotEmpty)
+                                          if (_selectedMedia.isNotEmpty)
                                             _buildImageGrid(context, theme,
                                                 constraints.maxWidth),
                                         ],
@@ -420,7 +426,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     final imageSize = availableWidth;
     final halfSize = (availableWidth - 1.d) / 2;
 
-    if (_selectedImages.length == 1) {
+    if (_selectedMedia.length == 1) {
       return Container(
         width: imageSize,
         height: imageSize,
@@ -434,7 +440,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       );
     }
 
-    if (_selectedImages.length == 2) {
+    if (_selectedMedia.length == 2) {
       return Container(
         width: imageSize,
         height: imageSize,
@@ -467,7 +473,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       );
     }
 
-    if (_selectedImages.length == 3) {
+    if (_selectedMedia.length == 3) {
       return Container(
         width: imageSize,
         height: imageSize,
@@ -516,7 +522,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       );
     }
 
-    if (_selectedImages.length == 4) {
+    if (_selectedMedia.length == 4) {
       return Container(
         width: imageSize,
         height: imageSize,
@@ -586,19 +592,40 @@ class _CreatePostScreenState extends State<CreatePostScreen>
 
   Widget _buildImageItem(BuildContext context, BaseTheme theme, int index,
       double width, double height) {
-    final image = _selectedImages[index];
-    final isCompressing = _compressingImages[index] ?? false;
-    final progress = _compressionProgress[index] ?? 0.0;
+    final media = _selectedMedia[index];
+    final previewPath = media.previewPath;
 
     return Stack(
       children: [
-        Image.file(
-          File(image.path),
-          fit: BoxFit.cover,
-          width: width,
-          height: height,
-        ),
-        if (isCompressing)
+        if (previewPath != null)
+          Image.file(
+            File(previewPath),
+            fit: BoxFit.cover,
+            width: width,
+            height: height,
+            errorBuilder: (context, error, stackTrace) => Container(
+              width: width,
+              height: height,
+              color: Colors.black,
+            ),
+          )
+        else
+          Container(
+            width: width,
+            height: height,
+            color: Colors.black,
+          ),
+        if (media.isVideo)
+          Positioned.fill(
+            child: Center(
+              child: Icon(
+                Icons.play_circle_outline,
+                size: 44.d,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        if (media.isProcessing)
           Container(
             width: width,
             height: height,
@@ -608,7 +635,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                 width: 60.d,
                 height: 60.d,
                 child: CircularProgressIndicator(
-                  value: progress,
+                  value: media.progress,
                   strokeWidth: 1,
                   color: theme.white,
                   backgroundColor: theme.white.withAlpha(51),
@@ -620,7 +647,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
           top: 8.h,
           right: 8.w,
           child: GestureDetector(
-            onTap: () => _removeImage(index),
+            onTap: () => _removeMedia(index),
             child: Container(
               padding: EdgeInsets.all(6),
               decoration: BoxDecoration(
@@ -640,6 +667,9 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   }
 
   Widget _buildBottomArea(BuildContext context, BaseTheme theme) {
+    final isMediaLimitReached =
+        _selectedMedia.length >= AppConstants.maxPostMediaCount;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -692,12 +722,25 @@ class _CreatePostScreenState extends State<CreatePostScreen>
           child: Row(
             children: [
               IconButton(
-                onPressed: _selectedImages.length >= 4 ? null : _openGallery,
+                onPressed: isMediaLimitReached ? null : _openGallery,
                 icon: Icon(Icons.image,
                     size: 28.d,
-                    color: _selectedImages.length >= 4
+                    color: isMediaLimitReached
                         ? theme.primary.withAlpha(100)
                         : theme.primary),
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                ),
+              ),
+              IconButton(
+                onPressed: isMediaLimitReached ? null : _openVideoGallery,
+                icon: Icon(
+                  Icons.videocam_outlined,
+                  size: 28.d,
+                  color: isMediaLimitReached
+                      ? theme.primary.withAlpha(100)
+                      : theme.primary,
+                ),
                 style: IconButton.styleFrom(
                   backgroundColor: Colors.transparent,
                 ),
@@ -734,21 +777,35 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     );
   }
 
-  Future<void> _handleImageSelected(XFile image) async {
-    if (_selectedImages.length >= 4) return;
+  void _openVideoGallery() async {
+    await pickVideoFromGallery(
+      onVideoPicked: (XFile video) async {
+        await _handleVideoSelected(video);
+      },
+    );
+  }
 
-    final index = _selectedImages.length;
+  Future<void> _handleImageSelected(XFile image) async {
+    if (_selectedMedia.length >= AppConstants.maxPostMediaCount) return;
+
+    final draft = _ComposerMediaDraft(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      originalPath: image.path,
+      previewPath: image.path,
+      uploadPath: image.path,
+      type: AppConstants.mediaTypeImage,
+      isProcessing: true,
+      progress: 0.0,
+    );
 
     if (mounted) {
       setState(() {
-        _selectedImages.add(image);
-        _compressingImages[index] = true;
-        _compressionProgress[index] = 0.0;
+        _selectedMedia.add(draft);
       });
     }
 
     final stopwatch = Stopwatch()..start();
-    StreamSubscription? progressSubscription;
+    StreamSubscription<double>? progressSubscription;
     bool compressionCompleted = false;
 
     progressSubscription = Stream.periodic(
@@ -763,9 +820,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       },
     ).listen((progress) {
       if (mounted && !compressionCompleted) {
-        setState(() {
-          _compressionProgress[index] = progress;
-        });
+        _updateMediaProgress(draft.id, progress);
       }
     });
 
@@ -781,9 +836,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       final remainingTime = 2000 - elapsed;
 
       if (mounted) {
-        setState(() {
-          _compressionProgress[index] = 1.0;
-        });
+        _updateMediaProgress(draft.id, 1.0);
       }
 
       if (remainingTime > 0) {
@@ -793,41 +846,190 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       }
 
       if (mounted) {
-        _viewModel.storeCompressedImage(image.path, compressedFile.path);
-        setState(() {
-          _compressingImages[index] = false;
-          _compressionProgress[index] = 0.0;
-        });
+        _updateMediaDraft(
+          draft.id,
+          (current) => current.copyWith(
+            uploadPath: compressedFile.path,
+            isProcessing: false,
+            progress: 0.0,
+          ),
+        );
       }
-    } catch (e) {
+    } catch (_) {
       compressionCompleted = true;
       await progressSubscription.cancel();
       stopwatch.stop();
 
       if (mounted) {
-        setState(() {
-          _compressingImages[index] = false;
-          _compressionProgress[index] = 0.0;
-        });
+        _updateMediaDraft(
+          draft.id,
+          (current) => current.copyWith(
+            isProcessing: false,
+            progress: 0.0,
+          ),
+        );
       }
     }
   }
 
-  void _removeImage(int index) {
-    final removedImage = _selectedImages[index];
-    _viewModel.removeCompressedImage(removedImage.path);
+  Future<void> _handleVideoSelected(XFile video) async {
+    if (_selectedMedia.length >= AppConstants.maxPostMediaCount) return;
+
+    MediaInfo videoInfo;
+    try {
+      videoInfo = await VideoCompress.getMediaInfo(video.path);
+    } catch (_) {
+      showToast(ViewConstants.somethingWentWrong);
+      return;
+    }
+
+    final durationMs = (videoInfo.duration ?? 0).toInt();
+
+    if (durationMs > AppConstants.maxVideoDurationMs) {
+      showToast(ViewConstants.videoTooLong);
+      return;
+    }
+
+    final draft = _ComposerMediaDraft(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      originalPath: video.path,
+      uploadPath: video.path,
+      type: AppConstants.mediaTypeVideo,
+      isProcessing: true,
+      progress: 0.0,
+    );
+
+    if (mounted) {
+      setState(() {
+        _selectedMedia.add(draft);
+      });
+    }
+
+    final compressionSubscription = VideoCompress.compressProgress$.subscribe(
+      (progress) {
+        if (!mounted) return;
+        final normalizedProgress = (progress / 100).clamp(0.02, 0.98);
+        _updateMediaProgress(draft.id, normalizedProgress);
+      },
+    );
+
+    _updateMediaProgress(draft.id, 0.02);
+
+    final prepareResult = await _viewModel.prepareVideoForPost(
+      videoPath: video.path,
+    );
+
+    compressionSubscription.unsubscribe();
+
+    if (!mounted) return;
+
+    if (prepareResult is DataFailed || prepareResult.data == null) {
+      _removeMediaById(draft.id);
+      showToast(prepareResult.error ?? ViewConstants.somethingWentWrong);
+      return;
+    }
+
+    _updateMediaProgress(draft.id, 1.0);
+
+    final preparedVideo = prepareResult.data!;
+    _updateMediaDraft(
+      draft.id,
+      (current) => current.copyWith(
+        previewPath: preparedVideo.thumbnailLocalPath ?? current.previewPath,
+        uploadPath: preparedVideo.localFilePath,
+        thumbnailPath: preparedVideo.thumbnailLocalPath,
+        width: preparedVideo.width,
+        height: preparedVideo.height,
+        isProcessing: false,
+        progress: 0.0,
+      ),
+    );
+  }
+
+  void _updateMediaDraft(
+    String id,
+    _ComposerMediaDraft Function(_ComposerMediaDraft current) update,
+  ) {
+    final index = _selectedMedia.indexWhere((media) => media.id == id);
+    if (index == -1 || !mounted) return;
 
     setState(() {
-      _selectedImages.removeAt(index);
-      _compressingImages.remove(index);
-      _compressionProgress.remove(index);
-
-      for (int i = index; i < _selectedImages.length; i++) {
-        if (_compressingImages.containsKey(i + 1)) {
-          _compressingImages[i] = _compressingImages.remove(i + 1)!;
-          _compressionProgress[i] = _compressionProgress.remove(i + 1)!;
-        }
-      }
+      _selectedMedia[index] = update(_selectedMedia[index]);
     });
+  }
+
+  void _updateMediaProgress(String id, double progress) {
+    _updateMediaDraft(
+      id,
+      (current) => current.copyWith(progress: progress),
+    );
+  }
+
+  void _removeMedia(int index) {
+    if (!mounted) return;
+    setState(() {
+      _selectedMedia.removeAt(index);
+    });
+  }
+
+  void _removeMediaById(String id) {
+    final index = _selectedMedia.indexWhere((media) => media.id == id);
+    if (index == -1 || !mounted) return;
+
+    setState(() {
+      _selectedMedia.removeAt(index);
+    });
+  }
+}
+
+class _ComposerMediaDraft {
+  final String id;
+  final String originalPath;
+  final String? previewPath;
+  final String uploadPath;
+  final String type;
+  final String? thumbnailPath;
+  final int? width;
+  final int? height;
+  final bool isProcessing;
+  final double progress;
+
+  const _ComposerMediaDraft({
+    required this.id,
+    required this.originalPath,
+    this.previewPath,
+    required this.uploadPath,
+    required this.type,
+    this.thumbnailPath,
+    this.width,
+    this.height,
+    this.isProcessing = false,
+    this.progress = 0.0,
+  });
+
+  bool get isImage => type == AppConstants.mediaTypeImage;
+  bool get isVideo => type == AppConstants.mediaTypeVideo;
+
+  _ComposerMediaDraft copyWith({
+    String? previewPath,
+    String? uploadPath,
+    String? thumbnailPath,
+    int? width,
+    int? height,
+    bool? isProcessing,
+    double? progress,
+  }) {
+    return _ComposerMediaDraft(
+      id: id,
+      originalPath: originalPath,
+      previewPath: previewPath ?? this.previewPath,
+      uploadPath: uploadPath ?? this.uploadPath,
+      type: type,
+      thumbnailPath: thumbnailPath ?? this.thumbnailPath,
+      width: width ?? this.width,
+      height: height ?? this.height,
+      isProcessing: isProcessing ?? this.isProcessing,
+      progress: progress ?? this.progress,
+    );
   }
 }

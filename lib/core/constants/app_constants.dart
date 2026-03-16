@@ -100,6 +100,10 @@ class AppConstants {
   static const String communityStorageBucket = 'community';
 
   // Other Constants
+  static const String mediaTypeImage = 'image';
+  static const String mediaTypeVideo = 'video';
+  static const int maxPostMediaCount = 4;
+  static const int maxVideoDurationMs = 31000;
 }
 
 class ConversationFields {

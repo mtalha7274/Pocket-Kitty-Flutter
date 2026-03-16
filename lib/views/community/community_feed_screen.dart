@@ -368,10 +368,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             final title = result['title'] as String?;
             final content = result['content'] as String;
             final topic = result['topic'] as PostTopic;
-            final originalImagePaths =
-                result['originalImagePaths'] as List<String>;
-            final compressedImages =
-                result['compressedImages'] as Map<String, String>;
+            final mediaUploads =
+                result['mediaUploads'] as List<PostMediaUpload>;
             final locationId = result['locationId'] as int?;
 
             viewModel.uploadPostInBackground(
@@ -379,8 +377,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               title: title,
               content: content,
               topic: topic,
-              originalImagePaths: originalImagePaths,
-              compressedImages: compressedImages,
+              mediaUploads: mediaUploads,
               locationId: locationId,
             );
           }

@@ -7,11 +7,13 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:video_player/video_player.dart';
 
 import '../../config/router/app_router.dart';
 import '../../config/theme/base.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/view_constants.dart';
+import '../../core/utils/community_video_controller_cache.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
 import '../../core/utils/enums.dart';
@@ -30,6 +32,7 @@ import '../../widgets/community_feed_widgets/skeleton_post_card.dart';
 import '../../widgets/action_input_tile.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/translated_text.dart';
+import '../feed/video_viewer_screen.dart';
 import '../mixins/image_editor.dart';
 import '../mixins/image_picker.dart';
 import '../sheets/comment_options_sheet.dart';
@@ -70,6 +73,12 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
   String? _compressedImagePath;
   int? _replyingToCommentId;
   String? _replyingToAuthorName;
+  final Map<int, VideoPlayerController> _videoControllers = {};
+  final Map<int, String> _videoControllerPaths = {};
+  String? _videoControllersSignature;
+  bool _isInitializingVideoControllers = false;
+  int? _autoplayVideoIndex;
+  bool _isAutoplayVideoMuted = true;
 
   @override
   void initState() {
@@ -91,6 +100,9 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
 
     _commentController.addListener(_onTextChanged);
     _scrollController.addListener(_onScroll);
+    if (widget.initialPost != null) {
+      _ensureVideoControllers(widget.initialPost!);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.onOpened?.call();
       _viewModel.loadInitialData();
@@ -99,6 +111,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
 
   @override
   void dispose() {
+    _disposeVideoControllers();
     _commentController.dispose();
     _commentFocusNode.dispose();
     _scrollController.dispose();
@@ -169,6 +182,133 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     );
   }
 
+  void _ensureVideoControllers(Post post) {
+    final signature = _buildVideoControllersSignature(post);
+    if (_videoControllersSignature == signature ||
+        _isInitializingVideoControllers) {
+      return;
+    }
+
+    _initializeVideoControllers(post, signature);
+  }
+
+  String _buildVideoControllersSignature(Post post) {
+    final mediaItems = post.mediaUrls ?? const <PostMedia>[];
+    return mediaItems
+        .map(
+            (media) => '${media.type}:${media.url}:${media.thumbnailUrl ?? ''}')
+        .join('|');
+  }
+
+  Future<void> _initializeVideoControllers(Post post, String signature) async {
+    _isInitializingVideoControllers = true;
+    _disposeVideoControllers();
+
+    final newControllers = <int, VideoPlayerController>{};
+    final newControllerPaths = <int, String>{};
+    final mediaItems = post.mediaUrls ?? const <PostMedia>[];
+    int? firstVideoIndex;
+    for (final entry in mediaItems.asMap().entries) {
+      if (entry.value.isVideo) {
+        firstVideoIndex = entry.key;
+        break;
+      }
+    }
+
+    for (final entry in mediaItems.asMap().entries) {
+      final index = entry.key;
+      final mediaItem = entry.value;
+      if (!mediaItem.isVideo) continue;
+
+      try {
+        final controller = await CommunityVideoControllerCache.instance.acquire(
+          bucket: AppConstants.communityStorageBucket,
+          storagePath: mediaItem.url,
+        );
+
+        await controller.pause();
+        await controller.setLooping(index == firstVideoIndex);
+        if (index == firstVideoIndex) {
+          await controller.setVolume(_isAutoplayVideoMuted ? 0 : 1);
+        }
+        newControllers[index] = controller;
+        newControllerPaths[index] = mediaItem.url;
+      } catch (_) {
+        continue;
+      }
+    }
+
+    if (!mounted) {
+      for (final path in newControllerPaths.values) {
+        CommunityVideoControllerCache.instance.release(
+          bucket: AppConstants.communityStorageBucket,
+          storagePath: path,
+        );
+      }
+      return;
+    }
+
+    setState(() {
+      _videoControllers
+        ..clear()
+        ..addAll(newControllers);
+      _videoControllerPaths
+        ..clear()
+        ..addAll(newControllerPaths);
+      _autoplayVideoIndex = firstVideoIndex;
+      _videoControllersSignature = signature;
+      _isInitializingVideoControllers = false;
+    });
+
+    if (firstVideoIndex != null) {
+      final controller = _videoControllers[firstVideoIndex];
+      if (controller != null && controller.value.isInitialized) {
+        await controller.play();
+      }
+    }
+  }
+
+  void _disposeVideoControllers() {
+    for (final path in _videoControllerPaths.values) {
+      CommunityVideoControllerCache.instance.release(
+        bucket: AppConstants.communityStorageBucket,
+        storagePath: path,
+      );
+    }
+    _videoControllers.clear();
+    _videoControllerPaths.clear();
+  }
+
+  Future<void> _toggleAutoplayMute() async {
+    final autoplayIndex = _autoplayVideoIndex;
+    if (autoplayIndex == null) return;
+
+    final controller = _videoControllers[autoplayIndex];
+    if (controller == null) return;
+
+    final isMuted = !_isAutoplayVideoMuted;
+    await controller.setVolume(isMuted ? 0 : 1);
+
+    if (!mounted) return;
+    setState(() {
+      _isAutoplayVideoMuted = isMuted;
+    });
+  }
+
+  Future<void> _openVideoViewer(int index) async {
+    final controller = _videoControllers[index];
+    if (controller == null) return;
+
+    await controller.pause();
+    if (!mounted) return;
+
+    await AppRouter.push(
+      context,
+      VideoViewerScreen(controller: controller),
+      transition: RouteTransition.fade,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
@@ -211,6 +351,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
                   );
                 }
 
+                _ensureVideoControllers(post);
                 return _buildBody(theme, post);
               },
             ),
@@ -231,6 +372,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
           if (post == null) {
             return const SkeletonPostCard();
           }
+          _ensureVideoControllers(post);
           return _buildPostCard(post);
         }
         return const SkeletonCommentCard();
@@ -245,6 +387,12 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
       onCommentTap: () => _commentFocusNode.requestFocus(),
       onPostDeleted: () => AppRouter.pop(context),
       heroTagPrefix: 'detail_image_',
+      isDetailView: true,
+      videoControllers: _videoControllers,
+      autoplayVideoIndex: _autoplayVideoIndex,
+      isAutoplayVideoMuted: _isAutoplayVideoMuted,
+      onAutoplayMuteToggle: _toggleAutoplayMute,
+      onVideoTap: _openVideoViewer,
     );
   }
 

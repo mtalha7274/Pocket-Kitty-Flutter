@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'dart:io';
 
 import 'package:flutter_image_compress/flutter_image_compress.dart';
@@ -107,6 +108,8 @@ mixin ImageEditorMixin {
       prefix: 'post_video_thumb',
       fallbackExtension: '.jpg',
     );
+    final thumbnailDimensions =
+        await _readImageDimensions(preparedThumbnailFile);
 
     return PostMediaUpload(
       originalPath: videoPath,
@@ -115,6 +118,8 @@ mixin ImageEditorMixin {
       height: compressedInfo?.height ?? mediaInfo.height,
       type: AppConstants.mediaTypeVideo,
       thumbnailLocalPath: preparedThumbnailFile.path,
+      thumbnailHeight: thumbnailDimensions?.height,
+      thumbnailWidth: thumbnailDimensions?.width,
     );
   }
 
@@ -327,4 +332,31 @@ mixin ImageEditorMixin {
 
     return sourceFile.copy(targetPath);
   }
+
+  Future<_ImageDimensions?> _readImageDimensions(File file) async {
+    try {
+      final bytes = await file.readAsBytes();
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      final dimensions = _ImageDimensions(
+        width: frame.image.width,
+        height: frame.image.height,
+      );
+      frame.image.dispose();
+      return dimensions;
+    } catch (e) {
+      printLog('[ImageEditorMixin] Error reading image dimensions: $e');
+      return null;
+    }
+  }
+}
+
+class _ImageDimensions {
+  final int width;
+  final int height;
+
+  const _ImageDimensions({
+    required this.width,
+    required this.height,
+  });
 }

@@ -104,6 +104,9 @@ class AppConstants {
   static const String mediaTypeVideo = 'video';
   static const int maxPostMediaCount = 4;
   static const int maxVideoDurationMs = 31000;
+  static const double videoAutoplayVisibilityThreshold = 0.7;
+  static const double singleMediaMinHeightFactor = 0.30;
+  static const double singleMediaMaxHeightFactor = 0.70;
 }
 
 class ConversationFields {

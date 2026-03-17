@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:visibility_detector/visibility_detector.dart';
 import 'package:video_player/video_player.dart';
 import '../../config/router/app_router.dart';
 import '../../config/theme/base.dart';
@@ -15,9 +17,11 @@ import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
 import '../../core/utils/enums.dart';
 import '../../core/utils/time_utils.dart';
+import '../../core/utils/ui_utils.dart';
 import '../../models/post_models.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/community_feed_view_model.dart';
+import '../../viewmodels/feed_video_controller.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../views/community/image_viewer_screen.dart';
 import '../../views/community/post_detail_screen.dart';
@@ -64,21 +68,29 @@ class PostCard extends StatefulWidget {
 class _PostCardState extends State<PostCard> {
   bool _isExpanded = false;
   static const int _collapsedPreviewLines = 3;
+  bool _isFeedAutoplayVideoMuted = true;
+  late final FeedVideoController _feedVideoCoordinator;
   final Map<int, VideoPlayerController> _feedVideoControllers = {};
   final Map<int, String> _feedVideoControllerPaths = {};
-  int? _feedAutoplayVideoIndex;
+  final Map<int, Future<VideoPlayerController>> _feedVideoLoadFutures = {};
+  String? _registeredFeedPostId;
   String? _feedVideoSignature;
-  int _feedAutoplayRequestId = 0;
+  int _feedVideoRequestId = 0;
+  int? _loadingFeedVideoIndex;
 
   @override
   void initState() {
     super.initState();
+    _feedVideoCoordinator = context.read<FeedVideoController>();
     _syncFeedVideoController();
   }
 
   @override
   void didUpdateWidget(covariant PostCard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!widget.isDetailView && oldWidget.post.id != widget.post.id) {
+      _isFeedAutoplayVideoMuted = true;
+    }
     _syncFeedVideoController();
   }
 
@@ -94,96 +106,265 @@ class _PostCardState extends State<PostCard> {
   int? get _activeAutoplayVideoIndex =>
       widget.isDetailView ? widget.autoplayVideoIndex : _feedAutoplayVideoIndex;
 
+  bool get _isActiveAutoplayVideoMuted => widget.isDetailView
+      ? widget.isAutoplayVideoMuted
+      : _isFeedAutoplayVideoMuted;
+
+  VoidCallback? get _onAutoplayMuteToggle => widget.isDetailView
+      ? widget.onAutoplayMuteToggle
+      : _toggleFeedAutoplayMute;
+
+  CommunityVideoControllerCache get _videoCache =>
+      CommunityVideoControllerCache.instance;
+
+  List<MapEntry<int, PostMedia>> get _feedVideoEntries => widget.isDetailView
+      ? const []
+      : _videoCache.videoEntries(_feedMediaItems);
+
+  List<PostMedia> get _feedMediaItems =>
+      widget.post.mediaUrls ?? const <PostMedia>[];
+
+  MapEntry<int, PostMedia>? get _feedAutoplayVideoEntry {
+    if (widget.isDetailView ||
+        widget.post.isUploading ||
+        widget.post.id == null) {
+      return null;
+    }
+
+    if (_feedMediaItems.isEmpty) {
+      return null;
+    }
+
+    return _videoCache.firstVideoEntry(_feedMediaItems);
+  }
+
+  int? get _feedAutoplayVideoIndex => _feedAutoplayVideoEntry?.key;
+
   void _syncFeedVideoController() {
-    if (widget.isDetailView || widget.post.isUploading) {
+    final autoplayVideoEntry = _feedAutoplayVideoEntry;
+    final videoEntries = _feedVideoEntries;
+    if (autoplayVideoEntry == null || videoEntries.isEmpty) {
       _releaseFeedVideoControllers();
       return;
     }
 
-    final mediaItems = widget.post.mediaUrls ?? const <PostMedia>[];
-    MapEntry<int, PostMedia>? firstVideoEntry;
-    for (final entry in mediaItems.asMap().entries) {
-      if (entry.value.isVideo) {
-        firstVideoEntry = entry;
-        break;
-      }
-    }
-
-    final signature = firstVideoEntry == null
-        ? ''
-        : '${firstVideoEntry.key}:${firstVideoEntry.value.url}';
+    final postId = widget.post.id!.toString();
+    final signature = _buildFeedVideoSignature(postId, videoEntries);
 
     if (_feedVideoSignature == signature) return;
 
-    final requestId = ++_feedAutoplayRequestId;
-    _prepareFeedAutoplayController(firstVideoEntry, requestId);
+    final requestId = ++_feedVideoRequestId;
+    _prepareFeedVideoControllers(
+      postId: postId,
+      videoEntries: videoEntries,
+      autoplayVideoEntry: autoplayVideoEntry,
+      requestId: requestId,
+      signature: signature,
+    );
   }
 
-  Future<void> _prepareFeedAutoplayController(
-    MapEntry<int, PostMedia>? firstVideoEntry,
-    int requestId,
-  ) async {
-    _releaseFeedVideoControllers();
+  String _buildFeedVideoSignature(
+    String postId,
+    List<MapEntry<int, PostMedia>> videoEntries,
+  ) {
+    final videoSignature = videoEntries
+        .map((entry) => '${entry.key}:${entry.value.type}:${entry.value.url}')
+        .join('|');
+    return '$postId:$videoSignature';
+  }
 
-    if (firstVideoEntry == null) {
-      if (!mounted || requestId != _feedAutoplayRequestId) return;
-      setState(() {
-        _feedVideoSignature = '';
-        _feedAutoplayVideoIndex = null;
-      });
-      return;
+  bool _isFeedVideoRequestActive({
+    required String postId,
+    required String signature,
+    required int requestId,
+  }) {
+    if (!mounted ||
+        widget.post.id?.toString() != postId ||
+        requestId != _feedVideoRequestId) {
+      return false;
     }
 
-    final mediaIndex = firstVideoEntry.key;
-    final mediaItem = firstVideoEntry.value;
+    final currentEntry = _feedAutoplayVideoEntry;
+    final currentVideoEntries = _feedVideoEntries;
+    if (currentEntry == null || currentVideoEntries.isEmpty) {
+      return false;
+    }
+
+    return _buildFeedVideoSignature(postId, currentVideoEntries) == signature;
+  }
+
+  Future<void> _prepareFeedVideoControllers({
+    required String postId,
+    required List<MapEntry<int, PostMedia>> videoEntries,
+    required MapEntry<int, PostMedia> autoplayVideoEntry,
+    required int requestId,
+    required String signature,
+  }) async {
+    _releaseFeedVideoControllers();
 
     try {
-      final controller = await CommunityVideoControllerCache.instance.acquire(
+      await _ensureFeedVideoController(
         bucket: AppConstants.communityStorageBucket,
-        storagePath: mediaItem.url,
+        postId: postId,
+        entry: autoplayVideoEntry,
+        signature: signature,
+        requestId: requestId,
+        isAutoplay: true,
       );
 
-      await controller.setLooping(true);
-      await controller.setVolume(0);
-      await controller.play();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_isFeedVideoRequestActive(
+          postId: postId,
+          signature: signature,
+          requestId: requestId,
+        )) {
+          return;
+        }
 
-      if (!mounted ||
-          widget.isDetailView ||
-          requestId != _feedAutoplayRequestId) {
-        CommunityVideoControllerCache.instance.release(
-          bucket: AppConstants.communityStorageBucket,
-          storagePath: mediaItem.url,
+        unawaited(
+          _preloadRemainingFeedVideoControllers(
+            postId: postId,
+            videoEntries: videoEntries,
+            autoplayVideoIndex: autoplayVideoEntry.key,
+            requestId: requestId,
+            signature: signature,
+          ),
         );
-        return;
-      }
-
-      setState(() {
-        _feedVideoControllers[mediaIndex] = controller;
-        _feedVideoControllerPaths[mediaIndex] = mediaItem.url;
-        _feedAutoplayVideoIndex = mediaIndex;
-        _feedVideoSignature = '$mediaIndex:${mediaItem.url}';
       });
     } catch (_) {
-      if (!mounted || requestId != _feedAutoplayRequestId) return;
+      if (!mounted || requestId != _feedVideoRequestId) return;
       setState(() {
-        _feedVideoSignature = '';
-        _feedAutoplayVideoIndex = null;
+        _feedVideoSignature = null;
       });
+    }
+  }
+
+  Future<VideoPlayerController> _ensureFeedVideoController({
+    required String bucket,
+    required String postId,
+    required MapEntry<int, PostMedia> entry,
+    required String signature,
+    required int requestId,
+    required bool isAutoplay,
+  }) {
+    final existingController = _feedVideoControllers[entry.key];
+    if (existingController != null) {
+      return Future.value(existingController);
+    }
+
+    final pendingController = _feedVideoLoadFutures[entry.key];
+    if (pendingController != null) {
+      return pendingController;
+    }
+
+    final future = _videoCache
+        .acquireConfigured(
+      bucket: bucket,
+      storagePath: entry.value.url,
+      looping: isAutoplay,
+      volume: isAutoplay ? 0 : 1,
+    )
+        .then((controller) {
+      if (!_isFeedVideoRequestActive(
+        postId: postId,
+        signature: signature,
+        requestId: requestId,
+      )) {
+        _videoCache.release(
+          bucket: bucket,
+          storagePath: entry.value.url,
+        );
+        throw StateError('Stale feed video request.');
+      }
+
+      if (_feedVideoControllers[entry.key] != controller ||
+          _feedVideoControllerPaths[entry.key] != entry.value.url ||
+          _feedVideoSignature != signature ||
+          (isAutoplay && _registeredFeedPostId != postId)) {
+        setState(() {
+          _feedVideoControllers[entry.key] = controller;
+          _feedVideoControllerPaths[entry.key] = entry.value.url;
+          _feedVideoSignature = signature;
+          if (isAutoplay) {
+            _registeredFeedPostId = postId;
+          }
+        });
+      }
+
+      if (isAutoplay) {
+        _feedVideoCoordinator.registerController(postId, controller);
+        unawaited(
+          _feedVideoCoordinator.setMuted(postId, _isFeedAutoplayVideoMuted),
+        );
+      }
+
+      return controller;
+    }).whenComplete(() {
+      _feedVideoLoadFutures.remove(entry.key);
+    });
+
+    _feedVideoLoadFutures[entry.key] = future;
+    return future;
+  }
+
+  Future<void> _preloadRemainingFeedVideoControllers({
+    required String postId,
+    required List<MapEntry<int, PostMedia>> videoEntries,
+    required int autoplayVideoIndex,
+    required int requestId,
+    required String signature,
+  }) async {
+    for (final entry in videoEntries) {
+      if (entry.key == autoplayVideoIndex) continue;
+
+      try {
+        await _ensureFeedVideoController(
+          bucket: AppConstants.communityStorageBucket,
+          postId: postId,
+          entry: entry,
+          signature: signature,
+          requestId: requestId,
+          isAutoplay: false,
+        );
+      } catch (_) {
+        continue;
+      }
     }
   }
 
   void _releaseFeedVideoControllers() {
-    for (final path in _feedVideoControllerPaths.values) {
-      CommunityVideoControllerCache.instance.release(
-        bucket: AppConstants.communityStorageBucket,
-        storagePath: path,
-      );
+    final registeredPostId = _registeredFeedPostId;
+    if (registeredPostId != null) {
+      _feedVideoCoordinator.unregisterController(registeredPostId);
     }
+
+    _videoCache.releaseAll(
+      bucket: AppConstants.communityStorageBucket,
+      storagePaths: _feedVideoControllerPaths.values,
+    );
 
     _feedVideoControllers.clear();
     _feedVideoControllerPaths.clear();
-    _feedAutoplayVideoIndex = null;
+    _feedVideoLoadFutures.clear();
+    _registeredFeedPostId = null;
     _feedVideoSignature = null;
+  }
+
+  Future<void> _toggleFeedAutoplayMute() async {
+    final autoplayIndex = _feedAutoplayVideoIndex;
+    final postId = widget.post.id?.toString();
+    if (autoplayIndex == null || postId == null) return;
+
+    final controller = _feedVideoControllers[autoplayIndex];
+    if (controller == null) return;
+
+    final isMuted = !_isFeedAutoplayVideoMuted;
+    await _feedVideoCoordinator.setMuted(postId, isMuted);
+
+    if (!mounted) return;
+    setState(() {
+      _isFeedAutoplayVideoMuted = isMuted;
+    });
   }
 
   @override
@@ -332,7 +513,23 @@ class _PostCardState extends State<PostCard> {
       ),
     );
 
-    return card;
+    final postId = widget.post.id?.toString();
+    final hasAutoplayVideo = _feedAutoplayVideoEntry != null && postId != null;
+    if (!hasAutoplayVideo) {
+      return card;
+    }
+
+    return VisibilityDetector(
+      key: Key('post_card_$postId'),
+      onVisibilityChanged: (info) {
+        if (!mounted) return;
+        _feedVideoCoordinator.onVisibilityChanged(
+          postId,
+          info.visibleFraction,
+        );
+      },
+      child: card,
+    );
   }
 
   bool _isOwnPost(BuildContext context) {
@@ -665,7 +862,10 @@ class _PostCardState extends State<PostCard> {
     final screenHeight = MediaQuery.of(context).size.height;
     final imageSize = screenWidth;
     final halfSize = (screenWidth - 1.d) / 2;
-    final maxSingleImageHeight = screenHeight * 0.8;
+    final minSingleMediaHeight =
+        screenHeight * AppConstants.singleMediaMinHeightFactor;
+    final maxSingleMediaHeight =
+        screenHeight * AppConstants.singleMediaMaxHeightFactor;
 
     if (mediaItems.length == 1) {
       final firstMedia = mediaItems[0];
@@ -676,21 +876,32 @@ class _PostCardState extends State<PostCard> {
         singleMediaHeight =
             (firstMedia.height! / firstMedia.width!) * screenWidth;
       }
-      singleMediaHeight =
-          singleMediaHeight.clamp(0.0, maxSingleImageHeight).toDouble();
+      singleMediaHeight = singleMediaHeight
+          .clamp(
+            minSingleMediaHeight,
+            maxSingleMediaHeight,
+          )
+          .toDouble();
 
-      return Container(
-        width: imageSize,
-        height: singleMediaHeight,
-        color: theme.surface,
-        child: _buildMediaTile(
-          context,
-          theme,
-          mediaItems,
-          0,
-          imageSize,
-          singleMediaHeight,
-          placeholderHeight: singleMediaHeight,
+      return ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: minSingleMediaHeight,
+          maxHeight: maxSingleMediaHeight,
+        ),
+        child: Container(
+          width: imageSize,
+          height: singleMediaHeight,
+          color: theme.surface,
+          child: _buildMediaTile(
+            context,
+            theme,
+            mediaItems,
+            0,
+            imageSize,
+            singleMediaHeight,
+            placeholderHeight: singleMediaHeight,
+            isSingleMedia: true,
+          ),
         ),
       );
     }
@@ -850,23 +1061,26 @@ class _PostCardState extends State<PostCard> {
 
   Widget _buildMediaTile(BuildContext context, BaseTheme theme,
       List<PostMedia> mediaItems, int index, double width, double? height,
-      {double? placeholderHeight}) {
+      {double? placeholderHeight, bool isSingleMedia = false}) {
     final mediaItem = mediaItems[index];
-    final shouldRenderInlineVideo = mediaItem.isVideo &&
-        (_activeAutoplayVideoIndex == index || widget.isDetailView);
+    final isFeedAutoplayVideo =
+        !widget.isDetailView && index == _feedAutoplayVideoIndex;
+    final shouldRenderInlineVideo =
+        mediaItem.isVideo && (widget.isDetailView || isFeedAutoplayVideo);
     final mediaContent = mediaItem.isVideo
         ? (shouldRenderInlineVideo
             ? _buildInlineVideo(
-                theme,
                 index,
-                width,
-                height ?? placeholderHeight,
-              )
-            : _buildVideoThumbnail(
-                theme,
                 mediaItem,
                 width,
                 height ?? placeholderHeight,
+                useContain: false,
+              )
+            : _buildVideoThumbnail(
+                mediaItem,
+                width,
+                height ?? placeholderHeight,
+                isLoading: _loadingFeedVideoIndex == index,
               ))
         : _buildImageTile(
             theme,
@@ -874,6 +1088,7 @@ class _PostCardState extends State<PostCard> {
             width,
             height,
             placeholderHeight,
+            useContain: isSingleMedia,
           );
 
     return GestureDetector(
@@ -890,7 +1105,6 @@ class _PostCardState extends State<PostCard> {
     int index,
   ) async {
     final mediaItem = mediaItems[index];
-
     if (!widget.isDetailView && mediaItem.isVideo) {
       await _openFeedVideoViewer(context, mediaItem, index);
       return;
@@ -921,95 +1135,93 @@ class _PostCardState extends State<PostCard> {
     PostMedia mediaItem,
     int index,
   ) async {
-    var controller = _feedVideoControllers[index];
-    var shouldReleaseController = false;
-    var isLoadingDialogVisible = false;
-    final rootNavigator = Navigator.of(context, rootNavigator: true);
+    final autoplayVideoIndex = _feedAutoplayVideoIndex;
+    final isAutoplayVideo = index == autoplayVideoIndex;
+    final postId = widget.post.id?.toString();
+    if (postId == null) return;
+
+    Future<VideoPlayerController>? pendingLoad;
+    var controller =
+        _feedVideoControllers[index] ?? _peekVideoController(mediaItem);
 
     if (controller == null) {
-      isLoadingDialogVisible = true;
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        useRootNavigator: true,
-        builder: (dialogContext) => const Material(
-          color: Colors.black,
-          child: Center(
-            child: Icon(
-              Icons.play_circle_outline,
-              color: Colors.white,
-              size: 56,
-            ),
-          ),
-        ),
-      );
-
-      try {
-        controller = await CommunityVideoControllerCache.instance.acquire(
-          bucket: AppConstants.communityStorageBucket,
-          storagePath: mediaItem.url,
-        );
-        shouldReleaseController = true;
-      } catch (_) {
-        if (isLoadingDialogVisible) {
-          rootNavigator.pop();
-          isLoadingDialogVisible = false;
-        }
-        return;
-      } finally {
-        if (isLoadingDialogVisible && rootNavigator.canPop()) {
-          rootNavigator.pop();
-          isLoadingDialogVisible = false;
-        }
-      }
-    }
-
-    await controller.pause();
-    await controller.play();
-
-    if (!context.mounted) {
-      if (shouldReleaseController) {
-        CommunityVideoControllerCache.instance.release(
-          bucket: AppConstants.communityStorageBucket,
-          storagePath: mediaItem.url,
-        );
-      }
-      return;
-    }
-
-    await AppRouter.push(
-      context,
-      VideoViewerScreen(controller: controller),
-      transition: RouteTransition.fade,
-    );
-
-    if (index == _feedAutoplayVideoIndex) {
-      await controller.setVolume(0);
-      await controller.setLooping(true);
-      await controller.play();
-    }
-
-    if (shouldReleaseController) {
-      CommunityVideoControllerCache.instance.release(
+      setState(() {
+        _loadingFeedVideoIndex = index;
+      });
+      pendingLoad = _ensureFeedVideoController(
         bucket: AppConstants.communityStorageBucket,
-        storagePath: mediaItem.url,
+        postId: postId,
+        entry: MapEntry(index, mediaItem),
+        signature: _buildFeedVideoSignature(postId, _feedVideoEntries),
+        requestId: _feedVideoRequestId,
+        isAutoplay: isAutoplayVideo,
       );
+      controller = _peekVideoController(mediaItem);
+    }
+
+    if (controller == null && pendingLoad != null) {
+      try {
+        controller = await pendingLoad;
+      } catch (_) {
+        controller = null;
+      }
+    }
+
+    try {
+      if (controller == null || !context.mounted) return;
+
+      if (mounted && _loadingFeedVideoIndex == index) {
+        setState(() {
+          _loadingFeedVideoIndex = null;
+        });
+      }
+
+      if (isAutoplayVideo) {
+        _feedVideoCoordinator.pauseAll();
+      } else if (controller.value.isInitialized) {
+        await controller.pause();
+      }
+
+      if (!context.mounted) return;
+
+      await AppRouter.push(
+        context,
+        VideoViewerScreen(
+          controller: controller,
+          ownsController: false,
+          thumbnailUrl: _normalizedThumbnailUrl(mediaItem),
+          thumbnailWidth: mediaItem.thumbnailWidth,
+          thumbnailHeight: mediaItem.thumbnailHeight,
+        ),
+        transition: RouteTransition.fade,
+      );
+
+      if (mounted && isAutoplayVideo) {
+        _feedVideoCoordinator.resumeEvaluation();
+      }
+    } catch (_) {
+      if (context.mounted) {
+        showToast(ViewConstants.somethingWentWrong);
+      }
+    } finally {
+      if (mounted && _loadingFeedVideoIndex == index) {
+        setState(() {
+          _loadingFeedVideoIndex = null;
+        });
+      }
     }
   }
 
-  Widget _buildImageTile(
-    BaseTheme theme,
-    PostMedia mediaItem,
-    double width,
-    double? height,
-    double? placeholderHeight,
-  ) {
+  Widget _buildImageTile(BaseTheme theme, PostMedia mediaItem, double width,
+      double? height, double? placeholderHeight,
+      {bool useContain = false}) {
     final imageReference = mediaItem.url;
+    final fit = useContain ? BoxFit.contain : BoxFit.cover;
 
     if (widget.post.isUploading) {
       return Image.file(
         File(imageReference),
-        fit: BoxFit.cover,
+        fit: fit,
         width: width,
         height: height,
         errorBuilder: (context, error, stackTrace) => Container(
@@ -1024,7 +1236,7 @@ class _PostCardState extends State<PostCard> {
       key: Key(imageReference),
       imageReference: imageReference,
       bucket: AppConstants.communityStorageBucket,
-      fit: BoxFit.cover,
+      fit: fit,
       width: width,
       height: height,
       placeholder: Container(
@@ -1042,61 +1254,106 @@ class _PostCardState extends State<PostCard> {
   }
 
   Widget _buildVideoThumbnail(
-    BaseTheme theme,
     PostMedia mediaItem,
     double width,
-    double? height,
-  ) {
-    final thumbnailReference = mediaItem.thumbnailUrl;
-    final placeholder = _buildVideoPlaceholder(width, height);
-
-    final thumbnail = widget.post.isUploading
-        ? (thumbnailReference != null
-            ? Image.file(
-                File(thumbnailReference),
-                fit: BoxFit.cover,
-                width: width,
-                height: height,
-                errorBuilder: (context, error, stackTrace) => placeholder,
-              )
-            : placeholder)
-        : (thumbnailReference != null
-            ? SupabaseImage(
-                key: Key(thumbnailReference),
-                imageReference: thumbnailReference,
-                bucket: AppConstants.communityStorageBucket,
-                fit: BoxFit.cover,
-                width: width,
-                height: height,
-                placeholder: placeholder,
-                errorWidget: placeholder,
-              )
-            : placeholder);
-
+    double? height, {
+    bool isLoading = false,
+  }) {
     return Stack(
       fit: StackFit.expand,
       children: [
-        thumbnail,
-        Center(
-          child: Icon(
-            Icons.play_circle_outline,
-            color: Colors.white,
-            size: 44.d,
-          ),
+        _buildVideoPlaceholder(
+          mediaItem,
+          width,
+          height,
         ),
+        if (isLoading)
+          Container(
+            color: Colors.black54,
+            child: const Center(
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
 
-  Widget _buildInlineVideo(
-    BaseTheme theme,
-    int index,
+  String? _normalizedThumbnailUrl(PostMedia mediaItem) {
+    final thumbnailUrl = mediaItem.thumbnailUrl?.trim();
+    if (thumbnailUrl == null || thumbnailUrl.isEmpty) {
+      return null;
+    }
+    return thumbnailUrl;
+  }
+
+  VideoPlayerController? _peekVideoController(PostMedia mediaItem) {
+    if (widget.post.isUploading) {
+      return null;
+    }
+
+    return _videoCache.peek(
+      bucket: AppConstants.communityStorageBucket,
+      storagePath: mediaItem.url,
+    );
+  }
+
+  Widget _buildVideoBackground(
+    PostMedia mediaItem,
     double width,
-    double? height,
-  ) {
-    final controller = _activeVideoControllers[index];
+    double? height, {
+    BoxFit fit = BoxFit.cover,
+  }) {
+    final thumbnailReference = _normalizedThumbnailUrl(mediaItem);
+    final fallback = Container(
+      width: width,
+      height: height,
+      color: Colors.black,
+    );
+
+    if (thumbnailReference == null) {
+      return fallback;
+    }
+
+    if (widget.post.isUploading) {
+      return Image.file(
+        File(thumbnailReference),
+        fit: fit,
+        width: width,
+        height: height,
+        errorBuilder: (context, error, stackTrace) => fallback,
+      );
+    }
+
+    return SupabaseImage(
+      key: Key(thumbnailReference),
+      imageReference: thumbnailReference,
+      bucket: AppConstants.communityStorageBucket,
+      fit: fit,
+      width: width,
+      height: height,
+      placeholder: fallback,
+      errorWidget: fallback,
+    );
+  }
+
+  Widget _buildInlineVideo(
+    int index,
+    PostMedia mediaItem,
+    double width,
+    double? height, {
+    bool useContain = false,
+  }) {
+    final controller =
+        _activeVideoControllers[index] ?? _peekVideoController(mediaItem);
     if (controller == null) {
-      return _buildVideoPlaceholder(width, height);
+      return _buildVideoPlaceholder(mediaItem, width, height);
     }
 
     return ValueListenableBuilder<VideoPlayerValue>(
@@ -1105,12 +1362,16 @@ class _PostCardState extends State<PostCard> {
         return Stack(
           fit: StackFit.expand,
           children: [
-            if (!value.isInitialized)
-              _buildVideoPlaceholder(width, height)
-            else
+            _buildVideoBackground(
+              mediaItem,
+              width,
+              height,
+            ),
+            if (value.isInitialized)
               ClipRect(
                 child: FittedBox(
-                  fit: BoxFit.cover,
+                  fit: useContain ? BoxFit.contain : BoxFit.cover,
+                  alignment: Alignment.center,
                   child: SizedBox(
                     width: value.size.width <= 0 ? width : value.size.width,
                     height: value.size.height <= 0
@@ -1120,7 +1381,7 @@ class _PostCardState extends State<PostCard> {
                   ),
                 ),
               ),
-            if (value.isInitialized && !value.isPlaying)
+            if (!value.isInitialized || !value.isPlaying)
               IgnorePointer(
                 child: Center(
                   child: Icon(
@@ -1155,24 +1416,68 @@ class _PostCardState extends State<PostCard> {
                   ),
                 ),
               ),
+            if (!widget.isDetailView &&
+                _activeAutoplayVideoIndex == index &&
+                value.isInitialized &&
+                _onAutoplayMuteToggle != null)
+              Positioned(
+                right: AppConstants.gap12Px.w,
+                bottom: AppConstants.gap12Px.h,
+                child: GestureDetector(
+                  onTap: _onAutoplayMuteToggle,
+                  child: Container(
+                    padding: EdgeInsets.all(AppConstants.gap8Px.w),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withAlpha(128),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      _isActiveAutoplayVideoMuted
+                          ? Icons.volume_off_outlined
+                          : Icons.volume_up_outlined,
+                      color: Colors.white,
+                      size: 20.d,
+                    ),
+                  ),
+                ),
+              ),
           ],
         );
       },
     );
   }
 
-  Widget _buildVideoPlaceholder(double width, double? height) {
-    return Container(
-      width: width,
-      height: height,
-      color: Colors.black,
-      child: Center(
-        child: Icon(
-          Icons.play_circle_outline,
-          color: Colors.white,
-          size: 44.d,
+  Widget _buildVideoPlaceholder(
+    PostMedia mediaItem,
+    double width,
+    double? height, {
+    bool showSpinner = false,
+  }) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        _buildVideoBackground(
+          mediaItem,
+          width,
+          height,
         ),
-      ),
+        Center(
+          child: showSpinner
+              ? const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    color: Colors.white,
+                  ),
+                )
+              : Icon(
+                  Icons.play_circle_outline,
+                  color: Colors.white,
+                  size: 44.d,
+                ),
+        ),
+      ],
     );
   }
 }

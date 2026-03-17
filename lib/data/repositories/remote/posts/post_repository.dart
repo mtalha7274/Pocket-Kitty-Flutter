@@ -102,6 +102,8 @@ class PostRepository {
           height: mediaUpload.height,
           type: mediaUpload.type,
           thumbnailUrl: thumbnailPath,
+          thumbnailHeight: mediaUpload.thumbnailHeight,
+          thumbnailWidth: mediaUpload.thumbnailWidth,
         ),
       );
     }

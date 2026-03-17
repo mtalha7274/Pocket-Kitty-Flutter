@@ -355,9 +355,11 @@ class CommentCard extends StatelessWidget {
     VideoPlayerController? controller;
 
     try {
-      controller = await CommunityVideoControllerCache.instance.acquire(
+      controller =
+          await CommunityVideoControllerCache.instance.acquireConfigured(
         bucket: AppConstants.communityStorageBucket,
         storagePath: mediaItem.url,
+        volume: 1,
       );
       if (isLoadingDialogVisible) {
         rootNavigator.pop();
@@ -365,13 +367,18 @@ class CommentCard extends StatelessWidget {
       }
 
       if (!context.mounted) {
-        controller.dispose();
         return;
       }
 
       await AppRouter.push(
         context,
-        VideoViewerScreen(controller: controller),
+        VideoViewerScreen(
+          controller: controller,
+          ownsController: false,
+          thumbnailUrl: mediaItem.thumbnailUrl,
+          thumbnailWidth: mediaItem.thumbnailWidth,
+          thumbnailHeight: mediaItem.thumbnailHeight,
+        ),
         transition: RouteTransition.fade,
       );
     } catch (_) {

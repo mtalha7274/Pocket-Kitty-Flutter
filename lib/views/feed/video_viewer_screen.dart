@@ -1,14 +1,26 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:video_player/video_player.dart';
+
+import '../../core/constants/app_constants.dart';
+import '../../widgets/supabase_image.dart';
 
 class VideoViewerScreen extends StatefulWidget {
   final VideoPlayerController controller;
+  final bool ownsController;
+  final String? thumbnailUrl;
+  final int? thumbnailWidth;
+  final int? thumbnailHeight;
 
   const VideoViewerScreen({
     super.key,
     required this.controller,
+    required this.ownsController,
+    this.thumbnailUrl,
+    this.thumbnailWidth,
+    this.thumbnailHeight,
   });
 
   @override
@@ -20,6 +32,23 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
   double? _dragValueMs;
   bool _controlsVisible = false;
   bool _startedInitialPlayback = false;
+  bool _scheduledInitialPlayback = false;
+
+  void _setStateSafely(VoidCallback fn) {
+    if (!mounted) return;
+
+    final schedulerPhase = SchedulerBinding.instance.schedulerPhase;
+    if (schedulerPhase == SchedulerPhase.persistentCallbacks ||
+        schedulerPhase == SchedulerPhase.midFrameMicrotasks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        setState(fn);
+      });
+      return;
+    }
+
+    setState(fn);
+  }
 
   @override
   void initState() {
@@ -32,6 +61,9 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
   void dispose() {
     _stopProgressTimer();
     widget.controller.removeListener(_handleControllerChanged);
+    if (widget.ownsController) {
+      widget.controller.dispose();
+    }
     super.dispose();
   }
 
@@ -40,8 +72,11 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
 
     final value = widget.controller.value;
     if (value.isInitialized && !_startedInitialPlayback) {
-      _startedInitialPlayback = true;
-      _playVideo(hideControls: true);
+      if (value.isPlaying) {
+        _startedInitialPlayback = true;
+      } else {
+        _scheduleInitialPlayback();
+      }
     }
 
     if (value.isPlaying) {
@@ -52,11 +87,34 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
       final isNearEnd = value.duration > Duration.zero &&
           value.position >= value.duration - const Duration(milliseconds: 150);
       if (isNearEnd && !_controlsVisible) {
-        setState(() {
+        _setStateSafely(() {
           _controlsVisible = true;
         });
       }
     }
+  }
+
+  void _scheduleInitialPlayback() {
+    if (!mounted || _startedInitialPlayback || _scheduledInitialPlayback) {
+      return;
+    }
+
+    _scheduledInitialPlayback = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _scheduledInitialPlayback = false;
+      if (!mounted || _startedInitialPlayback) return;
+
+      final value = widget.controller.value;
+      if (!value.isInitialized) return;
+
+      _startedInitialPlayback = true;
+      if (value.isPlaying) {
+        _startProgressTimer();
+        return;
+      }
+
+      await _playVideo(hideControls: true);
+    });
   }
 
   @override
@@ -186,12 +244,12 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
                                   activeColor: Colors.white,
                                   inactiveColor: Colors.white24,
                                   onChangeStart: (value) {
-                                    setState(() {
+                                    _setStateSafely(() {
                                       _dragValueMs = value;
                                     });
                                   },
                                   onChanged: (value) {
-                                    setState(() {
+                                    _setStateSafely(() {
                                       _dragValueMs = value;
                                     });
                                   },
@@ -203,7 +261,7 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
                                       _startProgressTimer();
                                     }
                                     if (!mounted) return;
-                                    setState(() {
+                                    _setStateSafely(() {
                                       _dragValueMs = null;
                                     });
                                   },
@@ -225,15 +283,47 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
   }
 
   Widget _buildLoadingPlaceholder() {
-    return Container(
-      color: Colors.black,
-      child: const Center(
-        child: Icon(
-          Icons.play_circle_outline,
-          color: Colors.white,
-          size: 72,
+    final thumbnailUrl = widget.thumbnailUrl?.trim();
+    final thumbnailWidth = widget.thumbnailWidth;
+    final thumbnailHeight = widget.thumbnailHeight;
+    final hasThumbnailAspectRatio = thumbnailWidth != null &&
+        thumbnailHeight != null &&
+        thumbnailWidth > 0 &&
+        thumbnailHeight > 0;
+
+    final placeholder = Stack(
+      fit: StackFit.expand,
+      children: [
+        if (thumbnailUrl != null && thumbnailUrl.isNotEmpty)
+          SupabaseImage(
+            imageReference: thumbnailUrl,
+            bucket: AppConstants.communityStorageBucket,
+            fit: BoxFit.cover,
+            placeholder: Container(color: Colors.black),
+            errorWidget: Container(color: Colors.black),
+          )
+        else
+          Container(color: Colors.black),
+        const Center(
+          child: SizedBox(
+            width: 32,
+            height: 32,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.5,
+              color: Colors.white,
+            ),
+          ),
         ),
-      ),
+      ],
+    );
+
+    if (!hasThumbnailAspectRatio) {
+      return placeholder;
+    }
+
+    return AspectRatio(
+      aspectRatio: thumbnailWidth / thumbnailHeight,
+      child: placeholder,
     );
   }
 
@@ -241,7 +331,7 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
     if (!value.isInitialized) return;
 
     if (value.isPlaying && !_controlsVisible) {
-      setState(() {
+      _setStateSafely(() {
         _controlsVisible = true;
       });
       return;
@@ -256,7 +346,7 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
     if (widget.controller.value.isPlaying) {
       await widget.controller.pause();
       if (!mounted) return;
-      setState(() {
+      _setStateSafely(() {
         _controlsVisible = true;
       });
       return;
@@ -279,7 +369,7 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
     _startProgressTimer();
 
     if (!mounted) return;
-    setState(() {
+    _setStateSafely(() {
       _controlsVisible = !hideControls;
     });
   }
@@ -297,7 +387,7 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
           return;
         }
 
-        setState(() {});
+        _setStateSafely(() {});
       },
     );
   }

@@ -146,6 +146,8 @@ class _CreatePostScreenState extends State<CreatePostScreen>
           height: height,
           type: draft.type,
           thumbnailLocalPath: draft.thumbnailPath,
+          thumbnailHeight: draft.thumbnailHeight,
+          thumbnailWidth: draft.thumbnailWidth,
         );
         mediaUploads.add(upload);
         localMediaItems.add(upload.toLocalPostMedia());
@@ -928,6 +930,8 @@ class _CreatePostScreenState extends State<CreatePostScreen>
           previewPath: preparedVideo.thumbnailLocalPath ?? current.previewPath,
           uploadPath: preparedVideo.localFilePath,
           thumbnailPath: preparedVideo.thumbnailLocalPath,
+          thumbnailHeight: preparedVideo.thumbnailHeight,
+          thumbnailWidth: preparedVideo.thumbnailWidth,
           width: preparedVideo.width,
           height: preparedVideo.height,
           isProcessing: false,
@@ -991,6 +995,8 @@ class _ComposerMediaDraft {
   final String uploadPath;
   final String type;
   final String? thumbnailPath;
+  final int? thumbnailHeight;
+  final int? thumbnailWidth;
   final int? width;
   final int? height;
   final bool isProcessing;
@@ -1003,6 +1009,8 @@ class _ComposerMediaDraft {
     required this.uploadPath,
     required this.type,
     this.thumbnailPath,
+    this.thumbnailHeight,
+    this.thumbnailWidth,
     this.width,
     this.height,
     this.isProcessing = false,
@@ -1016,6 +1024,8 @@ class _ComposerMediaDraft {
     String? previewPath,
     String? uploadPath,
     String? thumbnailPath,
+    int? thumbnailHeight,
+    int? thumbnailWidth,
     int? width,
     int? height,
     bool? isProcessing,
@@ -1028,6 +1038,8 @@ class _ComposerMediaDraft {
       uploadPath: uploadPath ?? this.uploadPath,
       type: type,
       thumbnailPath: thumbnailPath ?? this.thumbnailPath,
+      thumbnailHeight: thumbnailHeight ?? this.thumbnailHeight,
+      thumbnailWidth: thumbnailWidth ?? this.thumbnailWidth,
       width: width ?? this.width,
       height: height ?? this.height,
       isProcessing: isProcessing ?? this.isProcessing,

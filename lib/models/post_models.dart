@@ -12,6 +12,8 @@ class PostMedia {
   final int? width;
   final String type;
   final String? thumbnailUrl;
+  final int? thumbnailHeight;
+  final int? thumbnailWidth;
 
   PostMedia({
     required this.url,
@@ -19,6 +21,8 @@ class PostMedia {
     this.width,
     this.type = AppConstants.mediaTypeImage,
     this.thumbnailUrl,
+    this.thumbnailHeight,
+    this.thumbnailWidth,
   });
 
   bool get isImage => type == AppConstants.mediaTypeImage;
@@ -31,6 +35,8 @@ class PostMedia {
       if (width != null) 'width': width,
       'type': type,
       if (thumbnailUrl != null) 'thumbnail_url': thumbnailUrl,
+      if (thumbnailHeight != null) 'thumbnail_height': thumbnailHeight,
+      if (thumbnailWidth != null) 'thumbnail_width': thumbnailWidth,
     };
   }
 
@@ -45,6 +51,11 @@ class PostMedia {
       width: (map['width'] as num?)?.toInt(),
       type: (map['type'] as String?) ?? AppConstants.mediaTypeImage,
       thumbnailUrl: (map['thumbnail_url'] ?? map['thumbnailUrl']) as String?,
+      thumbnailHeight:
+          ((map['thumbnail_height'] ?? map['thumbnailHeight']) as num?)
+              ?.toInt(),
+      thumbnailWidth:
+          ((map['thumbnail_width'] ?? map['thumbnailWidth']) as num?)?.toInt(),
     );
   }
 
@@ -54,6 +65,8 @@ class PostMedia {
     int? width,
     String? type,
     String? thumbnailUrl,
+    int? thumbnailHeight,
+    int? thumbnailWidth,
   }) {
     return PostMedia(
       url: url ?? this.url,
@@ -61,6 +74,8 @@ class PostMedia {
       width: width ?? this.width,
       type: type ?? this.type,
       thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
+      thumbnailHeight: thumbnailHeight ?? this.thumbnailHeight,
+      thumbnailWidth: thumbnailWidth ?? this.thumbnailWidth,
     );
   }
 }
@@ -72,6 +87,8 @@ class PostMediaUpload {
   final int? height;
   final String type;
   final String? thumbnailLocalPath;
+  final int? thumbnailHeight;
+  final int? thumbnailWidth;
 
   const PostMediaUpload({
     required this.originalPath,
@@ -80,6 +97,8 @@ class PostMediaUpload {
     this.height,
     required this.type,
     this.thumbnailLocalPath,
+    this.thumbnailHeight,
+    this.thumbnailWidth,
   });
 
   bool get isImage => type == AppConstants.mediaTypeImage;
@@ -92,6 +111,8 @@ class PostMediaUpload {
       height: height,
       type: type,
       thumbnailUrl: thumbnailLocalPath,
+      thumbnailHeight: thumbnailHeight,
+      thumbnailWidth: thumbnailWidth,
     );
   }
 }

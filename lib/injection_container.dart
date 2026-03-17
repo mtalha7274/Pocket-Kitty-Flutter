@@ -32,6 +32,7 @@ import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/community_feed_view_model.dart';
 import 'viewmodels/conversations_view_model.dart';
 import 'viewmodels/create_post_view_model.dart';
+import 'viewmodels/feed_video_controller.dart';
 import 'viewmodels/location_search_view_model.dart';
 import 'viewmodels/messages_view_model.dart';
 import 'viewmodels/notifications_view_model.dart';
@@ -110,6 +111,7 @@ Future<void> initializeDependencies() async {
       sl<AuthRepository>(), sl<AuthRepoLocal>(), sl<StorageRepository>()));
   sl.registerFactory<CommunityFeedViewModel>(() =>
       CommunityFeedViewModel(sl<PostRepository>(), sl<LocationRepoLocal>()));
+  sl.registerFactory<FeedVideoController>(() => FeedVideoController());
   sl.registerFactory<ConversationsViewModel>(() => ConversationsViewModel(
       sl<ChatRepositoryRemote>(), sl<ChatPollingService>()));
   sl.registerLazySingleton<CreatePostViewModel>(

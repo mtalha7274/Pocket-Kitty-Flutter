@@ -21,6 +21,7 @@ class ImageViewerScreen extends StatefulWidget {
   final List<String> imageReferences;
   final int initialIndex;
   final String heroTagPrefix;
+  final String bucket;
 
   ImageViewerScreen({
     super.key,
@@ -28,6 +29,7 @@ class ImageViewerScreen extends StatefulWidget {
     List<String>? imageReferences,
     this.initialIndex = 0,
     this.heroTagPrefix = 'image_',
+    this.bucket = AppConstants.communityStorageBucket,
   })  : assert(
           imageReference != null ||
               (imageReferences != null && imageReferences.isNotEmpty),
@@ -348,7 +350,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
         child: SupabaseImage(
           key: Key(imageReference),
           imageReference: imageReference,
-          bucket: AppConstants.communityStorageBucket,
+          bucket: widget.bucket,
         ),
       ),
     );

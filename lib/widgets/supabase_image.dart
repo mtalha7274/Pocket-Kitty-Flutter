@@ -4,18 +4,13 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/theme/base.dart';
+import '../core/constants/app_constants.dart';
 import '../core/extensions/int.dart';
 import '../viewmodels/providers/theme_provider.dart';
-
-enum SupabaseImageType {
-  public,
-  private,
-}
 
 class SupabaseImage extends StatefulWidget {
   final String imageReference;
   final String bucket;
-  final SupabaseImageType imageType;
   final BoxFit fit;
   final double? width;
   final double? height;
@@ -26,7 +21,6 @@ class SupabaseImage extends StatefulWidget {
     super.key,
     required this.imageReference,
     required this.bucket,
-    this.imageType = SupabaseImageType.public,
     this.fit = BoxFit.cover,
     this.width,
     this.height,
@@ -91,7 +85,7 @@ class _SupabaseImageState extends State<SupabaseImage> {
       final supabase = Supabase.instance.client;
       final String imageUrl;
 
-      if (widget.imageType == SupabaseImageType.public) {
+      if (widget.bucket == AppConstants.communityStorageBucket) {
         imageUrl = supabase.storage
             .from(widget.bucket)
             .getPublicUrl(widget.imageReference);

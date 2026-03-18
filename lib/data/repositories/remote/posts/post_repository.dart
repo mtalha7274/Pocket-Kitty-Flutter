@@ -8,6 +8,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/view_constants.dart';
 import '../../../../core/resources/data_state.dart';
 import '../../../../core/resources/error_handler.dart';
+import '../../../../core/utils/community_storage_paths.dart';
 import '../../../../core/utils/enums.dart';
 import '../../../../models/post_models.dart';
 import '../../../../models/notifications_models.dart';
@@ -26,11 +27,11 @@ class PostRepository {
   }
 
   Future<DataState<List<PostMedia>>> uploadPostMedia({
+    required int userId,
     required int postId,
     required List<PostMediaUpload> mediaUploads,
   }) async {
     final uploadedMedia = <PostMedia>[];
-    final timestamp = DateTime.now().millisecondsSinceEpoch;
 
     for (int index = 0; index < mediaUploads.length; index++) {
       final mediaUpload = mediaUploads[index];
@@ -40,10 +41,14 @@ class PostRepository {
         return const DataFailed(ViewConstants.somethingWentWrong);
       }
 
-      final mediaExtension =
-          _normalizedExtension(mediaUpload.localFilePath, mediaUpload.type);
-      final mediaFilePath =
-          'posts/$postId/${timestamp}_${index + 1}$mediaExtension';
+      final mediaFilePath = CommunityStoragePaths.postMedia(
+        userId: userId,
+        postId: postId,
+        order: index + 1,
+        sourcePath: mediaUpload.localFilePath,
+        mediaType: mediaUpload.type,
+      );
+      final mediaExtension = path.extension(mediaFilePath).toLowerCase();
       final mediaUploadResult = await _storageRepository.uploadFile(
         bucket: AppConstants.communityStorageBucket,
         filePath: mediaFilePath,
@@ -69,12 +74,14 @@ class PostRepository {
           return const DataFailed(ViewConstants.somethingWentWrong);
         }
 
-        final thumbnailExtension = _normalizedExtension(
-          localThumbnailPath,
-          AppConstants.mediaTypeImage,
+        final uploadedThumbnailPath = CommunityStoragePaths.postThumbnail(
+          userId: userId,
+          postId: postId,
+          order: index + 1,
+          sourcePath: localThumbnailPath,
         );
-        final uploadedThumbnailPath =
-            'posts/$postId/${timestamp}_${index + 1}_thumbnail$thumbnailExtension';
+        final thumbnailExtension =
+            path.extension(uploadedThumbnailPath).toLowerCase();
 
         final thumbnailUploadResult = await _storageRepository.uploadFile(
           bucket: AppConstants.communityStorageBucket,
@@ -109,15 +116,6 @@ class PostRepository {
     }
 
     return DataSuccess(uploadedMedia);
-  }
-
-  String _normalizedExtension(String filePath, String mediaType) {
-    final extension = path.extension(filePath).toLowerCase();
-    if (extension.isNotEmpty) {
-      return extension;
-    }
-
-    return mediaType == AppConstants.mediaTypeVideo ? '.mp4' : '.webp';
   }
 
   String _contentTypeForExtension(String extension, String mediaType) {

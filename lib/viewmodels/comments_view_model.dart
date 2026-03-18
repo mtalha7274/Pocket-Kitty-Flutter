@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/resources/data_state.dart';
+import '../../core/utils/community_storage_paths.dart';
 import '../../data/repositories/remote/posts/post_repository.dart';
 import '../../data/repositories/remote/storage/storage_repository.dart';
 import '../../models/post_models.dart';
@@ -319,9 +320,11 @@ class CommentsViewModel extends ChangeNotifier {
       if (imagePath != null) {
         final file = File(imagePath);
         if (await file.exists()) {
-          final timestamp = DateTime.now().millisecondsSinceEpoch;
-          final fileName = '$timestamp.webp';
-          final filePath = 'comments/$newCommentId/$fileName';
+          final filePath = CommunityStoragePaths.commentMedia(
+            userId: appUser.id!,
+            commentId: newCommentId,
+            sourcePath: imagePath,
+          );
 
           final uploadResult = await _storageRepository.uploadImage(
             bucket: AppConstants.communityStorageBucket,

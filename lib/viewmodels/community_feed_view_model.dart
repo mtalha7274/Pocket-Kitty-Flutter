@@ -321,6 +321,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
     final postId = result.data!.id!;
     if (mediaUploads.isNotEmpty) {
       final uploadResult = await _postRepository.uploadPostMedia(
+        userId: appUser.id!,
         postId: postId,
         mediaUploads: mediaUploads,
       );

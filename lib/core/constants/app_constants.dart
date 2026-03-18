@@ -98,6 +98,7 @@ class AppConstants {
   static const String markMessagesReadRpc = 'mark_messages_read';
   // Supabase Storage
   static const String communityStorageBucket = 'community';
+  static const String chatStorageBucket = 'chat';
 
   // Other Constants
   static const String mediaTypeImage = 'image';

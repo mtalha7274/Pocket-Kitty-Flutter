@@ -13,6 +13,7 @@ class StorageRepository {
     required String filePath,
     required File file,
     required String contentType,
+    bool upsert = false,
   }) async {
     return await ErrorHandler.onNetworkRequest<String>(
       fetch: () async {
@@ -21,7 +22,7 @@ class StorageRepository {
               await file.readAsBytes(),
               fileOptions: FileOptions(
                 contentType: contentType,
-                upsert: false,
+                upsert: upsert,
               ),
             );
 
@@ -35,6 +36,7 @@ class StorageRepository {
     required List<String> filePaths,
     required List<File> files,
     required String contentType,
+    bool upsert = false,
   }) async {
     return await ErrorHandler.onNetworkRequest<List<String>>(
       fetch: () async {
@@ -52,7 +54,7 @@ class StorageRepository {
                   await file.readAsBytes(),
                   fileOptions: FileOptions(
                     contentType: contentType,
-                    upsert: false,
+                    upsert: upsert,
                   ),
                 )
                 .then((_) => filePath),
@@ -70,12 +72,14 @@ class StorageRepository {
     required String filePath,
     required File file,
     String? contentType,
+    bool upsert = false,
   }) async {
     return uploadFile(
       bucket: bucket,
       filePath: filePath,
       file: file,
       contentType: contentType ?? 'image/webp',
+      upsert: upsert,
     );
   }
 
@@ -84,12 +88,14 @@ class StorageRepository {
     required List<String> filePaths,
     required List<File> files,
     String? contentType,
+    bool upsert = false,
   }) async {
     return uploadFiles(
       bucket: bucket,
       filePaths: filePaths,
       files: files,
       contentType: contentType ?? 'image/webp',
+      upsert: upsert,
     );
   }
 

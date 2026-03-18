@@ -54,6 +54,14 @@ class ErrorHandler {
         stackTrace: s,
       );
       return DataFailed(defaultCatchPhrase);
+    } on StorageException catch (e, s) {
+      _showErrorInConsole(
+        error: 'StorageException: ${e.message}'
+            '\nError: ${e.error}'
+            '\nStatusCode: ${e.statusCode}',
+        stackTrace: s,
+      );
+      return DataFailed(defaultCatchPhrase);
     } catch (e, s) {
       final rawError = e.toString();
       final errorMessage = resolveErrorMessage(rawError);

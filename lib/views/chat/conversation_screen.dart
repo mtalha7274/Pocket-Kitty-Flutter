@@ -982,7 +982,8 @@ class _ChatScreenState extends State<ConversationScreen> {
 
   String _resolveStorageBucket(String mediaUrl) {
     if (!_isRemotePath(mediaUrl)) {
-      return mediaUrl.startsWith('${AppConstants.chatStorageBucket}/')
+      return RegExp(r'^\d+/').hasMatch(mediaUrl) ||
+              mediaUrl.startsWith('${AppConstants.chatStorageBucket}/')
           ? AppConstants.chatStorageBucket
           : AppConstants.communityStorageBucket;
     }

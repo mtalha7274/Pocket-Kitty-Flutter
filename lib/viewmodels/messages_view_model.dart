@@ -568,7 +568,7 @@ class MessagesViewModel extends ChangeNotifier {
     final extension = path.extension(sourcePath).toLowerCase();
     final normalizedExtension = extension.isEmpty ? '.jpg' : extension;
     final timestamp = DateTime.now().millisecondsSinceEpoch;
-    return '${AppConstants.chatStorageBucket}/$conversationId/${timestamp}_$timestamp$normalizedExtension';
+    return '$conversationId/$timestamp$normalizedExtension';
   }
 
   String _resolveImageContentType(String filePath) {

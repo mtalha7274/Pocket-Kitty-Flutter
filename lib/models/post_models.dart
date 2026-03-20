@@ -1,11 +1,6 @@
 import '../core/constants/app_constants.dart';
 import '../core/utils/enums.dart';
 
-PostTopic _parseTopic(dynamic value) {
-  if (value == null) return PostTopic.funnyAndCute;
-  return PostTopic.fromString(value.toString());
-}
-
 class PostMedia {
   final String url;
   final int? height;
@@ -125,7 +120,10 @@ class Post {
   final String? title;
   final String content;
   final List<PostMedia>? mediaUrls;
-  final PostTopic topic;
+  final int? topicId;
+  final String? topicName;
+  final String? topicSlug;
+  final bool? topicIsOfficial;
   final PostStatus? status;
   final String? moderationNote;
   final DateTime? createdAt;
@@ -142,7 +140,10 @@ class Post {
     this.title,
     required this.content,
     this.mediaUrls,
-    required this.topic,
+    this.topicId,
+    this.topicName,
+    this.topicSlug,
+    this.topicIsOfficial,
     this.status = PostStatus.approved,
     this.moderationNote,
     this.createdAt,
@@ -163,7 +164,7 @@ class Post {
       'content': content,
       if (mediaUrls != null)
         'media_urls': mediaUrls!.map((m) => m.toJson()).toList(),
-      'topic': topic.value,
+      if (topicId != null) 'topic_id': topicId,
       if (status != null) 'post_status': status!.value,
       if (moderationNote != null) 'moderation_note': moderationNote,
       'updated_at': updatedAt.toUtc().toIso8601String(),
@@ -184,8 +185,11 @@ class Post {
               .map((item) => PostMedia.fromJson(item))
               .toList()
           : null,
-      topic: _parseTopic(json['topic']),
-      status: json['status'] != null
+      topicId: (json['topic_id'] as num?)?.toInt(),
+      topicName: json['topic_name'] as String?,
+      topicSlug: json['topic_slug'] as String?,
+      topicIsOfficial: json['topic_is_official'] as bool?,
+      status: json['post_status'] != null
           ? PostStatus.fromString(json['post_status'] as String)
           : null,
       moderationNote: json['moderation_note'] as String?,
@@ -208,7 +212,10 @@ class Post {
     String? title,
     String? content,
     List<PostMedia>? mediaUrls,
-    PostTopic? topic,
+    int? topicId,
+    String? topicName,
+    String? topicSlug,
+    bool? topicIsOfficial,
     PostStatus? status,
     String? moderationNote,
     DateTime? createdAt,
@@ -227,7 +234,10 @@ class Post {
       title: title ?? this.title,
       content: content ?? this.content,
       mediaUrls: mediaUrls ?? this.mediaUrls,
-      topic: topic ?? this.topic,
+      topicId: topicId ?? this.topicId,
+      topicName: topicName ?? this.topicName,
+      topicSlug: topicSlug ?? this.topicSlug,
+      topicIsOfficial: topicIsOfficial ?? this.topicIsOfficial,
       status: status ?? this.status,
       moderationNote: moderationNote ?? this.moderationNote,
       createdAt: createdAt ?? this.createdAt,

@@ -382,6 +382,8 @@ class _PostCardState extends State<PostCard> {
     final hasTitle = postTitle != null && postTitle.isNotEmpty;
     final hasContent = widget.post.content.isNotEmpty;
     final hasTextSection = hasTitle || hasContent;
+    final topicName = widget.post.topicName?.trim();
+    final hasTopic = topicName != null && topicName.isNotEmpty;
 
     final isUploading = widget.post.isUploading;
 
@@ -436,22 +438,26 @@ class _PostCardState extends State<PostCard> {
                               Row(
                                 children: [
                                   Text(
-                                    "$timeAgo • ",
+                                    hasTopic ? "$timeAgo • " : timeAgo,
                                     style: theme.themeData.textTheme.bodySmall
                                         ?.copyWith(
                                       color: theme.subText,
                                       fontSize: AppConstants.font12Px.f,
                                     ),
                                   ),
-                                  TranslatedText(
-                                    widget.post.topic.localizedString,
-                                    style: theme.themeData.textTheme.bodySmall
-                                        ?.copyWith(
-                                      color: widget.post.topic.color,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: AppConstants.font12Px.f,
+                                  if (hasTopic)
+                                    Text(
+                                      topicName,
+                                      style: theme.themeData.textTheme.bodySmall
+                                          ?.copyWith(
+                                        color:
+                                            widget.post.topicIsOfficial == true
+                                                ? theme.primary
+                                                : theme.subText,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: AppConstants.font12Px.f,
+                                      ),
                                     ),
-                                  ),
                                 ],
                               ),
                             ],

@@ -92,6 +92,8 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
       authViewModel: authViewModel,
       storageRepository: sl<StorageRepository>(),
       locationRepoLocal: sl(),
+      topicsLocalRepo: sl(),
+      topicsRemoteRepo: sl(),
       postId: widget.postId,
       notificationType: widget.notificationType,
       targetCommentId: widget.targetCommentId,

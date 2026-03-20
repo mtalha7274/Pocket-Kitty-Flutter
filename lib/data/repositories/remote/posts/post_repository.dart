@@ -183,7 +183,8 @@ class PostRepository {
   Future<DataState<List<Post>>> getPosts({
     required int limit,
     DateTime? lastCreatedAt,
-    PostTopic? topic,
+    int? topicId,
+    String? topicSlug,
     int? cityId,
     int? countryId,
   }) async {
@@ -191,8 +192,10 @@ class PostRepository {
       fetch: () async {
         var query = _supabase.from(AppConstants.postsFeedView).select();
 
-        if (topic != null) {
-          query = query.eq('topic', topic.value);
+        if (topicId != null) {
+          query = query.eq('topic_id', topicId);
+        } else if (topicSlug != null) {
+          query = query.eq('topic_slug', topicSlug);
         }
 
         if (cityId != null) {

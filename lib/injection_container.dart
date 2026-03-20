@@ -14,6 +14,7 @@ import 'data/managers/remote/dio_api_manager.dart';
 import 'data/repositories/local/auth/auth_repo_local.dart';
 import 'data/repositories/local/language.dart';
 import 'data/repositories/local/location/location_repo_local.dart';
+import 'data/repositories/local/posts/topics_local_repo.dart';
 import 'data/repositories/local/theme.dart';
 import 'data/repositories/remote/settings/country.dart';
 import 'models/settings.dart';
@@ -25,6 +26,7 @@ import 'data/repositories/remote/chat_repository_remote.dart';
 import 'data/repositories/remote/location/location_repository.dart';
 import 'data/repositories/remote/notifications/notification_repository.dart';
 import 'data/repositories/remote/posts/post_repository.dart';
+import 'data/repositories/remote/posts/topics_remote_repo.dart';
 import 'data/repositories/remote/posts/user_repository.dart';
 import 'data/repositories/remote/storage/storage_repository.dart';
 import 'services/chat_polling_service.dart';
@@ -81,6 +83,8 @@ Future<void> initializeDependencies() async {
   sl.registerSingleton<AuthRepoLocal>(AuthRepoLocal(sl<LocalStorageManager>()));
   sl.registerSingleton<LocationRepoLocal>(
       LocationRepoLocal(sl<LocalStorageManager>()));
+  sl.registerSingleton<TopicsLocalRepo>(
+      TopicsLocalRepo(sl<LocalStorageManager>()));
 
   // Supabase & Auth
   sl.registerLazySingleton(() => Supabase.instance.client);
@@ -93,6 +97,7 @@ Future<void> initializeDependencies() async {
   sl.registerLazySingleton<ChatPollingService>(
       () => ChatPollingService(sl<ChatRepositoryRemote>()));
   sl.registerLazySingleton<PostRepository>(() => PostRepository(sl(), sl()));
+  sl.registerLazySingleton<TopicsRemoteRepo>(() => TopicsRemoteRepo(sl()));
   sl.registerLazySingleton<UserRepository>(() => UserRepository(sl()));
   sl.registerLazySingleton<StorageRepository>(() => StorageRepository(sl()));
   sl.registerLazySingleton<LocationRepository>(() => LocationRepository(sl()));
@@ -109,13 +114,19 @@ Future<void> initializeDependencies() async {
       () => InfoProvider(sl<CountryRepo>(), sl<LocalStorageManager>()));
   sl.registerFactory<AuthViewModel>(() => AuthViewModel(
       sl<AuthRepository>(), sl<AuthRepoLocal>(), sl<StorageRepository>()));
-  sl.registerFactory<CommunityFeedViewModel>(() =>
-      CommunityFeedViewModel(sl<PostRepository>(), sl<LocationRepoLocal>()));
+  sl.registerFactory<CommunityFeedViewModel>(() => CommunityFeedViewModel(
+      sl<PostRepository>(),
+      sl<LocationRepoLocal>(),
+      sl<TopicsLocalRepo>(),
+      sl<TopicsRemoteRepo>()));
   sl.registerFactory<FeedVideoController>(() => FeedVideoController());
   sl.registerFactory<ConversationsViewModel>(() => ConversationsViewModel(
       sl<ChatRepositoryRemote>(), sl<ChatPollingService>()));
-  sl.registerLazySingleton<CreatePostViewModel>(
-      () => CreatePostViewModel(sl<PostRepository>()));
+  sl.registerLazySingleton<CreatePostViewModel>(() => CreatePostViewModel(
+        sl<PostRepository>(),
+        sl<TopicsLocalRepo>(),
+        sl<TopicsRemoteRepo>(),
+      ));
   sl.registerFactory<LocationSearchViewModel>(() => LocationSearchViewModel(
       sl<LocationRepository>(), sl<LocalStorageManager>()));
   sl.registerFactory<MessagesViewModel>(() => MessagesViewModel(

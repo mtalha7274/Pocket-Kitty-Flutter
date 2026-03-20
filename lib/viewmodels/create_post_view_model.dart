@@ -1,33 +1,150 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 
-import '../../config/config.dart';
-import '../../core/resources/data_state.dart';
-import '../../data/repositories/remote/posts/post_repository.dart';
-import '../../models/post_models.dart';
+import '../config/config.dart';
 import '../core/constants/view_constants.dart';
+import '../core/resources/data_state.dart';
 import '../core/utils/enums.dart';
+import '../data/models/post_topic_model.dart';
+import '../data/repositories/local/posts/topics_local_repo.dart';
+import '../data/repositories/remote/posts/post_repository.dart';
+import '../data/repositories/remote/posts/topics_remote_repo.dart';
 import '../main.dart';
+import '../models/post_models.dart';
 import 'auth_view_model.dart';
 
 class CreatePostViewModel extends ChangeNotifier {
   final PostRepository _postRepository;
+  final TopicsLocalRepo _topicsLocalRepo;
+  final TopicsRemoteRepo _topicsRemoteRepo;
 
   bool _isCreating = false;
+  bool _isTopicsLoading = false;
   double _progress = 0.0;
   String? _errorMessage;
+  final List<PostTopicModel> _topics = [];
+  PostTopicModel? _selectedTopic;
+  Future<void>? _topicsLoadFuture;
+  bool _hasTriggeredSilentTopicsRefresh = false;
 
-  CreatePostViewModel(this._postRepository);
+  CreatePostViewModel(
+    this._postRepository,
+    this._topicsLocalRepo,
+    this._topicsRemoteRepo,
+  ) {
+    _hydrateTopicsFromCache();
+  }
 
   bool get isCreating => _isCreating;
+  bool get isTopicsLoading => _isTopicsLoading;
   double get progress => _progress;
   String? get errorMessage => _errorMessage;
+  List<PostTopicModel> get topics => List.unmodifiable(_topics);
+  PostTopicModel? get selectedTopic => _selectedTopic;
+
+  void _hydrateTopicsFromCache() {
+    final cachedTopics = _topicsLocalRepo.getTopics();
+    if (cachedTopics == null || cachedTopics.isEmpty) {
+      return;
+    }
+
+    _applyTopics(cachedTopics);
+    _refreshTopicsInBackground();
+  }
+
+  Future<void> ensureTopicsLoaded() async {
+    if (_topics.isNotEmpty) {
+      _refreshTopicsInBackground();
+      return;
+    }
+
+    if (_topicsLoadFuture != null) {
+      return _topicsLoadFuture!;
+    }
+
+    final future = _loadTopicsFromRemote(silent: false);
+    _topicsLoadFuture = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_topicsLoadFuture, future)) {
+        _topicsLoadFuture = null;
+      }
+    }
+  }
+
+  void _refreshTopicsInBackground() {
+    if (_hasTriggeredSilentTopicsRefresh) {
+      return;
+    }
+
+    _hasTriggeredSilentTopicsRefresh = true;
+    unawaited(_loadTopicsFromRemote(silent: true));
+  }
+
+  Future<void> _loadTopicsFromRemote({required bool silent}) async {
+    if (!silent) {
+      _isTopicsLoading = true;
+      notifyListeners();
+    }
+
+    try {
+      final topics = await _topicsRemoteRepo.getTopics();
+      _applyTopics(topics);
+      unawaited(_topicsLocalRepo.saveTopics(topics));
+      notifyListeners();
+    } catch (_) {
+      // Keep the cached topics if available and avoid interrupting post flow.
+    } finally {
+      if (!silent) {
+        _isTopicsLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  void _applyTopics(List<PostTopicModel> topics) {
+    _topics
+      ..clear()
+      ..addAll(topics);
+
+    if (_topics.isEmpty) {
+      _selectedTopic = null;
+      return;
+    }
+
+    final selectedTopicId = _selectedTopic?.id;
+    if (selectedTopicId == null) {
+      _selectedTopic = _topics.first;
+      return;
+    }
+
+    for (final topic in _topics) {
+      if (topic.id == selectedTopicId) {
+        _selectedTopic = topic;
+        return;
+      }
+    }
+
+    _selectedTopic = _topics.first;
+  }
+
+  void setTopic(PostTopicModel topic) {
+    if (_selectedTopic?.id == topic.id) {
+      return;
+    }
+
+    _selectedTopic = topic;
+    notifyListeners();
+  }
 
   Future<DataState<Post>> createPost({
     String? title,
     required String content,
-    required PostTopic topic,
     required List<PostMediaUpload> mediaUploads,
+    PostTopicModel? topic,
   }) async {
     _isCreating = true;
     _progress = 0.0;
@@ -47,13 +164,17 @@ class CreatePostViewModel extends ChangeNotifier {
 
     final now = DateTime.now();
     final normalizedTitle = title?.trim();
+    final selectedTopic = topic ?? _selectedTopic;
     final post = Post(
       authorId: appUser.id!,
       title: (normalizedTitle == null || normalizedTitle.isEmpty)
           ? null
           : normalizedTitle,
       content: content,
-      topic: topic,
+      topicId: selectedTopic?.id,
+      topicName: selectedTopic?.name,
+      topicSlug: selectedTopic?.slug,
+      topicIsOfficial: selectedTopic?.isOfficial,
       mediaUrls: null,
       status: Config.debug ? PostStatus.approved : PostStatus.pendingAi,
       updatedAt: now,
@@ -135,6 +256,7 @@ class CreatePostViewModel extends ChangeNotifier {
     _isCreating = false;
     _progress = 0.0;
     _errorMessage = null;
+    _selectedTopic = _topics.isNotEmpty ? _topics.first : null;
     notifyListeners();
   }
 }

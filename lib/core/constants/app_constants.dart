@@ -98,8 +98,16 @@ class AppConstants {
   static const String markMessagesReadRpc = 'mark_messages_read';
   // Supabase Storage
   static const String communityStorageBucket = 'community';
+  static const String chatStorageBucket = 'chat';
 
   // Other Constants
+  static const String mediaTypeImage = 'image';
+  static const String mediaTypeVideo = 'video';
+  static const int maxPostMediaCount = 4;
+  static const int maxVideoDurationMs = 31000;
+  static const double videoAutoplayVisibilityThreshold = 0.7;
+  static const double singleMediaMinHeightFactor = 0.30;
+  static const double singleMediaMaxHeightFactor = 0.70;
 }
 
 class ConversationFields {

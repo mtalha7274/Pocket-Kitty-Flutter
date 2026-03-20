@@ -181,6 +181,7 @@ otherTopics,Others
 story,Story
 somethingWentWrong,Something went wrong. Please try again.
 failedToUpdateUser,Failed to update user
+videoTooLong,Videos must be 30 seconds or shorter.
 worldwide,Worldwide
 searchLocation,Select Location
 searchLocationHint,Search city

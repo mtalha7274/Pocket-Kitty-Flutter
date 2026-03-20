@@ -206,7 +206,7 @@ class MessagesViewModel extends ChangeNotifier {
       sourcePath: filePath,
     );
     final uploadResult = await _storageRepository.uploadImage(
-      bucket: AppConstants.communityStorageBucket,
+      bucket: AppConstants.chatStorageBucket,
       filePath: storagePath,
       file: file,
       contentType: _resolveImageContentType(filePath),
@@ -271,7 +271,7 @@ class MessagesViewModel extends ChangeNotifier {
     }
     if (uploadedFilePath != null) {
       await _storageRepository.deleteImage(
-        bucket: AppConstants.communityStorageBucket,
+        bucket: AppConstants.chatStorageBucket,
         filePath: uploadedFilePath,
       );
     }
@@ -568,7 +568,7 @@ class MessagesViewModel extends ChangeNotifier {
     final extension = path.extension(sourcePath).toLowerCase();
     final normalizedExtension = extension.isEmpty ? '.jpg' : extension;
     final timestamp = DateTime.now().millisecondsSinceEpoch;
-    return '${AppConstants.messagesTable}/$conversationId/${timestamp}_$timestamp$normalizedExtension';
+    return '$conversationId/$timestamp$normalizedExtension';
   }
 
   String _resolveImageContentType(String filePath) {

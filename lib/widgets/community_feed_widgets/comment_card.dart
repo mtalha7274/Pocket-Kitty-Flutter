@@ -2,15 +2,18 @@ import 'dart:io';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:video_player/video_player.dart';
 import '../../config/theme/fonts.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/view_constants.dart';
+import '../../core/utils/community_video_controller_cache.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
 import '../../config/router/app_router.dart';
 import '../../config/theme/base.dart';
 import '../../core/utils/time_utils.dart';
+import '../../core/utils/ui_utils.dart';
 import '../../models/post_models.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/link_rich_text.dart';
@@ -18,6 +21,7 @@ import '../../widgets/profile_avatar.dart';
 import '../../widgets/supabase_image.dart';
 import '../../widgets/translated_text.dart';
 import '../../../views/community/image_viewer_screen.dart';
+import '../../../views/feed/video_viewer_screen.dart';
 
 class CommentCard extends StatelessWidget {
   final PostComment comment;
@@ -40,7 +44,7 @@ class CommentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
-    final imageMediaItems = comment.mediaUrls ?? const <PostMedia>[];
+    final mediaItems = comment.mediaUrls ?? const <PostMedia>[];
     final timeAgo = comment.createdAt != null
         ? formatTimeAgo(comment.createdAt!)
         : ViewConstants.unknownTime.tr();
@@ -118,12 +122,11 @@ class CommentCard extends StatelessWidget {
                         style: AppFonts.text,
                         theme: theme,
                       ),
-                    if (comment.content.isNotEmpty &&
-                        imageMediaItems.isNotEmpty)
+                    if (comment.content.isNotEmpty && mediaItems.isNotEmpty)
                       SizedBox(height: AppConstants.gap8Px.h),
-                    if (imageMediaItems.isNotEmpty)
-                      _buildCommentImage(context, theme, imageMediaItems, 0),
-                    if (imageMediaItems.isNotEmpty)
+                    if (mediaItems.isNotEmpty)
+                      _buildCommentMedia(context, theme, mediaItems, 0),
+                    if (mediaItems.isNotEmpty)
                       SizedBox(height: AppConstants.gap8Px.h),
                     SizedBox(height: AppConstants.gap8Px.h),
                     Row(
@@ -195,17 +198,19 @@ class CommentCard extends StatelessWidget {
     );
   }
 
-  Widget _buildCommentImage(BuildContext context, BaseTheme theme,
-      List<PostMedia> imageMediaItems, int index) {
-    final mediaItem = imageMediaItems[index];
+  Widget _buildCommentMedia(BuildContext context, BaseTheme theme,
+      List<PostMedia> mediaItems, int index) {
+    final mediaItem = mediaItems[index];
+    if (mediaItem.isVideo) {
+      return _buildCommentVideo(context, theme, mediaItem);
+    }
+
     final imageUrl = mediaItem.url;
 
-    // Use dimensions from metadata if available (height max 300, matching post_card roughly)
     double? displayHeight;
     if (mediaItem.height != null && mediaItem.width != null) {
       final aspect = mediaItem.width! / mediaItem.height!;
-      final screenWidth =
-          MediaQuery.of(context).size.width - 64.w; // approx padding
+      final screenWidth = MediaQuery.of(context).size.width - 64.w;
       displayHeight = screenWidth / aspect;
       if (displayHeight > 300.h) displayHeight = 300.h;
     }
@@ -213,11 +218,15 @@ class CommentCard extends StatelessWidget {
     return GestureDetector(
       onTap: () {
         if (comment.isUploading) return;
+        final imageMediaItems =
+            mediaItems.where((media) => media.isImage).toList();
+        final imageIndex =
+            mediaItems.take(index).where((media) => media.isImage).length;
         AppRouter.push(
           context,
           ImageViewerScreen(
             imageReferences: imageMediaItems.map((m) => m.url).toList(),
-            initialIndex: index,
+            initialIndex: imageIndex,
           ),
           transition: RouteTransition.fade,
         );
@@ -249,5 +258,142 @@ class CommentCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Widget _buildCommentVideo(
+    BuildContext context,
+    BaseTheme theme,
+    PostMedia mediaItem,
+  ) {
+    final thumbnailReference = mediaItem.thumbnailUrl;
+    double? displayHeight;
+    if (mediaItem.height != null && mediaItem.width != null) {
+      final aspect = mediaItem.width! / mediaItem.height!;
+      final screenWidth = MediaQuery.of(context).size.width - 64.w;
+      displayHeight = screenWidth / aspect;
+      if (displayHeight > 300.h) displayHeight = 300.h;
+    }
+
+    final placeholder = Container(
+      width: double.infinity,
+      height: displayHeight ?? 200.h,
+      color: Colors.black,
+      child: Center(
+        child: Icon(
+          Icons.play_circle_outline,
+          color: Colors.white,
+          size: 44.d,
+        ),
+      ),
+    );
+
+    final thumbnail = comment.isUploading
+        ? (thumbnailReference != null
+            ? Image.file(
+                File(thumbnailReference),
+                width: double.infinity,
+                height: displayHeight,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => placeholder,
+              )
+            : placeholder)
+        : (thumbnailReference != null
+            ? SupabaseImage(
+                key: Key(thumbnailReference),
+                imageReference: thumbnailReference,
+                bucket: AppConstants.communityStorageBucket,
+                width: double.infinity,
+                height: displayHeight,
+                fit: BoxFit.cover,
+                placeholder: placeholder,
+                errorWidget: placeholder,
+              )
+            : placeholder);
+
+    return GestureDetector(
+      onTap: () => _openVideoViewer(context, mediaItem),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppConstants.radius10Px),
+        child: Stack(
+          children: [
+            thumbnail,
+            Positioned.fill(
+              child: Center(
+                child: Icon(
+                  Icons.play_circle_outline,
+                  color: Colors.white,
+                  size: 44.d,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openVideoViewer(
+      BuildContext context, PostMedia mediaItem) async {
+    final rootNavigator = Navigator.of(context, rootNavigator: true);
+    var isLoadingDialogVisible = true;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      useRootNavigator: true,
+      builder: (dialogContext) => const Material(
+        color: Colors.black,
+        child: Center(
+          child: Icon(
+            Icons.play_circle_outline,
+            color: Colors.white,
+            size: 56,
+          ),
+        ),
+      ),
+    );
+
+    VideoPlayerController? controller;
+
+    try {
+      controller =
+          await CommunityVideoControllerCache.instance.acquireConfigured(
+        bucket: AppConstants.communityStorageBucket,
+        storagePath: mediaItem.url,
+        volume: 1,
+      );
+      if (isLoadingDialogVisible) {
+        rootNavigator.pop();
+        isLoadingDialogVisible = false;
+      }
+
+      if (!context.mounted) {
+        return;
+      }
+
+      await AppRouter.push(
+        context,
+        VideoViewerScreen(
+          controller: controller,
+          ownsController: false,
+          thumbnailUrl: mediaItem.thumbnailUrl,
+          thumbnailWidth: mediaItem.thumbnailWidth,
+          thumbnailHeight: mediaItem.thumbnailHeight,
+        ),
+        transition: RouteTransition.fade,
+      );
+    } catch (_) {
+      if (isLoadingDialogVisible) {
+        rootNavigator.pop();
+        isLoadingDialogVisible = false;
+      }
+      showToast(ViewConstants.somethingWentWrong);
+    } finally {
+      if (controller != null) {
+        CommunityVideoControllerCache.instance.release(
+          bucket: AppConstants.communityStorageBucket,
+          storagePath: mediaItem.url,
+        );
+      }
+    }
   }
 }

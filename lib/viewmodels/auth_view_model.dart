@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as path;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/constants/view_constants.dart';
 import '../core/utils/enums.dart';
 import '../core/utils/helpers.dart';
+import '../core/utils/community_storage_paths.dart';
 import '../core/constants/app_constants.dart';
 import '../core/resources/data_state.dart';
 import '../core/services/firebase_messaging_service.dart';
@@ -253,7 +255,8 @@ class AuthViewModel extends ChangeNotifier {
     String? photoPath,
   }) async {
     final existingUser = _appUser;
-    if (existingUser == null) {
+    final userId = existingUser?.id;
+    if (existingUser == null || userId == null) {
       return const DataFailed(ViewConstants.userNotFound);
     }
 
@@ -261,12 +264,17 @@ class AuthViewModel extends ChangeNotifier {
 
     String? photoUrl = existingUser.photoUrl;
     if (photoPath != null && photoPath.isNotEmpty) {
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final imagePath = 'users/${existingUser.authId}/profile_$timestamp.webp';
+      final cacheBuster = DateTime.now().millisecondsSinceEpoch;
+      final imagePath = CommunityStoragePaths.userAvatar(
+        userId: userId,
+        sourcePath: photoPath,
+      );
       final uploadResult = await _storageRepository.uploadImage(
         bucket: AppConstants.communityStorageBucket,
         filePath: imagePath,
         file: File(photoPath),
+        contentType: _resolveImageContentType(photoPath),
+        upsert: true,
       );
 
       if (uploadResult is DataFailed) {
@@ -278,6 +286,7 @@ class AuthViewModel extends ChangeNotifier {
         photoUrl = Supabase.instance.client.storage
             .from(AppConstants.communityStorageBucket)
             .getPublicUrl(uploadResult.data!);
+        photoUrl = '$photoUrl?v=$cacheBuster';
       }
     }
 
@@ -300,5 +309,25 @@ class AuthViewModel extends ChangeNotifier {
     }
 
     return updateResult;
+  }
+
+  String _resolveImageContentType(String filePath) {
+    switch (path.extension(filePath).toLowerCase()) {
+      case '.jpg':
+      case '.jpeg':
+        return 'image/jpeg';
+      case '.png':
+        return 'image/png';
+      case '.gif':
+        return 'image/gif';
+      case '.webp':
+        return 'image/webp';
+      case '.heic':
+        return 'image/heic';
+      case '.heif':
+        return 'image/heif';
+      default:
+        return 'image/webp';
+    }
   }
 }

@@ -807,6 +807,7 @@ class _ChatScreenState extends State<ConversationScreen> {
         final normalizedUrl = media.url.trim();
         final borderRadius = BorderRadius.circular(12.d);
         final imageReference = _extractStorageReference(normalizedUrl);
+        final storageBucket = _resolveStorageBucket(normalizedUrl);
         final localPreviewPath = media.localPreviewPath;
         final displayHeight = _resolveMessageMediaHeight(
           media: media,
@@ -858,7 +859,7 @@ class _ChatScreenState extends State<ConversationScreen> {
             SupabaseImage(
               key: Key(imageReference),
               imageReference: imageReference,
-              bucket: AppConstants.communityStorageBucket,
+              bucket: storageBucket,
               width: double.infinity,
               height: displayHeight,
               fit: BoxFit.cover,
@@ -912,6 +913,7 @@ class _ChatScreenState extends State<ConversationScreen> {
               context,
               ImageViewerScreen(
                 imageReference: imageReference,
+                bucket: storageBucket,
               ),
               transition: RouteTransition.fade,
             );
@@ -961,15 +963,39 @@ class _ChatScreenState extends State<ConversationScreen> {
     }
 
     final pathSegments = uri.pathSegments;
-    final bucketIndex =
-        pathSegments.indexOf(AppConstants.communityStorageBucket);
-    if (bucketIndex == -1 || bucketIndex >= pathSegments.length - 1) {
-      return null;
+    for (final bucket in [
+      AppConstants.chatStorageBucket,
+      AppConstants.communityStorageBucket,
+    ]) {
+      final bucketIndex = pathSegments.indexOf(bucket);
+      if (bucketIndex == -1 || bucketIndex >= pathSegments.length - 1) {
+        continue;
+      }
+
+      return Uri.decodeComponent(
+        pathSegments.skip(bucketIndex + 1).join('/'),
+      );
     }
 
-    return Uri.decodeComponent(
-      pathSegments.skip(bucketIndex + 1).join('/'),
-    );
+    return null;
+  }
+
+  String _resolveStorageBucket(String mediaUrl) {
+    if (!_isRemotePath(mediaUrl)) {
+      return RegExp(r'^\d+/').hasMatch(mediaUrl) ||
+              mediaUrl.startsWith('${AppConstants.chatStorageBucket}/')
+          ? AppConstants.chatStorageBucket
+          : AppConstants.communityStorageBucket;
+    }
+
+    final uri = Uri.tryParse(mediaUrl);
+    if (uri == null) {
+      return AppConstants.communityStorageBucket;
+    }
+
+    return uri.pathSegments.contains(AppConstants.chatStorageBucket)
+        ? AppConstants.chatStorageBucket
+        : AppConstants.communityStorageBucket;
   }
 }
 

@@ -1,3 +1,4 @@
+import '../core/constants/app_constants.dart';
 import '../core/utils/enums.dart';
 
 PostTopic _parseTopic(dynamic value) {
@@ -9,18 +10,33 @@ class PostMedia {
   final String url;
   final int? height;
   final int? width;
+  final String type;
+  final String? thumbnailUrl;
+  final int? thumbnailHeight;
+  final int? thumbnailWidth;
 
   PostMedia({
     required this.url,
     this.height,
     this.width,
+    this.type = AppConstants.mediaTypeImage,
+    this.thumbnailUrl,
+    this.thumbnailHeight,
+    this.thumbnailWidth,
   });
+
+  bool get isImage => type == AppConstants.mediaTypeImage;
+  bool get isVideo => type == AppConstants.mediaTypeVideo;
 
   Map<String, dynamic> toJson() {
     return {
       'url': url,
       if (height != null) 'height': height,
       if (width != null) 'width': width,
+      'type': type,
+      if (thumbnailUrl != null) 'thumbnail_url': thumbnailUrl,
+      if (thumbnailHeight != null) 'thumbnail_height': thumbnailHeight,
+      if (thumbnailWidth != null) 'thumbnail_width': thumbnailWidth,
     };
   }
 
@@ -31,8 +47,15 @@ class PostMedia {
     final map = json as Map<String, dynamic>;
     return PostMedia(
       url: map['url'] as String,
-      height: map['height'] as int?,
-      width: map['width'] as int?,
+      height: (map['height'] as num?)?.toInt(),
+      width: (map['width'] as num?)?.toInt(),
+      type: (map['type'] as String?) ?? AppConstants.mediaTypeImage,
+      thumbnailUrl: (map['thumbnail_url'] ?? map['thumbnailUrl']) as String?,
+      thumbnailHeight:
+          ((map['thumbnail_height'] ?? map['thumbnailHeight']) as num?)
+              ?.toInt(),
+      thumbnailWidth:
+          ((map['thumbnail_width'] ?? map['thumbnailWidth']) as num?)?.toInt(),
     );
   }
 
@@ -40,11 +63,56 @@ class PostMedia {
     String? url,
     int? height,
     int? width,
+    String? type,
+    String? thumbnailUrl,
+    int? thumbnailHeight,
+    int? thumbnailWidth,
   }) {
     return PostMedia(
       url: url ?? this.url,
       height: height ?? this.height,
       width: width ?? this.width,
+      type: type ?? this.type,
+      thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
+      thumbnailHeight: thumbnailHeight ?? this.thumbnailHeight,
+      thumbnailWidth: thumbnailWidth ?? this.thumbnailWidth,
+    );
+  }
+}
+
+class PostMediaUpload {
+  final String originalPath;
+  final String localFilePath;
+  final int? width;
+  final int? height;
+  final String type;
+  final String? thumbnailLocalPath;
+  final int? thumbnailHeight;
+  final int? thumbnailWidth;
+
+  const PostMediaUpload({
+    required this.originalPath,
+    required this.localFilePath,
+    this.width,
+    this.height,
+    required this.type,
+    this.thumbnailLocalPath,
+    this.thumbnailHeight,
+    this.thumbnailWidth,
+  });
+
+  bool get isImage => type == AppConstants.mediaTypeImage;
+  bool get isVideo => type == AppConstants.mediaTypeVideo;
+
+  PostMedia toLocalPostMedia() {
+    return PostMedia(
+      url: localFilePath,
+      width: width,
+      height: height,
+      type: type,
+      thumbnailUrl: thumbnailLocalPath,
+      thumbnailHeight: thumbnailHeight,
+      thumbnailWidth: thumbnailWidth,
     );
   }
 }

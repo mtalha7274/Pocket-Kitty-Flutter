@@ -7,11 +7,13 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:video_player/video_player.dart';
 
 import '../../config/router/app_router.dart';
 import '../../config/theme/base.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/view_constants.dart';
+import '../../core/utils/community_video_controller_cache.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
 import '../../core/utils/enums.dart';
@@ -30,6 +32,7 @@ import '../../widgets/community_feed_widgets/skeleton_post_card.dart';
 import '../../widgets/action_input_tile.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/translated_text.dart';
+import '../feed/video_viewer_screen.dart';
 import '../mixins/image_editor.dart';
 import '../mixins/image_picker.dart';
 import '../sheets/comment_options_sheet.dart';
@@ -70,6 +73,14 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
   String? _compressedImagePath;
   int? _replyingToCommentId;
   String? _replyingToAuthorName;
+  final Map<int, VideoPlayerController> _videoControllers = {};
+  final Map<int, String> _videoControllerPaths = {};
+  final Map<int, Future<VideoPlayerController>> _videoControllerLoadFutures =
+      {};
+  String? _videoControllersSignature;
+  bool _isInitializingVideoControllers = false;
+  int? _autoplayVideoIndex;
+  bool _isAutoplayVideoMuted = true;
 
   @override
   void initState() {
@@ -91,6 +102,10 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
 
     _commentController.addListener(_onTextChanged);
     _scrollController.addListener(_onScroll);
+    if (widget.initialPost != null) {
+      _primeReadyVideoControllers(widget.initialPost!);
+      _ensureVideoControllers(widget.initialPost!);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.onOpened?.call();
       _viewModel.loadInitialData();
@@ -99,6 +114,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
 
   @override
   void dispose() {
+    _disposeVideoControllers();
     _commentController.dispose();
     _commentFocusNode.dispose();
     _scrollController.dispose();
@@ -169,6 +185,300 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     );
   }
 
+  void _ensureVideoControllers(Post post) {
+    final signature = _buildVideoControllersSignature(post);
+    if (_videoControllersSignature == signature ||
+        _isInitializingVideoControllers) {
+      return;
+    }
+
+    _initializeVideoControllers(post, signature);
+  }
+
+  String _buildVideoControllersSignature(Post post) {
+    final mediaItems = post.mediaUrls ?? const <PostMedia>[];
+    return mediaItems
+        .map(
+            (media) => '${media.type}:${media.url}:${media.thumbnailUrl ?? ''}')
+        .join('|');
+  }
+
+  void _primeReadyVideoControllers(Post post) {
+    final mediaItems = post.mediaUrls ?? const <PostMedia>[];
+    final readyControllers =
+        CommunityVideoControllerCache.instance.retainReadyPostControllers(
+      bucket: AppConstants.communityStorageBucket,
+      mediaItems: mediaItems,
+    );
+
+    if (readyControllers.isEmpty) {
+      return;
+    }
+
+    CommunityVideoControllerCache.instance.releaseAll(
+      bucket: AppConstants.communityStorageBucket,
+      storagePaths: _videoControllerPaths.values,
+    );
+
+    _videoControllers
+      ..clear()
+      ..addAll(readyControllers);
+    _videoControllerPaths
+      ..clear()
+      ..addEntries(
+        readyControllers.keys.map(
+          (index) => MapEntry(index, mediaItems[index].url),
+        ),
+      );
+    _autoplayVideoIndex =
+        CommunityVideoControllerCache.instance.firstVideoEntry(mediaItems)?.key;
+
+    unawaited(_configureVideoControllers(
+      controllers: readyControllers,
+      firstVideoIndex: _autoplayVideoIndex,
+    ));
+  }
+
+  Future<void> _configureVideoControllers({
+    required Map<int, VideoPlayerController> controllers,
+    required int? firstVideoIndex,
+  }) async {
+    for (final entry in controllers.entries) {
+      await entry.value.pause();
+      await entry.value.setLooping(entry.key == firstVideoIndex);
+      await entry.value.setVolume(
+        entry.key == firstVideoIndex ? (_isAutoplayVideoMuted ? 0 : 1) : 1,
+      );
+    }
+
+    await _playAutoplayVideoIfReady(firstVideoIndex);
+  }
+
+  String? _normalizedThumbnailUrl(PostMedia mediaItem) {
+    final thumbnailUrl = mediaItem.thumbnailUrl?.trim();
+    if (thumbnailUrl == null || thumbnailUrl.isEmpty) {
+      return null;
+    }
+    return thumbnailUrl;
+  }
+
+  Future<void> _playAutoplayVideoIfReady(int? autoplayIndex) async {
+    if (autoplayIndex == null) return;
+
+    final controller = _videoControllers[autoplayIndex];
+    if (controller == null || !controller.value.isInitialized) {
+      return;
+    }
+
+    await controller.play();
+  }
+
+  Future<VideoPlayerController> _ensureVideoController({
+    required int index,
+    required PostMedia mediaItem,
+    required int? firstVideoIndex,
+  }) {
+    final pendingController = _videoControllerLoadFutures[index];
+    if (pendingController != null) {
+      return pendingController;
+    }
+
+    final existingController = _videoControllers[index];
+    if (existingController != null) {
+      return Future.value(existingController);
+    }
+
+    final future = CommunityVideoControllerCache.instance
+        .acquireConfigured(
+      bucket: AppConstants.communityStorageBucket,
+      storagePath: mediaItem.url,
+      looping: index == firstVideoIndex,
+      volume: index == firstVideoIndex ? (_isAutoplayVideoMuted ? 0 : 1) : 1,
+    )
+        .then((controller) {
+      if (!mounted) {
+        return controller;
+      }
+
+      if (_videoControllers[index] != controller ||
+          _videoControllerPaths[index] != mediaItem.url) {
+        setState(() {
+          _videoControllers[index] = controller;
+          _videoControllerPaths[index] = mediaItem.url;
+        });
+      }
+
+      return controller;
+    }).catchError((error) {
+      if (mounted &&
+          (_videoControllers[index] != null ||
+              _videoControllerPaths[index] == mediaItem.url)) {
+        setState(() {
+          _videoControllers.remove(index);
+          _videoControllerPaths.remove(index);
+        });
+      }
+      throw error;
+    }).whenComplete(() {
+      _videoControllerLoadFutures.remove(index);
+    });
+
+    _videoControllerLoadFutures[index] = future;
+    _videoControllerPaths[index] = mediaItem.url;
+
+    return future;
+  }
+
+  Future<void> _initializeVideoControllers(Post post, String signature) async {
+    _isInitializingVideoControllers = true;
+    final mediaItems = post.mediaUrls ?? const <PostMedia>[];
+    final videoEntries =
+        CommunityVideoControllerCache.instance.videoEntries(mediaItems);
+    final firstVideoIndex =
+        CommunityVideoControllerCache.instance.firstVideoEntry(mediaItems)?.key;
+
+    final expectedVideoIndexes = videoEntries.map((entry) => entry.key).toSet();
+    final hasMismatchedControllers = _videoControllerPaths.entries.any(
+      (entry) =>
+          !expectedVideoIndexes.contains(entry.key) ||
+          mediaItems[entry.key].url != entry.value,
+    );
+    if (hasMismatchedControllers) {
+      _disposeVideoControllers();
+    }
+
+    _autoplayVideoIndex = firstVideoIndex;
+
+    final firstVideoFuture = firstVideoIndex == null
+        ? null
+        : _ensureVideoController(
+            index: firstVideoIndex,
+            mediaItem: mediaItems[firstVideoIndex],
+            firstVideoIndex: firstVideoIndex,
+          );
+
+    if (firstVideoFuture != null) {
+      unawaited(
+        firstVideoFuture
+            .then((_) => _playAutoplayVideoIfReady(firstVideoIndex))
+            .catchError((_) {}),
+      );
+    }
+
+    final loadFutures = <Future<VideoPlayerController>>[];
+    for (final entry in videoEntries) {
+      loadFutures.add(
+        _ensureVideoController(
+          index: entry.key,
+          mediaItem: entry.value,
+          firstVideoIndex: firstVideoIndex,
+        ),
+      );
+    }
+
+    var acquiredAnyController = false;
+    for (final future in loadFutures) {
+      try {
+        await future;
+        acquiredAnyController = true;
+      } catch (_) {
+        continue;
+      }
+    }
+
+    if (!mounted) return;
+
+    if (acquiredAnyController) {
+      setState(() {
+        _videoControllersSignature =
+            _videoControllers.length == expectedVideoIndexes.length
+                ? signature
+                : null;
+        _isInitializingVideoControllers = false;
+      });
+    } else {
+      _videoControllersSignature =
+          _videoControllers.length == expectedVideoIndexes.length
+              ? signature
+              : null;
+      _isInitializingVideoControllers = false;
+    }
+
+    if (firstVideoIndex != null) {
+      final controller = _videoControllers[firstVideoIndex];
+      if (controller != null && controller.value.isInitialized) {
+        await controller.play();
+      }
+    }
+  }
+
+  void _disposeVideoControllers() {
+    CommunityVideoControllerCache.instance.releaseAll(
+      bucket: AppConstants.communityStorageBucket,
+      storagePaths: _videoControllerPaths.values,
+    );
+    _videoControllers.clear();
+    _videoControllerPaths.clear();
+    _videoControllerLoadFutures.clear();
+  }
+
+  Future<void> _toggleAutoplayMute() async {
+    final autoplayIndex = _autoplayVideoIndex;
+    if (autoplayIndex == null) return;
+
+    final controller = _videoControllers[autoplayIndex];
+    if (controller == null) return;
+
+    final isMuted = !_isAutoplayVideoMuted;
+    await controller.setVolume(isMuted ? 0 : 1);
+
+    if (!mounted) return;
+    setState(() {
+      _isAutoplayVideoMuted = isMuted;
+    });
+  }
+
+  Future<void> _openVideoViewer(int index) async {
+    final post = _viewModel.post ?? widget.initialPost;
+    final mediaItems = post?.mediaUrls ?? const <PostMedia>[];
+    if (index < 0 || index >= mediaItems.length) return;
+
+    final mediaItem = mediaItems[index];
+    var controller = _videoControllers[index];
+    if (controller == null) {
+      unawaited(
+        _ensureVideoController(
+          index: index,
+          mediaItem: mediaItem,
+          firstVideoIndex: _autoplayVideoIndex,
+        ),
+      );
+      controller = CommunityVideoControllerCache.instance.peek(
+        bucket: AppConstants.communityStorageBucket,
+        storagePath: mediaItem.url,
+      );
+    }
+
+    if (controller == null) return;
+
+    if (controller.value.isInitialized) {
+      await controller.pause();
+    }
+    if (!mounted) return;
+
+    await AppRouter.push(
+      context,
+      VideoViewerScreen(
+        controller: controller,
+        ownsController: false,
+        thumbnailUrl: _normalizedThumbnailUrl(mediaItem),
+        thumbnailWidth: mediaItem.thumbnailWidth,
+        thumbnailHeight: mediaItem.thumbnailHeight,
+      ),
+      transition: RouteTransition.fade,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
@@ -211,6 +521,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
                   );
                 }
 
+                _ensureVideoControllers(post);
                 return _buildBody(theme, post);
               },
             ),
@@ -231,6 +542,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
           if (post == null) {
             return const SkeletonPostCard();
           }
+          _ensureVideoControllers(post);
           return _buildPostCard(post);
         }
         return const SkeletonCommentCard();
@@ -245,6 +557,12 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
       onCommentTap: () => _commentFocusNode.requestFocus(),
       onPostDeleted: () => AppRouter.pop(context),
       heroTagPrefix: 'detail_image_',
+      isDetailView: true,
+      videoControllers: _videoControllers,
+      autoplayVideoIndex: _autoplayVideoIndex,
+      isAutoplayVideoMuted: _isAutoplayVideoMuted,
+      onAutoplayMuteToggle: _toggleAutoplayMute,
+      onVideoTap: _openVideoViewer,
     );
   }
 

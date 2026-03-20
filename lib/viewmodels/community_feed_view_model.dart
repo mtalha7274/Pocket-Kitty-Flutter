@@ -1,12 +1,9 @@
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
-import '../../core/constants/app_constants.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/resources/data_state.dart';
 import '../../core/utils/ui_utils.dart';
 import '../../data/repositories/remote/posts/post_repository.dart';
-import '../../data/repositories/remote/storage/storage_repository.dart';
 import '../../models/post_models.dart';
 import '../core/utils/enums.dart';
 import '../data/repositories/local/location/location_repo_local.dart';
@@ -17,7 +14,6 @@ import 'auth_view_model.dart';
 class CommunityFeedViewModel extends ChangeNotifier {
   final PostRepository _postRepository;
   final LocationRepoLocal _locationRepoLocal;
-  final StorageRepository _storageRepository;
 
   List<Post> _posts = [];
   final Set<int> _likedPosts = {};
@@ -27,8 +23,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
   String? _errorMessage;
   PostTopic? _selectedTopic;
 
-  CommunityFeedViewModel(
-      this._postRepository, this._locationRepoLocal, this._storageRepository);
+  CommunityFeedViewModel(this._postRepository, this._locationRepoLocal);
 
   List<Post> get posts => _posts;
   Set<int> get likedPosts => _likedPosts;
@@ -289,8 +284,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
     String? title,
     required String content,
     required PostTopic topic,
-    required List<String> originalImagePaths,
-    required Map<String, String> compressedImages,
+    required List<PostMediaUpload> mediaUploads,
     required int? locationId,
   }) async {
     addPostAtTop(optimisticPost);
@@ -325,60 +319,21 @@ class CommunityFeedViewModel extends ChangeNotifier {
     }
 
     final postId = result.data!.id!;
-    List<PostMedia> uploadedMedia = [];
+    if (mediaUploads.isNotEmpty) {
+      final uploadResult = await _postRepository.uploadPostMedia(
+        userId: appUser.id!,
+        postId: postId,
+        mediaUploads: mediaUploads,
+      );
 
-    if (originalImagePaths.isNotEmpty) {
-      final compressedFiles = <File>[];
-      final filePaths = <String>[];
-      final mediaIndexes = <int>[];
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
-
-      for (int i = 0; i < originalImagePaths.length; i++) {
-        final originalPath = originalImagePaths[i];
-        final compressedPath = compressedImages[originalPath];
-
-        if (compressedPath != null) {
-          final file = File(compressedPath);
-          if (await file.exists()) {
-            final fileName = '${timestamp}_${i + 1}.webp';
-            final filePath = 'posts/$postId/$fileName';
-            compressedFiles.add(file);
-            filePaths.add(filePath);
-            mediaIndexes.add(i);
-          }
-        }
+      if (uploadResult is DataFailed) {
+        _posts.remove(optimisticPost);
+        notifyListeners();
+        return;
       }
 
-      if (compressedFiles.isNotEmpty) {
-        final uploadResult = await _storageRepository.uploadImages(
-          bucket: AppConstants.communityStorageBucket,
-          filePaths: filePaths,
-          files: compressedFiles,
-        );
-
-        if (uploadResult is DataFailed) {
-          _posts.remove(optimisticPost);
-          notifyListeners();
-          return;
-        }
-
-        if (uploadResult is DataSuccess) {
-          final uploadedPaths = uploadResult.data!;
-          final optimisticMedia = optimisticPost.mediaUrls ?? [];
-
-          for (int j = 0; j < uploadedPaths.length; j++) {
-            final origIndex = mediaIndexes[j];
-            final dims = origIndex < optimisticMedia.length
-                ? optimisticMedia[origIndex]
-                : null;
-            uploadedMedia.add(PostMedia(
-              url: uploadedPaths[j],
-              width: dims?.width,
-              height: dims?.height,
-            ));
-          }
-        }
-
+      final uploadedMedia = uploadResult.data ?? [];
+      if (uploadedMedia.isNotEmpty) {
         final updateResult = await _postRepository.updatePost(
           postId,
           {

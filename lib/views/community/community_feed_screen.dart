@@ -19,6 +19,7 @@ import '../../core/constants/app_constants.dart';
 import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/notifications_view_model.dart';
 import '../../viewmodels/conversations_view_model.dart';
+import '../../viewmodels/feed_video_controller.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/community_feed_widgets/topics_tile.dart';
 import '../../widgets/profile_avatar.dart';
@@ -36,10 +37,12 @@ class CommunityFeedScreen extends StatefulWidget {
   State<CommunityFeedScreen> createState() => _CommunityFeedScreenState();
 }
 
-class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
+class _CommunityFeedScreenState extends State<CommunityFeedScreen>
+    with WidgetsBindingObserver {
   final ScrollController _scrollController = ScrollController();
   late final NotificationsViewModel _notificationBadgeViewModel;
   late final AuthViewModel _authViewModel;
+  late final FeedVideoController _feedVideoController;
   int _selectedFilterIndex = 0;
   bool _hasLoadedInitialPosts = false;
   bool _isInitialLoad = true;
@@ -65,8 +68,10 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _notificationBadgeViewModel = context.read<NotificationsViewModel>();
     _authViewModel = context.read<AuthViewModel>();
+    _feedVideoController = context.read<FeedVideoController>();
     _scrollController.addListener(_onScroll);
     _authViewModel.addListener(_onAuthStateChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -76,10 +81,34 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _feedVideoController.pauseAll();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     _authViewModel.removeListener(_onAuthStateChanged);
     super.dispose();
+  }
+
+  @override
+  void deactivate() {
+    _feedVideoController.pauseAll();
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _feedVideoController.resumeEvaluation();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      _feedVideoController.pauseAll();
+    } else if (state == AppLifecycleState.resumed) {
+      _feedVideoController.resumeEvaluation();
+    }
   }
 
   void _onAuthStateChanged() {
@@ -368,10 +397,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             final title = result['title'] as String?;
             final content = result['content'] as String;
             final topic = result['topic'] as PostTopic;
-            final originalImagePaths =
-                result['originalImagePaths'] as List<String>;
-            final compressedImages =
-                result['compressedImages'] as Map<String, String>;
+            final mediaUploads =
+                result['mediaUploads'] as List<PostMediaUpload>;
             final locationId = result['locationId'] as int?;
 
             viewModel.uploadPostInBackground(
@@ -379,8 +406,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               title: title,
               content: content,
               topic: topic,
-              originalImagePaths: originalImagePaths,
-              compressedImages: compressedImages,
+              mediaUploads: mediaUploads,
               locationId: locationId,
             );
           }

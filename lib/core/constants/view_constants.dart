@@ -18,6 +18,7 @@ class ViewConstants {
   static const String bio = 'bio';
   static const String somethingWentWrong = 'somethingWentWrong';
   static const String failedToUpdateUser = 'failedToUpdateUser';
+  static const String videoTooLong = 'videoTooLong';
 
   // Info Messages
   static const String noEmailAppAvailable = "noEmailAppAvailable";

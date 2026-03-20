@@ -17,4 +17,18 @@ mixin ImagePickerMixin {
       printLog('Error picking image: $e');
     }
   }
+
+  Future<void> pickVideoFromGallery({
+    FutureOr<dynamic> Function(XFile)? onVideoPicked,
+  }) async {
+    try {
+      final ImagePicker picker = ImagePicker();
+      final XFile? video = await picker.pickVideo(source: ImageSource.gallery);
+      if (video != null) {
+        await onVideoPicked?.call(video);
+      }
+    } catch (e) {
+      printLog('Error picking video: $e');
+    }
+  }
 }

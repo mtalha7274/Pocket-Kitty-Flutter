@@ -103,6 +103,7 @@ class MessageModel {
   final String? senderName;
   final String? senderAvatar;
   final String? uiId;
+  final bool sendFailed;
 
   MessageModel({
     required this.id,
@@ -116,6 +117,7 @@ class MessageModel {
     this.senderName,
     this.senderAvatar,
     this.uiId,
+    this.sendFailed = false,
   });
 
   factory MessageModel.fromJson(Map<String, dynamic> json) {
@@ -161,6 +163,7 @@ class MessageModel {
     String? senderName,
     String? senderAvatar,
     String? uiId,
+    bool? sendFailed,
   }) {
     return MessageModel(
       id: id ?? this.id,
@@ -174,6 +177,7 @@ class MessageModel {
       senderName: senderName ?? this.senderName,
       senderAvatar: senderAvatar ?? this.senderAvatar,
       uiId: uiId ?? this.uiId,
+      sendFailed: sendFailed ?? this.sendFailed,
     );
   }
 

@@ -213,7 +213,11 @@ class MessagesViewModel extends ChangeNotifier {
     );
 
     if (uploadResult is DataFailed || uploadResult.data == null) {
-      _removeOptimisticMessage(optimisticMessage.id);
+      final failIndex =
+          _messages.indexWhere((m) => m.id == optimisticMessage.id);
+      if (failIndex != -1) {
+        _messages[failIndex] = optimisticMessage.copyWith(sendFailed: true);
+      }
       _isUploadingMedia = false;
       _errorMessage = uploadResult.error ?? ViewConstants.somethingWentWrong;
       notifyListeners();
@@ -267,7 +271,8 @@ class MessagesViewModel extends ChangeNotifier {
     }
 
     if (optimisticIndex != -1) {
-      _messages.removeAt(optimisticIndex);
+      _messages[optimisticIndex] =
+          optimisticMessage.copyWith(sendFailed: true);
     }
     if (uploadedFilePath != null) {
       await _storageRepository.deleteImage(
@@ -318,6 +323,23 @@ class MessagesViewModel extends ChangeNotifier {
           _removeDuplicateMessagesById(
             message.id,
             keepIndex: matchingOptimisticIndex,
+          );
+          hasChanges = true;
+          continue;
+        }
+
+        final matchingOptimisticTextIndex =
+            _findMatchingOptimisticTextIndex(message);
+        if (matchingOptimisticTextIndex != -1) {
+          _messages[matchingOptimisticTextIndex] = _preserveOptimisticUiState(
+            resolvedMessage: message,
+            optimisticMessage: _messages[matchingOptimisticTextIndex],
+          ).copyWith(
+            uiId: _messages[matchingOptimisticTextIndex].uiId,
+          );
+          _removeDuplicateMessagesById(
+            message.id,
+            keepIndex: matchingOptimisticTextIndex,
           );
           hasChanges = true;
           continue;
@@ -517,6 +539,49 @@ class MessagesViewModel extends ChangeNotifier {
     );
   }
 
+  int _findMatchingOptimisticTextIndex(MessageModel serverMessage) {
+    if (serverMessage.id <= 0 || serverMessage.media != null) {
+      return -1;
+    }
+
+    final normalizedContent = serverMessage.content?.trim();
+    if (normalizedContent == null || normalizedContent.isEmpty) {
+      return -1;
+    }
+
+    var bestIndex = -1;
+    Duration? bestTimeDelta;
+
+    for (var index = 0; index < _messages.length; index++) {
+      final existingMessage = _messages[index];
+      if (existingMessage.id >= 0 ||
+          existingMessage.sendFailed ||
+          existingMessage.conversationId != serverMessage.conversationId ||
+          existingMessage.senderId != serverMessage.senderId ||
+          existingMessage.media != null) {
+        continue;
+      }
+
+      final existingContent = existingMessage.content?.trim();
+      if (existingContent != normalizedContent) {
+        continue;
+      }
+
+      final timeDelta =
+          existingMessage.createdAt.difference(serverMessage.createdAt).abs();
+      if (timeDelta > const Duration(minutes: 2)) {
+        continue;
+      }
+
+      if (bestTimeDelta == null || timeDelta < bestTimeDelta) {
+        bestIndex = index;
+        bestTimeDelta = timeDelta;
+      }
+    }
+
+    return bestIndex;
+  }
+
   int _findMatchingOptimisticMediaIndex(MessageModel serverMessage) {
     if (serverMessage.id <= 0 || serverMessage.media == null) {
       return -1;
@@ -528,6 +593,7 @@ class MessagesViewModel extends ChangeNotifier {
     for (var index = 0; index < _messages.length; index++) {
       final existingMessage = _messages[index];
       if (existingMessage.id >= 0 ||
+          existingMessage.sendFailed ||
           existingMessage.conversationId != serverMessage.conversationId ||
           existingMessage.senderId != serverMessage.senderId ||
           existingMessage.media == null ||

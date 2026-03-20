@@ -242,12 +242,6 @@ class _ChatScreenState extends State<ConversationScreen> {
 
     final activeConversation = await _ensureConversation();
     if (!mounted || activeConversation == null) {
-      setState(() {
-        _messageController.text = text;
-        _messageController.selection = TextSelection.collapsed(
-          offset: _messageController.text.length,
-        );
-      });
       return;
     }
 
@@ -263,14 +257,6 @@ class _ChatScreenState extends State<ConversationScreen> {
       content: text,
     );
     if (!mounted || sentMessage == null) {
-      if (_messageController.text.trim().isEmpty) {
-        setState(() {
-          _messageController.text = text;
-          _messageController.selection = TextSelection.collapsed(
-            offset: _messageController.text.length,
-          );
-        });
-      }
       return;
     }
 
@@ -715,6 +701,7 @@ class _ChatScreenState extends State<ConversationScreen> {
                                         message.createdAt,
                                       ),
                                       statusIcon: _buildStatusIcon(
+                                        context,
                                         message,
                                       ),
                                       onTextLongPress: () =>
@@ -792,12 +779,27 @@ class _ChatScreenState extends State<ConversationScreen> {
     );
   }
 
-  Widget _buildStatusIcon(MessageModel message) {
+  Widget _buildStatusIcon(BuildContext context, MessageModel message) {
+    final theme = context.read<ThemeProvider>().baseTheme;
+    if (message.sendFailed) {
+      return Icon(
+        Icons.close_rounded,
+        size: 14.d,
+        color: theme.critical,
+      );
+    }
+    if (message.id < 0) {
+      return Icon(
+        Icons.access_time_rounded,
+        size: 14.d,
+        color: theme.subText,
+      );
+    }
     final isRead = message.messageStatus == MessageStatus.read.value;
     return Icon(
       isRead ? Icons.done_all : Icons.done,
       size: 14.d,
-      color: isRead ? _primaryColor : Colors.grey[400],
+      color: isRead ? _primaryColor : theme.subText,
     );
   }
 

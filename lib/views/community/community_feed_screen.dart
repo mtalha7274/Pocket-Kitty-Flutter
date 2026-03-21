@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import '../../config/theme/fonts.dart';
 import '../../core/utils/enums.dart';
+import '../../data/models/post_topic_model.dart';
 import '../../models/post_models.dart';
 import '../../widgets/custom_refresh_indicator.dart';
 import '../chat/chats_listing_screen.dart';
@@ -43,27 +44,12 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
   late final NotificationsViewModel _notificationBadgeViewModel;
   late final AuthViewModel _authViewModel;
   late final FeedVideoController _feedVideoController;
-  int _selectedFilterIndex = 0;
   bool _hasLoadedInitialPosts = false;
   bool _isInitialLoad = true;
   bool _hasStartedNotificationBadgeWorker = false;
   bool _isLoadingInitialPosts = false;
   bool _didInitialLoadBeforeAuthReady = false;
   bool _hasRefreshedWithAuthContext = false;
-
-  final List<PostTopic> _topics = PostTopic.values;
-  List<String> get _filters => [
-        ViewConstants.allPosts.tr(),
-        ..._topics.map((topic) => topic.localizedString),
-      ];
-
-  PostTopic? _getTopicFromFilter(int index) {
-    if (index == 0) return null;
-    if (index > 0 && index <= _topics.length) {
-      return _topics[index - 1];
-    }
-    return null;
-  }
 
   @override
   void initState() {
@@ -133,24 +119,58 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
     _loadInitialPosts(isAuthReady: isAuthReady);
   }
 
-  void _loadInitialPosts({required bool isAuthReady}) {
+  Future<void> _loadInitialPosts({required bool isAuthReady}) async {
     if (_isLoadingInitialPosts) return;
 
     _isLoadingInitialPosts = true;
     _didInitialLoadBeforeAuthReady = !isAuthReady;
 
     final viewModel = context.read<CommunityFeedViewModel>();
-    viewModel.loadPosts(refresh: true).whenComplete(() {
-      _isLoadingInitialPosts = false;
-      if (!mounted) return;
-      setState(() {
-        _isInitialLoad = false;
-        _hasLoadedInitialPosts = true;
-      });
-      _refreshWithAuthContextIfNeeded(
-        _authViewModel.authLoadingState == LoadingState.fetched,
-      );
+    await viewModel.ensureTopicsLoaded();
+    await viewModel.loadPosts(refresh: true);
+    if (!mounted) {
+      return;
+    }
+    _isLoadingInitialPosts = false;
+    setState(() {
+      _isInitialLoad = false;
+      _hasLoadedInitialPosts = true;
     });
+    _refreshWithAuthContextIfNeeded(
+      _authViewModel.authLoadingState == LoadingState.fetched,
+    );
+  }
+
+  List<String> _filters(CommunityFeedViewModel viewModel) {
+    return [
+      ViewConstants.allPosts.tr(),
+      ...viewModel.topics.map((topic) => topic.name),
+    ];
+  }
+
+  PostTopicModel? _topicFromFilter(
+      CommunityFeedViewModel viewModel, int index) {
+    if (index == 0) {
+      return null;
+    }
+
+    final topics = viewModel.topics;
+    if (index > 0 && index <= topics.length) {
+      return topics[index - 1];
+    }
+
+    return null;
+  }
+
+  int _selectedFilterIndexFor(CommunityFeedViewModel viewModel) {
+    final selectedTopicId = viewModel.selectedTopic?.id;
+    if (selectedTopicId == null) {
+      return 0;
+    }
+
+    final topicIndex =
+        viewModel.topics.indexWhere((topic) => topic.id == selectedTopicId);
+    return topicIndex == -1 ? 0 : topicIndex + 1;
   }
 
   void _refreshWithAuthContextIfNeeded(bool isAuthReady) {
@@ -169,7 +189,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
     if (!needsUserLocation) return;
 
     viewModel.loadPosts(
-      topic: _getTopicFromFilter(_selectedFilterIndex),
+      topic: viewModel.selectedTopic,
       refresh: true,
     );
   }
@@ -186,13 +206,15 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
   }
 
   Future<void> _onRefresh(CommunityFeedViewModel viewModel) async {
-    final topic = _getTopicFromFilter(_selectedFilterIndex);
-    await viewModel.loadNewPosts(topic: topic);
+    await viewModel.loadNewPosts(topic: viewModel.selectedTopic);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
+    final topicsViewModel = context.watch<CommunityFeedViewModel>();
+    final filters = _filters(topicsViewModel);
+    final selectedFilterIndex = _selectedFilterIndexFor(topicsViewModel);
 
     return Scaffold(
       body: Column(
@@ -326,13 +348,12 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                     ],
                   ),
                   TopicsTile(
-                    items: _filters,
-                    selectedIndex: _selectedFilterIndex,
+                    items: filters,
+                    selectedIndex: selectedFilterIndex,
                     onSelected: (index) {
-                      setState(() => _selectedFilterIndex = index);
                       final viewModel = context.read<CommunityFeedViewModel>();
                       viewModel.loadPosts(
-                        topic: _getTopicFromFilter(index),
+                        topic: _topicFromFilter(viewModel, index),
                         refresh: true,
                       );
                     },
@@ -396,7 +417,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
             final optimisticPost = result['optimisticPost'] as Post;
             final title = result['title'] as String?;
             final content = result['content'] as String;
-            final topic = result['topic'] as PostTopic;
+            final topic = result['topic'] as PostTopicModel?;
             final mediaUploads =
                 result['mediaUploads'] as List<PostMediaUpload>;
             final locationId = result['locationId'] as int?;

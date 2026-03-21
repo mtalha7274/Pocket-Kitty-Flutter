@@ -1,5 +1,6 @@
 enum CustomExceptionType {
   restfulRequest,
+  postgrestRequest,
   invalidServerResponse,
   errorMessageFromServer,
   googleSignInError,

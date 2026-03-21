@@ -19,7 +19,6 @@ import 'package:pet_assistant/widgets/custom_button.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/router/app_router.dart';
-import '../../core/utils/enums.dart';
 import '../../core/resources/custom_exceptions.dart';
 import '../../core/utils/ui_utils.dart';
 import '../../models/auth_models.dart';
@@ -49,24 +48,13 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   final TextEditingController _titleController = TextEditingController();
   final FocusNode _contentFocusNode = FocusNode();
   final List<_ComposerMediaDraft> _selectedMedia = [];
-  int _selectedChipIndex = 0;
   bool _showHeadingField = false;
-
-  final List<PostTopic> _topics = PostTopic.values;
-  List<String> get _chips =>
-      _topics.map((topic) => topic.localizedString).toList();
-
-  PostTopic _getTopicFromChipIndex(int index) {
-    if (index >= 0 && index < _topics.length) {
-      return _topics[index];
-    }
-    return PostTopic.funnyAndCute;
-  }
 
   @override
   void initState() {
     super.initState();
     _viewModel = sl<CreatePostViewModel>();
+    unawaited(_viewModel.ensureTopicsLoaded());
     _controller.addListener(() {
       setState(() {});
     });
@@ -120,7 +108,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       appUser = updatedUser;
     }
 
-    final topic = _getTopicFromChipIndex(_selectedChipIndex);
+    final topic = _viewModel.selectedTopic;
     final localMediaItems = <PostMedia>[];
     final mediaUploads = <PostMediaUpload>[];
 
@@ -160,7 +148,10 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       authorPhotoUrl: appUser.photoUrl,
       title: title,
       content: content,
-      topic: topic,
+      topicId: topic?.id,
+      topicName: topic?.name,
+      topicSlug: topic?.slug,
+      topicIsOfficial: topic?.isOfficial,
       mediaUrls: localMediaItems.isNotEmpty ? localMediaItems : null,
       updatedAt: DateTime.now(),
       createdAt: DateTime.now(),
@@ -708,10 +699,45 @@ class _CreatePostScreenState extends State<CreatePostScreen>
             ],
           ),
         ),
-        TopicsTile(
-          items: _chips,
-          selectedIndex: _selectedChipIndex,
-          onSelected: (index) => setState(() => _selectedChipIndex = index),
+        Consumer<CreatePostViewModel>(
+          builder: (context, viewModel, child) {
+            final topics = viewModel.topics;
+
+            if (viewModel.isTopicsLoading && topics.isEmpty) {
+              return SizedBox(
+                height: 54.h,
+                child: Center(
+                  child: SizedBox(
+                    width: 20.d,
+                    height: 20.d,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: theme.primary,
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            if (topics.isEmpty) {
+              return const SizedBox.shrink();
+            }
+
+            final selectedTopicId = viewModel.selectedTopic?.id;
+            final selectedIndex = selectedTopicId == null
+                ? 0
+                : topics.indexWhere((topic) => topic.id == selectedTopicId);
+
+            return TopicsTile(
+              items: topics.map((topic) => topic.name).toList(),
+              selectedIndex: selectedIndex == -1 ? 0 : selectedIndex,
+              onSelected: (index) {
+                if (index >= 0 && index < topics.length) {
+                  viewModel.setTopic(topics[index]);
+                }
+              },
+            );
+          },
         ),
         Container(
           width: double.infinity,

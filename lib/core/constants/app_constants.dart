@@ -72,6 +72,7 @@ class AppConstants {
   // Supabase Tables
   static const String usersTable = 'users';
   static const String postsTable = 'posts';
+  static const String topicsTable = 'topics';
   static const String postCommentsTable = 'post_comments';
   static const String postLikesTable = 'post_likes';
   static const String commentLikesTable = 'comment_likes';

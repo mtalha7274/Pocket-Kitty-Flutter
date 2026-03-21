@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../config/router/app_router.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/extensions/double.dart';
+import '../../core/extensions/int.dart';
 import '../../widgets/supabase_image.dart';
 
 class VideoViewerScreen extends StatefulWidget {
@@ -28,11 +31,17 @@ class VideoViewerScreen extends StatefulWidget {
 }
 
 class _VideoViewerScreenState extends State<VideoViewerScreen> {
+  static const Duration _overlayAutoHideDelay = Duration(seconds: 2);
+
   Timer? _progressTimer;
+  Timer? _overlayHideTimer;
   double? _dragValueMs;
   bool _controlsVisible = false;
   bool _startedInitialPlayback = false;
   bool _scheduledInitialPlayback = false;
+  bool _didApplyViewerVolume = false;
+  double? _volumeBeforeViewer;
+  bool _muted = false;
 
   void _setStateSafely(VoidCallback fn) {
     if (!mounted) return;
@@ -60,7 +69,11 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
   @override
   void dispose() {
     _stopProgressTimer();
+    _cancelOverlayHideTimer();
     widget.controller.removeListener(_handleControllerChanged);
+    if (!widget.ownsController && _volumeBeforeViewer != null) {
+      unawaited(widget.controller.setVolume(_volumeBeforeViewer!));
+    }
     if (widget.ownsController) {
       widget.controller.dispose();
     }
@@ -71,6 +84,17 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
     if (!mounted) return;
 
     final value = widget.controller.value;
+    if (value.isInitialized && !_didApplyViewerVolume) {
+      _didApplyViewerVolume = true;
+      _volumeBeforeViewer = value.volume;
+      unawaited(() async {
+        await widget.controller.setVolume(1.0);
+        if (!mounted) return;
+        setState(() {
+          _muted = false;
+        });
+      }());
+    }
     if (value.isInitialized && !_startedInitialPlayback) {
       if (value.isPlaying) {
         _startedInitialPlayback = true;
@@ -83,6 +107,7 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
       _startProgressTimer();
     } else {
       _stopProgressTimer();
+      _cancelOverlayHideTimer();
 
       final isNearEnd = value.duration > Duration.zero &&
           value.position >= value.duration - const Duration(milliseconds: 150);
@@ -92,6 +117,28 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
         });
       }
     }
+  }
+
+  void _cancelOverlayHideTimer() {
+    _overlayHideTimer?.cancel();
+    _overlayHideTimer = null;
+  }
+
+  void _scheduleOverlayHideTimer() {
+    _cancelOverlayHideTimer();
+    final v = widget.controller.value;
+    if (!v.isInitialized || !v.isPlaying) {
+      return;
+    }
+    _overlayHideTimer = Timer(_overlayAutoHideDelay, () {
+      _overlayHideTimer = null;
+      if (!mounted) return;
+      final current = widget.controller.value;
+      if (!current.isInitialized || !current.isPlaying) return;
+      _setStateSafely(() {
+        _controlsVisible = false;
+      });
+    });
   }
 
   void _scheduleInitialPlayback() {
@@ -156,11 +203,24 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
                 Positioned(
                   top: 0,
                   left: 0,
-                  child: IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(
-                      Icons.arrow_back,
-                      color: Colors.white,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => AppRouter.pop(context),
+                      customBorder: const CircleBorder(),
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          left: AppConstants.gap16Px.w,
+                          top: AppConstants.gap8Px.h,
+                          bottom: AppConstants.gap8Px.h,
+                          right: AppConstants.gap16Px.w,
+                        ),
+                        child: Icon(
+                          Icons.close,
+                          size: 26.d,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -215,56 +275,95 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
                         ignoring: !controlsShouldShow || !value.isInitialized,
                         child: Container(
                           color: Colors.black.withAlpha(160),
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          padding: EdgeInsets.fromLTRB(
+                            AppConstants.gap16Px.w,
+                            AppConstants.gap12Px.h,
+                            AppConstants.gap16Px.w,
+                            AppConstants.gap20Px.h,
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              Text(
-                                '${_formatDuration(Duration(milliseconds: sliderValue.round()))} / ${_formatDuration(value.duration)}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
+                              Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  onTap: _toggleMute,
+                                  customBorder: const CircleBorder(),
+                                  child: Padding(
+                                    padding:
+                                        EdgeInsets.all(AppConstants.gap8Px.w),
+                                    child: Icon(
+                                      _muted
+                                          ? Icons.volume_off_rounded
+                                          : Icons.volume_up_rounded,
+                                      color: Colors.white,
+                                      size: AppConstants.font22Px.d,
+                                    ),
+                                  ),
                                 ),
                               ),
-                              SliderTheme(
-                                data: SliderTheme.of(context).copyWith(
-                                  trackHeight: 3,
-                                  thumbShape: const RoundSliderThumbShape(
-                                      enabledThumbRadius: 6),
-                                  overlayShape: const RoundSliderOverlayShape(
-                                      overlayRadius: 14),
+                              SizedBox(width: AppConstants.gap4Px.w),
+                              Flexible(
+                                flex: 0,
+                                fit: FlexFit.loose,
+                                child: Text(
+                                  '${_formatDuration(Duration(milliseconds: sliderValue.round()))} / ${_formatDuration(value.duration)}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: AppConstants.font14Px.f,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
-                                child: Slider(
-                                  value: sliderValue
-                                      .clamp(0.0, sliderMax)
-                                      .toDouble(),
-                                  max: sliderMax,
-                                  activeColor: Colors.white,
-                                  inactiveColor: Colors.white24,
-                                  onChangeStart: (value) {
-                                    _setStateSafely(() {
-                                      _dragValueMs = value;
-                                    });
-                                  },
-                                  onChanged: (value) {
-                                    _setStateSafely(() {
-                                      _dragValueMs = value;
-                                    });
-                                  },
-                                  onChangeEnd: (value) async {
-                                    await widget.controller.seekTo(
-                                      Duration(milliseconds: value.round()),
-                                    );
-                                    if (widget.controller.value.isPlaying) {
-                                      _startProgressTimer();
-                                    }
-                                    if (!mounted) return;
-                                    _setStateSafely(() {
-                                      _dragValueMs = null;
-                                    });
-                                  },
+                              ),
+                              SizedBox(width: AppConstants.gap12Px.w),
+                              Expanded(
+                                child: SliderTheme(
+                                  data: SliderTheme.of(context).copyWith(
+                                    trackHeight: AppConstants.gap4Px.h,
+                                    thumbShape: RoundSliderThumbShape(
+                                      enabledThumbRadius: AppConstants.gap6Px.d,
+                                    ),
+                                    overlayShape: RoundSliderOverlayShape(
+                                      overlayRadius: AppConstants.gap14Px.d,
+                                    ),
+                                  ),
+                                  child: Slider(
+                                    value: sliderValue
+                                        .clamp(0.0, sliderMax)
+                                        .toDouble(),
+                                    max: sliderMax,
+                                    activeColor: Colors.white,
+                                    inactiveColor: Colors.white24,
+                                    onChangeStart: (value) {
+                                      _cancelOverlayHideTimer();
+                                      _setStateSafely(() {
+                                        _dragValueMs = value;
+                                      });
+                                    },
+                                    onChanged: (value) {
+                                      _setStateSafely(() {
+                                        _dragValueMs = value;
+                                      });
+                                    },
+                                    onChangeEnd: (value) async {
+                                      await widget.controller.seekTo(
+                                        Duration(milliseconds: value.round()),
+                                      );
+                                      if (widget.controller.value.isPlaying) {
+                                        _startProgressTimer();
+                                      }
+                                      if (!mounted) return;
+                                      _setStateSafely(() {
+                                        _dragValueMs = null;
+                                      });
+                                      if (mounted &&
+                                          widget.controller.value.isPlaying) {
+                                        _scheduleOverlayHideTimer();
+                                      }
+                                    },
+                                  ),
                                 ),
                               ),
                             ],
@@ -327,6 +426,20 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
     );
   }
 
+  Future<void> _toggleMute() async {
+    if (!widget.controller.value.isInitialized) return;
+
+    final nextMuted = !_muted;
+    await widget.controller.setVolume(nextMuted ? 0.0 : 1.0);
+    if (!mounted) return;
+    setState(() {
+      _muted = nextMuted;
+    });
+    if (widget.controller.value.isPlaying) {
+      _scheduleOverlayHideTimer();
+    }
+  }
+
   void _handleVideoTap(VideoPlayerValue value) {
     if (!value.isInitialized) return;
 
@@ -334,6 +447,7 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
       _setStateSafely(() {
         _controlsVisible = true;
       });
+      _scheduleOverlayHideTimer();
       return;
     }
 
@@ -344,6 +458,7 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
     if (!widget.controller.value.isInitialized) return;
 
     if (widget.controller.value.isPlaying) {
+      _cancelOverlayHideTimer();
       await widget.controller.pause();
       if (!mounted) return;
       _setStateSafely(() {
@@ -369,9 +484,13 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
     _startProgressTimer();
 
     if (!mounted) return;
+    _cancelOverlayHideTimer();
     _setStateSafely(() {
       _controlsVisible = !hideControls;
     });
+    if (!hideControls && mounted && widget.controller.value.isPlaying) {
+      _scheduleOverlayHideTimer();
+    }
   }
 
   void _startProgressTimer() {

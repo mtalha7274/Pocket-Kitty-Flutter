@@ -1,37 +1,58 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
-import '../../core/constants/view_constants.dart';
-import '../../core/resources/data_state.dart';
-import '../../core/utils/ui_utils.dart';
-import '../../data/repositories/remote/posts/post_repository.dart';
-import '../../models/post_models.dart';
+
+import '../core/constants/view_constants.dart';
+import '../core/resources/data_state.dart';
 import '../core/utils/enums.dart';
+import '../core/utils/ui_utils.dart';
+import '../data/models/post_topic_model.dart';
 import '../data/repositories/local/location/location_repo_local.dart';
+import '../data/repositories/local/posts/topics_local_repo.dart';
+import '../data/repositories/remote/posts/post_repository.dart';
+import '../data/repositories/remote/posts/topics_remote_repo.dart';
 import '../main.dart';
 import '../models/auth_models.dart';
+import '../models/post_models.dart';
 import 'auth_view_model.dart';
 
 class CommunityFeedViewModel extends ChangeNotifier {
   final PostRepository _postRepository;
   final LocationRepoLocal _locationRepoLocal;
+  final TopicsLocalRepo _topicsLocalRepo;
+  final TopicsRemoteRepo _topicsRemoteRepo;
 
   List<Post> _posts = [];
+  final List<PostTopicModel> _topics = [];
   final Set<int> _likedPosts = {};
   bool _isLoading = false;
   bool _isLoadingMore = false;
+  bool _isTopicsLoading = false;
   bool _hasMore = true;
   String? _errorMessage;
-  PostTopic? _selectedTopic;
+  PostTopicModel? _selectedTopic;
+  Future<void>? _topicsLoadFuture;
+  bool _hasTriggeredSilentTopicsRefresh = false;
 
-  CommunityFeedViewModel(this._postRepository, this._locationRepoLocal);
+  CommunityFeedViewModel(
+    this._postRepository,
+    this._locationRepoLocal,
+    this._topicsLocalRepo,
+    this._topicsRemoteRepo,
+  ) {
+    _hydrateTopicsFromCache();
+  }
 
   List<Post> get posts => _posts;
+  List<PostTopicModel> get topics => List.unmodifiable(_topics);
   Set<int> get likedPosts => _likedPosts;
   bool get isLoading => _isLoading;
   bool get isLoadingMore => _isLoadingMore;
+  bool get isTopicsLoading => _isTopicsLoading;
   bool get hasMore => _hasMore;
   String? get errorMessage => _errorMessage;
-  PostTopic? get selectedTopic => _selectedTopic;
+  PostTopicModel? get selectedTopic => _selectedTopic;
 
   AppUser? get appUser =>
       navigatorKey.currentContext?.read<AuthViewModel>().appUser;
@@ -44,6 +65,87 @@ class CommunityFeedViewModel extends ChangeNotifier {
     _locationType = locationType;
     notifyListeners();
     loadPosts(refresh: true, topic: _selectedTopic);
+  }
+
+  void _hydrateTopicsFromCache() {
+    final cachedTopics = _topicsLocalRepo.getTopics();
+    if (cachedTopics == null || cachedTopics.isEmpty) {
+      return;
+    }
+
+    _applyTopics(cachedTopics);
+    _refreshTopicsInBackground();
+  }
+
+  Future<void> ensureTopicsLoaded() async {
+    if (_topics.isNotEmpty) {
+      _refreshTopicsInBackground();
+      return;
+    }
+
+    if (_topicsLoadFuture != null) {
+      return _topicsLoadFuture!;
+    }
+
+    final future = _loadTopicsFromRemote(silent: false);
+    _topicsLoadFuture = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_topicsLoadFuture, future)) {
+        _topicsLoadFuture = null;
+      }
+    }
+  }
+
+  void _refreshTopicsInBackground() {
+    if (_hasTriggeredSilentTopicsRefresh) {
+      return;
+    }
+
+    _hasTriggeredSilentTopicsRefresh = true;
+    unawaited(_loadTopicsFromRemote(silent: true));
+  }
+
+  Future<void> _loadTopicsFromRemote({required bool silent}) async {
+    if (!silent) {
+      _isTopicsLoading = true;
+      notifyListeners();
+    }
+
+    try {
+      final topics = await _topicsRemoteRepo.getTopics();
+      _applyTopics(topics);
+      unawaited(_topicsLocalRepo.saveTopics(topics));
+      notifyListeners();
+    } catch (_) {
+      // Keep showing posts even if topic refresh fails.
+    } finally {
+      if (!silent) {
+        _isTopicsLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  void _applyTopics(List<PostTopicModel> topics) {
+    _topics
+      ..clear()
+      ..addAll(topics);
+
+    final selectedTopicId = _selectedTopic?.id;
+    if (selectedTopicId == null) {
+      return;
+    }
+
+    for (final topic in _topics) {
+      if (topic.id == selectedTopicId) {
+        _selectedTopic = topic;
+        return;
+      }
+    }
+
+    _selectedTopic = null;
   }
 
   bool isPostLiked(int? postId) {
@@ -63,12 +165,13 @@ class CommunityFeedViewModel extends ChangeNotifier {
   Future<DataState<List<Post>>> _getPosts({
     required int limit,
     DateTime? lastCreatedAt,
-    PostTopic? topic,
+    PostTopicModel? topic,
   }) async {
     return await _postRepository.getPosts(
         limit: limit,
         lastCreatedAt: lastCreatedAt,
-        topic: topic,
+        topicId: topic?.id,
+        topicSlug: topic?.slug,
         cityId:
             locationType == LocationType.city ? appUser?.location?.id : null,
         countryId: locationType == LocationType.country
@@ -76,7 +179,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
             : null);
   }
 
-  Future<void> loadPosts({PostTopic? topic, bool refresh = false}) async {
+  Future<void> loadPosts({PostTopicModel? topic, bool refresh = false}) async {
     if (refresh) {
       _posts.clear();
       _hasMore = true;
@@ -129,7 +232,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loadNewPosts({PostTopic? topic}) async {
+  Future<void> loadNewPosts({PostTopicModel? topic}) async {
     if (_isLoading) return;
 
     _isLoading = true;
@@ -283,7 +386,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
     required Post optimisticPost,
     String? title,
     required String content,
-    required PostTopic topic,
+    PostTopicModel? topic,
     required List<PostMediaUpload> mediaUploads,
     required int? locationId,
   }) async {
@@ -304,7 +407,10 @@ class CommunityFeedViewModel extends ChangeNotifier {
           ? null
           : normalizedTitle,
       content: content,
-      topic: topic,
+      topicId: topic?.id,
+      topicName: topic?.name,
+      topicSlug: topic?.slug,
+      topicIsOfficial: topic?.isOfficial,
       mediaUrls: null,
       updatedAt: now,
       locationId: locationId,

@@ -3,7 +3,9 @@ import 'package:flutter/foundation.dart';
 import '../core/resources/data_state.dart';
 import '../core/utils/enums.dart';
 import '../data/repositories/local/location/location_repo_local.dart';
+import '../data/repositories/local/posts/topics_local_repo.dart';
 import '../data/repositories/remote/posts/post_repository.dart';
+import '../data/repositories/remote/posts/topics_remote_repo.dart';
 import '../data/repositories/remote/storage/storage_repository.dart';
 import '../models/post_models.dart';
 import 'auth_view_model.dart';
@@ -34,6 +36,8 @@ class PostDetailViewModel extends ChangeNotifier {
     required StorageRepository storageRepository,
     required AuthViewModel authViewModel,
     required LocationRepoLocal locationRepoLocal,
+    required TopicsLocalRepo topicsLocalRepo,
+    required TopicsRemoteRepo topicsRemoteRepo,
     required this.postId,
     required this.notificationType,
     this.targetCommentId,
@@ -50,7 +54,12 @@ class PostDetailViewModel extends ChangeNotifier {
       postId,
     );
     this.feedViewModel = feedViewModel ??
-        CommunityFeedViewModel(postRepository, locationRepoLocal);
+        CommunityFeedViewModel(
+          postRepository,
+          locationRepoLocal,
+          topicsLocalRepo,
+          topicsRemoteRepo,
+        );
 
     _pendingInitialPost = initialPost;
 

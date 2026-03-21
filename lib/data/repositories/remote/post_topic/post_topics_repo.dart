@@ -43,26 +43,12 @@ class TopicsRemoteRepo {
     );
   }
 
-  Future<DataState<PostTopicModel>> createTopic({
-    required String name,
-    required String slug,
-    String? description,
-  }) async {
+  Future<DataState<PostTopicModel>> createTopic(PostTopicModel topic) async {
     return await ErrorHandler.onNetworkRequest<PostTopicModel>(
       fetch: () async {
-        final payload = <String, dynamic>{
-          'name': name,
-          'slug': slug,
-          'is_official': false,
-          'is_banned': false,
-        };
-        if (description != null && description.trim().isNotEmpty) {
-          payload['description'] = description.trim();
-        }
-
         final response = await _supabase
             .from(AppConstants.topicsTable)
-            .insert(payload)
+            .insert(topic.toJson())
             .select()
             .single();
 

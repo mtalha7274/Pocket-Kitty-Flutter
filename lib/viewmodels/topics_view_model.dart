@@ -7,12 +7,17 @@ import '../core/utils/topic_slug_utils.dart';
 import '../data/repositories/remote/post_topic/post_topics_repo.dart';
 import '../injection_container.dart';
 import '../models/post_topic_model.dart';
+import 'auth_view_model.dart';
 
 class TopicsViewModel {
-  TopicsViewModel({TopicsRemoteRepo? topicsRepo})
-      : _repo = topicsRepo ?? sl<TopicsRemoteRepo>();
+  TopicsViewModel({
+    TopicsRemoteRepo? topicsRepo,
+    AuthViewModel? authViewModel,
+  })  : _repo = topicsRepo ?? sl<TopicsRemoteRepo>(),
+        _authViewModel = authViewModel;
 
   final TopicsRemoteRepo _repo;
+  final AuthViewModel? _authViewModel;
 
   List<PostTopicModel> topics = [];
   bool isLoadingTopics = false;
@@ -140,11 +145,22 @@ class TopicsViewModel {
       return null;
     }
 
-    final createResult = await _repo.createTopic(
+    final creatorId = _authViewModel?.appUser?.id;
+    if (creatorId == null) {
+      isSubmittingCreate = false;
+      onBusyChanged?.call();
+      onToast(ViewConstants.signInToApp.tr());
+      return null;
+    }
+
+    final topic = PostTopicModel(
       name: name,
       slug: slug,
       description: description.isEmpty ? null : description,
+      createdBy: creatorId,
     );
+
+    final createResult = await _repo.createTopic(topic);
 
     isSubmittingCreate = false;
     onBusyChanged?.call();

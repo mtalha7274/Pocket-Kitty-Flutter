@@ -10,6 +10,7 @@ import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/core/resources/data_state.dart';
 import 'package:pet_assistant/core/utils/topic_slug_utils.dart';
 import 'package:pet_assistant/core/utils/ui_utils.dart';
+import 'package:pet_assistant/viewmodels/auth_view_model.dart';
 import 'package:pet_assistant/viewmodels/providers/theme_provider.dart';
 import 'package:pet_assistant/viewmodels/topics_view_model.dart';
 import 'package:pet_assistant/widgets/custom_app_bar.dart';
@@ -30,6 +31,7 @@ class _CreateTopicScreenState extends State<CreateTopicScreen>
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
   late final TopicsViewModel _viewModel;
+  var _didBindViewModel = false;
 
   int _nameAvailabilityTicket = 0;
   bool _nameAvailabilityChecking = false;
@@ -38,9 +40,18 @@ class _CreateTopicScreenState extends State<CreateTopicScreen>
   @override
   void initState() {
     super.initState();
-    _viewModel = TopicsViewModel();
     _nameController.addListener(_onNameChanged);
     _descriptionController.addListener(_onNameOrDescriptionChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_didBindViewModel) return;
+    _didBindViewModel = true;
+    _viewModel = TopicsViewModel(
+      authViewModel: context.read<AuthViewModel>(),
+    );
   }
 
   void _resetNameAvailabilityUi() {

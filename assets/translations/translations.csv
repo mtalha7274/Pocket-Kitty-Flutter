@@ -235,6 +235,7 @@ topicAlreadyExists,This topic already exists
 topicNameInvalidSlug,Enter a valid topic name
 createTopicAction,Create topic
 createTopicTrailing,Create
+topicPostCount,{} posts
 noTopicsMatchSearch,No topics match your search
 retry,Retry
 typeAMessage,Type a message

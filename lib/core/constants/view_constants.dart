@@ -178,6 +178,7 @@ class ViewConstants {
   static const String topicNameInvalidSlug = "topicNameInvalidSlug";
   static const String createTopicAction = "createTopicAction";
   static const String createTopicTrailing = "createTopicTrailing";
+  static const String topicPostCount = "topicPostCount";
   static const String noTopicsMatchSearch = "noTopicsMatchSearch";
   static const String retry = "retry";
 

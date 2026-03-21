@@ -1,9 +1,11 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/config/theme/base.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
+import 'package:pet_assistant/core/utils/topic_post_count_format.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/models/post_topic_model.dart';
@@ -280,26 +282,75 @@ class _TopicRow extends StatelessWidget {
         onTap: () => AppRouter.pop(context, SelectTopicResultTopic(topic)),
         child: Padding(
           padding: EdgeInsets.symmetric(
-            vertical: AppConstants.gap12Px.h,
+            vertical: AppConstants.gap16Px.h,
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Text(
-                  topic.name,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: topic.name,
+                            style: TextStyle(
+                              color: theme.primaryText,
+                              fontSize: AppConstants.font14Px.f,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          TextSpan(
+                            text: ' • ',
+                            style: TextStyle(
+                              color: theme.subText,
+                              fontSize: AppConstants.font12Px.f,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          TextSpan(
+                            text: ViewConstants.topicPostCount.tr(args: [
+                              formatTopicPostCountValue(topic.postCount),
+                            ]),
+                            style: TextStyle(
+                              color: theme.subText,
+                              fontSize: AppConstants.font12Px.f,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (topic.isOfficial) ...[
+                    SizedBox(width: AppConstants.gap8Px.w),
+                    Icon(
+                      Icons.verified,
+                      size: 18.d,
+                      color: theme.primary,
+                    ),
+                  ],
+                ],
+              ),
+              if (topic.description != null &&
+                  topic.description!.trim().isNotEmpty) ...[
+                Gap(AppConstants.gap4Px.h),
+                Text(
+                  topic.description!.trim(),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: theme.primaryText,
-                    fontSize: AppConstants.font14Px.f,
-                    fontWeight: FontWeight.bold,
+                    color: theme.subText,
+                    fontSize: AppConstants.font12Px.f,
+                    fontWeight: FontWeight.w400,
+                    height: 1.35,
                   ),
                 ),
-              ),
-              if (topic.isOfficial)
-                Icon(
-                  Icons.verified,
-                  size: 18.d,
-                  color: theme.primary,
-                ),
+              ],
             ],
           ),
         ),

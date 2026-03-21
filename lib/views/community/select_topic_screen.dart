@@ -7,6 +7,7 @@ import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/models/post_topic_model.dart';
+import 'package:pet_assistant/models/select_topic_result.dart';
 import 'package:pet_assistant/viewmodels/providers/theme_provider.dart';
 import 'package:pet_assistant/viewmodels/topics_view_model.dart';
 import 'package:pet_assistant/widgets/custom_app_bar.dart';
@@ -18,7 +19,9 @@ import 'package:provider/provider.dart';
 import 'create_topic_screen.dart';
 
 class SelectTopicScreen extends StatefulWidget {
-  const SelectTopicScreen({super.key});
+  const SelectTopicScreen({super.key, this.allowPickAll = false});
+
+  final bool allowPickAll;
 
   @override
   State<SelectTopicScreen> createState() => _SelectTopicScreenState();
@@ -57,7 +60,7 @@ class _SelectTopicScreenState extends State<SelectTopicScreen> {
     );
     if (!mounted) return;
     if (created != null) {
-      AppRouter.pop(context, created);
+      AppRouter.pop(context, SelectTopicResultTopic(created));
     }
   }
 
@@ -118,6 +121,7 @@ class _SelectTopicScreenState extends State<SelectTopicScreen> {
                         )
                       : _TopicListBody(
                           theme: theme,
+                          allowPickAll: widget.allowPickAll,
                           filteredTopics:
                               _viewModel.filteredTopics(_searchController.text),
                           searchQuery: _searchController.text.trim(),
@@ -183,16 +187,35 @@ class _LoadErrorBody extends StatelessWidget {
 class _TopicListBody extends StatelessWidget {
   const _TopicListBody({
     required this.theme,
+    required this.allowPickAll,
     required this.filteredTopics,
     required this.searchQuery,
   });
 
   final BaseTheme theme;
+  final bool allowPickAll;
   final List<PostTopicModel> filteredTopics;
   final String searchQuery;
 
   @override
   Widget build(BuildContext context) {
+    final children = <Widget>[
+      if (allowPickAll && searchQuery.isEmpty)
+        _AllTopicsFilterRow(theme: theme),
+      if (filteredTopics.isEmpty && searchQuery.isNotEmpty)
+        TranslatedText(
+          ViewConstants.noTopicsMatchSearch,
+          style: TextStyle(
+            color: theme.subText,
+            fontSize: AppConstants.font14Px.f,
+          ),
+        )
+      else
+        ...filteredTopics.map(
+          (topic) => _TopicRow(theme: theme, topic: topic),
+        ),
+    ];
+
     return ListView(
       padding: EdgeInsets.only(
         left: AppConstants.gap20Px.w,
@@ -200,20 +223,42 @@ class _TopicListBody extends StatelessWidget {
         top: AppConstants.gap16Px.h,
         bottom: AppConstants.gap24Px.h,
       ),
-      children: [
-        if (filteredTopics.isEmpty && searchQuery.isNotEmpty)
-          TranslatedText(
-            ViewConstants.noTopicsMatchSearch,
-            style: TextStyle(
-              color: theme.subText,
-              fontSize: AppConstants.font14Px.f,
-            ),
-          )
-        else
-          ...filteredTopics.map(
-            (topic) => _TopicRow(theme: theme, topic: topic),
+      children: children,
+    );
+  }
+}
+
+class _AllTopicsFilterRow extends StatelessWidget {
+  const _AllTopicsFilterRow({required this.theme});
+
+  final BaseTheme theme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => AppRouter.pop(context, SelectTopicResultAll()),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            vertical: AppConstants.gap12Px.h,
           ),
-      ],
+          child: Row(
+            children: [
+              Expanded(
+                child: TranslatedText(
+                  ViewConstants.allPosts,
+                  style: TextStyle(
+                    color: theme.primaryText,
+                    fontSize: AppConstants.font14Px.f,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -232,7 +277,7 @@ class _TopicRow extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => AppRouter.pop(context, topic),
+        onTap: () => AppRouter.pop(context, SelectTopicResultTopic(topic)),
         child: Padding(
           padding: EdgeInsets.symmetric(
             vertical: AppConstants.gap12Px.h,

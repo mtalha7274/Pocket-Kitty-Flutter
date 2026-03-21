@@ -13,8 +13,9 @@ import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
-import 'package:pet_assistant/models/post_topic_model.dart';
+import 'package:pet_assistant/models/select_topic_result.dart';
 import 'package:pet_assistant/views/community/select_topic_screen.dart';
+import 'package:pet_assistant/widgets/community_feed_widgets/post_topic_picker_row.dart';
 import 'package:pet_assistant/widgets/custom_app_bar.dart';
 import 'package:pet_assistant/widgets/custom_button.dart';
 import 'package:provider/provider.dart';
@@ -677,7 +678,6 @@ class _CreatePostScreenState extends State<CreatePostScreen>
             color: theme.background,
             border: Border(
               top: BorderSide(color: theme.dividerColor),
-              bottom: BorderSide(color: theme.dividerColor),
             ),
           ),
           child: Row(
@@ -702,101 +702,24 @@ class _CreatePostScreenState extends State<CreatePostScreen>
         ),
         Consumer<CreatePostViewModel>(
           builder: (context, viewModel, child) {
-            if (viewModel.isTopicsLoading && viewModel.topics.isEmpty) {
-              return SizedBox(
-                height: 54.h,
-                child: Center(
-                  child: SizedBox(
-                    width: 20.d,
-                    height: 20.d,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: theme.primary,
-                    ),
-                  ),
-                ),
-              );
-            }
-
             final selected = viewModel.selectedTopic;
             final displayName = selected?.name ?? '';
-
-            return Padding(
-              padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius:
-                      BorderRadius.circular(AppConstants.radius16Px),
-                  onTap: () async {
-                    final topic = await AppRouter.push<PostTopicModel>(
-                      context,
-                      const SelectTopicScreen(),
-                    );
-                    if (topic != null && context.mounted) {
-                      viewModel.mergeTopicFromSelection(topic);
-                    }
-                  },
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: AppConstants.gap16Px.w,
-                      vertical: AppConstants.gap12Px.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.inputBackground,
-                      borderRadius:
-                          BorderRadius.circular(AppConstants.radius16Px),
-                      border: Border.all(color: theme.dividerColor),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.tag_outlined,
-                          color: theme.subText,
-                          size: 22.d,
-                        ),
-                        SizedBox(width: AppConstants.gap12Px.w),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              TranslatedText(
-                                ViewConstants.communityTopicLabel,
-                                style: TextStyle(
-                                  color: theme.subText,
-                                  fontSize: AppConstants.font12Px.f,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              Gap(AppConstants.gap4Px.h),
-                              Text(
-                                displayName.isEmpty
-                                    ? ViewConstants.tapToChooseOrCreateTopic
-                                        .tr()
-                                    : displayName,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: displayName.isEmpty
-                                      ? theme.inputHint
-                                      : theme.primaryText,
-                                  fontSize: AppConstants.font14Px.f,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(
-                          Icons.chevron_right,
-                          color: theme.subText,
-                          size: 22.d,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+            return PostTopicPickerRow(
+              theme: theme,
+              isLoading: viewModel.isTopicsLoading && viewModel.topics.isEmpty,
+              primaryLabel: displayName.isEmpty
+                  ? ViewConstants.tapToChooseOrCreateTopic.tr()
+                  : displayName,
+              primaryUsesMutedStyle: displayName.isEmpty,
+              onTap: () async {
+                final result = await AppRouter.push<SelectTopicResult?>(
+                  context,
+                  const SelectTopicScreen(),
+                );
+                if (result is SelectTopicResultTopic && context.mounted) {
+                  viewModel.mergeTopicFromSelection(result.topic);
+                }
+              },
             );
           },
         ),

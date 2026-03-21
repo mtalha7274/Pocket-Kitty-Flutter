@@ -10,6 +10,7 @@ import '../chat/chats_listing_screen.dart';
 import '../notifications_screen.dart';
 import '../settings_screen.dart';
 import 'create_post_screen.dart';
+import 'select_topic_screen.dart';
 import 'package:provider/provider.dart';
 import '../../config/router/app_router.dart';
 import '../../config/theme/base.dart';
@@ -22,7 +23,8 @@ import '../../viewmodels/notifications_view_model.dart';
 import '../../viewmodels/conversations_view_model.dart';
 import '../../viewmodels/feed_video_controller.dart';
 import '../../viewmodels/providers/theme_provider.dart';
-import '../../widgets/community_feed_widgets/topics_tile.dart';
+import '../../models/select_topic_result.dart';
+import '../../widgets/community_feed_widgets/post_topic_picker_row.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/translated_text.dart';
 import '../../widgets/community_feed_widgets/post_card.dart';
@@ -141,38 +143,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
     );
   }
 
-  List<String> _filters(CommunityFeedViewModel viewModel) {
-    return [
-      ViewConstants.allPosts.tr(),
-      ...viewModel.topics.map((topic) => topic.name),
-    ];
-  }
-
-  PostTopicModel? _topicFromFilter(
-      CommunityFeedViewModel viewModel, int index) {
-    if (index == 0) {
-      return null;
-    }
-
-    final topics = viewModel.topics;
-    if (index > 0 && index <= topics.length) {
-      return topics[index - 1];
-    }
-
-    return null;
-  }
-
-  int _selectedFilterIndexFor(CommunityFeedViewModel viewModel) {
-    final selectedTopicId = viewModel.selectedTopic?.id;
-    if (selectedTopicId == null) {
-      return 0;
-    }
-
-    final topicIndex =
-        viewModel.topics.indexWhere((topic) => topic.id == selectedTopicId);
-    return topicIndex == -1 ? 0 : topicIndex + 1;
-  }
-
   void _refreshWithAuthContextIfNeeded(bool isAuthReady) {
     if (!isAuthReady ||
         !_didInitialLoadBeforeAuthReady ||
@@ -212,9 +182,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
-    final topicsViewModel = context.watch<CommunityFeedViewModel>();
-    final filters = _filters(topicsViewModel);
-    final selectedFilterIndex = _selectedFilterIndexFor(topicsViewModel);
 
     return Scaffold(
       body: Column(
@@ -347,17 +314,31 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                       Gap(AppConstants.gap8Px.w),
                     ],
                   ),
-                  TopicsTile(
-                    items: filters,
-                    selectedIndex: selectedFilterIndex,
-                    onSelected: (index) {
-                      final viewModel = context.read<CommunityFeedViewModel>();
-                      viewModel.loadPosts(
-                        topic: _topicFromFilter(viewModel, index),
-                        refresh: true,
+                  Consumer<CommunityFeedViewModel>(
+                    builder: (context, feedVm, child) {
+                      final selectedName = feedVm.selectedTopic?.name;
+                      return PostTopicPickerRow(
+                        theme: theme,
+                        isLoading:
+                            feedVm.isTopicsLoading && feedVm.topics.isEmpty,
+                        primaryLabel:
+                            selectedName ?? ViewConstants.allPosts.tr(),
+                        primaryUsesMutedStyle: false,
+                        onTap: () async {
+                          final result = await AppRouter.push<SelectTopicResult?>(
+                            context,
+                            SelectTopicScreen(allowPickAll: true),
+                          );
+                          if (!context.mounted) return;
+                          final vm = context.read<CommunityFeedViewModel>();
+                          if (result is SelectTopicResultAll) {
+                            vm.loadPosts(topic: null, refresh: true);
+                          } else if (result is SelectTopicResultTopic) {
+                            vm.loadPosts(topic: result.topic, refresh: true);
+                          }
+                        },
                       );
                     },
-                    height: 44.h,
                   ),
                   _locationSelection(theme),
                 ],

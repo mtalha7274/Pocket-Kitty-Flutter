@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../../../models/post_topic_model.dart';
+import '../../../../models/post_topic_model.dart';
 import '../../../managers/local/local_storage.dart';
 
 class TopicsLocalRepo {

@@ -3,7 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/view_constants.dart';
 import '../../../../core/resources/custom_exceptions.dart';
-import '../../../models/post_topic_model.dart';
+import '../../../../models/post_topic_model.dart';
 
 class TopicsRemoteRepo {
   final SupabaseClient _supabase;

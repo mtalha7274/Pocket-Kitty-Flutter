@@ -26,7 +26,7 @@ import 'data/repositories/remote/chat_repository_remote.dart';
 import 'data/repositories/remote/location/location_repository.dart';
 import 'data/repositories/remote/notifications/notification_repository.dart';
 import 'data/repositories/remote/posts/post_repository.dart';
-import 'data/repositories/remote/posts/topics_remote_repo.dart';
+import 'data/repositories/remote/post_topic/post_topics_repo.dart';
 import 'data/repositories/remote/posts/user_repository.dart';
 import 'data/repositories/remote/storage/storage_repository.dart';
 import 'services/chat_polling_service.dart';

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import '../../config/theme/fonts.dart';
 import '../../core/utils/enums.dart';
-import '../../data/models/post_topic_model.dart';
+import '../../models/post_topic_model.dart';
 import '../../models/post_models.dart';
 import '../../widgets/custom_refresh_indicator.dart';
 import '../chat/chats_listing_screen.dart';

@@ -17,6 +17,7 @@ import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/location_search_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/custom_app_bar.dart';
+import '../../widgets/custom_field.dart';
 import '../../widgets/translated_text.dart';
 import 'package:provider/provider.dart';
 
@@ -101,7 +102,21 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
               CustomAppBar(
                 title: ViewConstants.searchLocation,
               ),
-              _buildSearchBar(theme),
+              Padding(
+                padding: EdgeInsets.only(
+                  left: AppConstants.gap16Px.w,
+                  right: AppConstants.gap16Px.w,
+                  top: AppConstants.gap16Px.h,
+                ),
+                child: CustomField(
+                  variant: CustomFieldVariant.search,
+                  controller: _searchController,
+                  focusNode: _searchFocusNode,
+                  theme: theme,
+                  hintText: ViewConstants.searchLocationHint,
+                  onClear: () => _viewModel.clearSearch(),
+                ),
+              ),
               Expanded(
                 child: Consumer<LocationSearchViewModel>(
                   builder: (context, viewModel, child) {
@@ -130,88 +145,6 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSearchBar(BaseTheme theme) {
-    return Container(
-      padding: EdgeInsets.only(
-        left: AppConstants.gap16Px.w,
-        right: AppConstants.gap16Px.w,
-        top: AppConstants.gap16Px.h,
-      ),
-      child: TextField(
-        controller: _searchController,
-        focusNode: _searchFocusNode,
-        autofocus: false,
-        onTapOutside: (event) {
-          FocusScope.of(context).unfocus();
-        },
-        decoration: InputDecoration(
-          hintText: ViewConstants.searchLocationHint.tr(),
-          hintStyle: TextStyle(
-            color: theme.inputHint,
-            fontSize: AppConstants.font14Px.f,
-            fontWeight: FontWeight.w500,
-          ),
-          prefixIcon: Icon(
-            Icons.search,
-            color: theme.subText,
-            size: 20.d,
-          ),
-          suffixIcon: Consumer<LocationSearchViewModel>(
-            builder: (context, viewModel, child) {
-              if (_searchController.text.isEmpty) {
-                return const SizedBox.shrink();
-              }
-              return IconButton(
-                icon: Icon(
-                  Icons.clear,
-                  color: theme.iconColor,
-                  size: 18.d,
-                ),
-                onPressed: () {
-                  _searchController.clear();
-                  _searchFocusNode.unfocus();
-                  viewModel.clearSearch();
-                },
-              );
-            },
-          ),
-          filled: true,
-          fillColor: theme.inputBackground,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppConstants.radius16Px),
-            borderSide: BorderSide(
-              color: theme.dividerColor,
-              width: 1,
-            ),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppConstants.radius16Px),
-            borderSide: BorderSide(
-              color: theme.dividerColor,
-              width: 1,
-            ),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppConstants.radius16Px),
-            borderSide: BorderSide(
-              color: theme.primary,
-              width: 1,
-            ),
-          ),
-          contentPadding: EdgeInsets.symmetric(
-            horizontal: AppConstants.gap16Px.w,
-            vertical: AppConstants.gap12Px.h,
-          ),
-          isDense: true,
-        ),
-        style: TextStyle(
-          color: theme.primaryText,
-          fontSize: AppConstants.font14Px.f,
         ),
       ),
     );

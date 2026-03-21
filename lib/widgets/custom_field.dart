@@ -1,13 +1,18 @@
-import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
-import '../../config/theme/base.dart';
-import '../../config/theme/fonts.dart';
-import '../../core/extensions/int.dart';
+import 'package:flutter/material.dart';
+import 'package:pet_assistant/config/theme/base.dart';
+import 'package:pet_assistant/config/theme/fonts.dart';
+import 'package:pet_assistant/core/constants/app_constants.dart';
+import 'package:pet_assistant/core/extensions/double.dart';
+import 'package:pet_assistant/core/extensions/int.dart';
+
+enum CustomFieldVariant { standard, search }
 
 class CustomField extends StatelessWidget {
   final TextEditingController controller;
   final String hintText;
   final BaseTheme theme;
+  final CustomFieldVariant variant;
   final FocusNode? focusNode;
   final int maxLines;
   final int? minLines;
@@ -19,12 +24,18 @@ class CustomField extends StatelessWidget {
   final TextAlign textAlign;
   final Widget? suffixIcon;
   final BoxConstraints? suffixIconConstraints;
+  final EdgeInsetsGeometry? contentPadding;
+  final double? maxWidth;
+  final bool autofocus;
+  final TapRegionCallback? onTapOutside;
+  final VoidCallback? onClear;
 
   const CustomField({
     super.key,
     required this.controller,
     required this.hintText,
     required this.theme,
+    this.variant = CustomFieldVariant.standard,
     this.focusNode,
     this.maxLines = 1,
     this.minLines,
@@ -38,13 +49,98 @@ class CustomField extends StatelessWidget {
     this.maxWidth,
     this.suffixIcon,
     this.suffixIconConstraints,
+    this.autofocus = false,
+    this.onTapOutside,
+    this.onClear,
   });
-
-  final EdgeInsetsGeometry? contentPadding;
-  final double? maxWidth;
 
   @override
   Widget build(BuildContext context) {
+    if (variant == CustomFieldVariant.search) {
+      return _buildSearchField(context);
+    }
+    return _buildStandardField();
+  }
+
+  Widget _buildSearchField(BuildContext context) {
+    return TextField(
+      controller: controller,
+      focusNode: focusNode,
+      autofocus: autofocus,
+      onChanged: onChanged,
+      onTapOutside: onTapOutside ??
+          (event) {
+            FocusScope.of(context).unfocus();
+          },
+      decoration: InputDecoration(
+        hintText: hintText.tr(),
+        hintStyle: TextStyle(
+          color: theme.inputHint,
+          fontSize: AppConstants.font14Px.f,
+          fontWeight: FontWeight.w500,
+        ),
+        prefixIcon: Icon(
+          Icons.search,
+          color: theme.subText,
+          size: 20.d,
+        ),
+        suffixIcon: ValueListenableBuilder<TextEditingValue>(
+          valueListenable: controller,
+          builder: (context, value, child) {
+            if (value.text.isEmpty) {
+              return const SizedBox.shrink();
+            }
+            return IconButton(
+              icon: Icon(
+                Icons.clear,
+                color: theme.iconColor,
+                size: 18.d,
+              ),
+              onPressed: () {
+                controller.clear();
+                focusNode?.unfocus();
+                onClear?.call();
+              },
+            );
+          },
+        ),
+        filled: true,
+        fillColor: theme.inputBackground,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppConstants.radius16Px),
+          borderSide: BorderSide(
+            color: theme.dividerColor,
+            width: 1,
+          ),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppConstants.radius16Px),
+          borderSide: BorderSide(
+            color: theme.dividerColor,
+            width: 1,
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppConstants.radius16Px),
+          borderSide: BorderSide(
+            color: theme.primary,
+            width: 1,
+          ),
+        ),
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: AppConstants.gap16Px.w,
+          vertical: AppConstants.gap12Px.h,
+        ),
+        isDense: true,
+      ),
+      style: TextStyle(
+        color: theme.primaryText,
+        fontSize: AppConstants.font14Px.f,
+      ),
+    );
+  }
+
+  Widget _buildStandardField() {
     return Container(
       constraints: BoxConstraints(maxWidth: maxWidth ?? 384.w),
       child: TextField(
@@ -66,26 +162,30 @@ class CustomField extends StatelessWidget {
           contentPadding: contentPadding ?? EdgeInsets.all(15.w),
           errorText: errorText,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius:
+                BorderRadius.circular(AppConstants.radius12Px),
             borderSide: BorderSide(
               color: theme.inputBorder.withAlpha(120),
             ),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius:
+                BorderRadius.circular(AppConstants.radius12Px),
             borderSide: BorderSide(
               color: theme.inputBorder.withAlpha(120),
             ),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius:
+                BorderRadius.circular(AppConstants.radius12Px),
             borderSide: BorderSide(
               color: theme.primary.withAlpha(128),
               width: 2.w,
             ),
           ),
           errorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius:
+                BorderRadius.circular(AppConstants.radius12Px),
             borderSide: BorderSide(
               color: theme.critical,
               width: 2.w,

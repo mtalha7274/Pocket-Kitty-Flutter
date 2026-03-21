@@ -118,8 +118,8 @@ class _SelectTopicScreenState extends State<SelectTopicScreen> {
                         )
                       : _TopicListBody(
                           theme: theme,
-                          filteredTopics: _viewModel
-                              .filteredTopics(_searchController.text),
+                          filteredTopics:
+                              _viewModel.filteredTopics(_searchController.text),
                           searchQuery: _searchController.text.trim(),
                         ),
             ),
@@ -195,19 +195,18 @@ class _TopicListBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       padding: EdgeInsets.only(
+        left: AppConstants.gap20Px.w,
+        right: AppConstants.gap20Px.w,
         top: AppConstants.gap16Px.h,
         bottom: AppConstants.gap24Px.h,
       ),
       children: [
         if (filteredTopics.isEmpty && searchQuery.isNotEmpty)
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
-            child: TranslatedText(
-              ViewConstants.noTopicsMatchSearch,
-              style: TextStyle(
-                color: theme.subText,
-                fontSize: AppConstants.font14Px.f,
-              ),
+          TranslatedText(
+            ViewConstants.noTopicsMatchSearch,
+            style: TextStyle(
+              color: theme.subText,
+              fontSize: AppConstants.font14Px.f,
             ),
           )
         else
@@ -236,7 +235,6 @@ class _TopicRow extends StatelessWidget {
         onTap: () => AppRouter.pop(context, topic),
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: AppConstants.gap16Px.w,
             vertical: AppConstants.gap12Px.h,
           ),
           child: Row(

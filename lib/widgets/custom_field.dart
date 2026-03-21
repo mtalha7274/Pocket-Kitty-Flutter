@@ -29,6 +29,8 @@ class CustomField extends StatelessWidget {
   final bool autofocus;
   final TapRegionCallback? onTapOutside;
   final VoidCallback? onClear;
+  final Widget? searchStatusSuffix;
+  final bool showSearchClearButton;
 
   const CustomField({
     super.key,
@@ -52,6 +54,8 @@ class CustomField extends StatelessWidget {
     this.autofocus = false,
     this.onTapOutside,
     this.onClear,
+    this.searchStatusSuffix,
+    this.showSearchClearButton = true,
   });
 
   @override
@@ -109,21 +113,39 @@ class CustomField extends StatelessWidget {
                   if (value.text.isEmpty) {
                     return const SizedBox.shrink();
                   }
-                  return IconButton(
-                    icon: Icon(
-                      Icons.clear,
-                      color: theme.iconColor,
-                      size: 18.d,
-                    ),
-                    onPressed: () {
-                      controller.clear();
-                      focusNode?.unfocus();
-                      onClear?.call();
-                    },
+                  final children = <Widget>[
+                    if (searchStatusSuffix != null) searchStatusSuffix!,
+                    if (showSearchClearButton)
+                      IconButton(
+                        icon: Icon(
+                          Icons.clear,
+                          color: theme.iconColor,
+                          size: 18.d,
+                        ),
+                        onPressed: () {
+                          controller.clear();
+                          focusNode?.unfocus();
+                          onClear?.call();
+                        },
+                      ),
+                  ];
+                  if (children.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: children,
                   );
                 },
               )
             : null,
+        suffixIconConstraints: suffixIconConstraints ??
+            (showSearchAffixes
+                ? BoxConstraints(
+                    minWidth: 0,
+                    minHeight: 48.d,
+                  )
+                : null),
         filled: true,
         fillColor: theme.inputBackground,
         border: OutlineInputBorder(

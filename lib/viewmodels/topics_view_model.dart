@@ -48,6 +48,10 @@ class TopicsViewModel {
     onPhase?.call();
   }
 
+  Future<DataState<bool>> topicExistsBySlug(String slug) {
+    return _repo.topicExistsBySlug(slug);
+  }
+
   List<PostTopicModel> filteredTopics(String searchQuery) {
     final q = searchQuery.trim().toLowerCase();
     if (q.isEmpty) {

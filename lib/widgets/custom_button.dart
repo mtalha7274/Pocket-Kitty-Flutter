@@ -17,6 +17,7 @@ class CustomButton extends StatelessWidget {
   final TextStyle? textStyle;
   final BorderRadiusGeometry? borderRadius;
   final bool isLoading;
+  final bool enabled;
 
   const CustomButton({
     super.key,
@@ -29,12 +30,14 @@ class CustomButton extends StatelessWidget {
     this.textStyle,
     this.borderRadius,
     this.isLoading = false,
+    this.enabled = true,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = context.read<ThemeProvider>().baseTheme;
-    final isDisabled = onPressed == null || isLoading;
+    final effectiveOnPressed = enabled ? onPressed : null;
+    final isDisabled = effectiveOnPressed == null || isLoading;
     final foregroundColor = isSecondary ? theme.primaryText : theme.onPrimary;
 
     return AnimatedOpacity(
@@ -45,7 +48,7 @@ class CustomButton extends StatelessWidget {
         width: width,
         padding: EdgeInsets.symmetric(horizontal: AppConstants.gap4Px.w),
         child: ElevatedButton(
-          onPressed: isDisabled ? null : onPressed,
+          onPressed: isDisabled ? null : effectiveOnPressed,
           style: ElevatedButton.styleFrom(
             backgroundColor: isSecondary ? theme.dividerColor : theme.primary,
             foregroundColor: foregroundColor,

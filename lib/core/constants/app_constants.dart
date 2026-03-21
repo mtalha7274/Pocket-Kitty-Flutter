@@ -50,6 +50,9 @@ class AppConstants {
   static const String language = 'language';
   static const String skippedVersion = 'skippedVersion';
   static const String recentLocationSearches = 'recentLocationSearches';
+  static const String recentTopicSelections = 'recent_topic_selections';
+  static const String trendingTopicsCache = 'trending_topics_cache';
+  static const String trendingTopicsVisitCount = 'trending_topics_visit_count';
 
   // App Links
   static const String countryUrl = "http://ip-api.com";

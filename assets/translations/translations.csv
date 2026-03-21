@@ -237,6 +237,10 @@ createTopicAction,Create topic
 createTopicTrailing,Create
 topicPostCount,{} posts
 noTopicsMatchSearch,No topics match your search
+noTopicsFound,No topics found
+trending,Trending
+recentSelections,Recent Selections
+noRecentSelectionsYet,No recent selections yet
 retry,Retry
 typeAMessage,Type a message
 messageDeleted,This message was deleted

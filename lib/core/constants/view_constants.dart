@@ -180,6 +180,10 @@ class ViewConstants {
   static const String createTopicTrailing = "createTopicTrailing";
   static const String topicPostCount = "topicPostCount";
   static const String noTopicsMatchSearch = "noTopicsMatchSearch";
+  static const String noTopicsFound = "noTopicsFound";
+  static const String trending = "trending";
+  static const String recentSelections = "recentSelections";
+  static const String noRecentSelectionsYet = "noRecentSelectionsYet";
   static const String retry = "retry";
 
   // Comments

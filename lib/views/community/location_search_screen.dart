@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
@@ -19,6 +17,7 @@ import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_field.dart';
 import '../../widgets/translated_text.dart';
+import 'package:pet_assistant/views/mixins/search_debounce_mixin.dart';
 import 'package:provider/provider.dart';
 
 class LocationSearchScreen extends StatefulWidget {
@@ -33,14 +32,13 @@ class LocationSearchScreen extends StatefulWidget {
   State<LocationSearchScreen> createState() => _LocationSearchScreenState();
 }
 
-class _LocationSearchScreenState extends State<LocationSearchScreen> {
+class _LocationSearchScreenState extends State<LocationSearchScreen>
+    with SearchDebounceMixin {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   late final LocationSearchViewModel _viewModel;
   late final AuthViewModel authViewModel;
   late final CommunityFeedViewModel communityFeedViewModel;
-  Timer? _searchDebounce;
-  static const Duration _searchDebounceDuration = Duration(milliseconds: 300);
 
   @override
   void initState() {
@@ -54,7 +52,7 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
 
   @override
   void dispose() {
-    _searchDebounce?.cancel();
+    disposeSearchDebounce();
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     _searchFocusNode.dispose();
@@ -62,16 +60,15 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
   }
 
   void _onSearchChanged() {
-    final query = _searchController.text;
-    _searchDebounce?.cancel();
+    cancelSearchDebounce();
     _viewModel.cancelOngoingSearch();
 
-    if (query.isEmpty) {
+    if (_searchController.text.isEmpty) {
       _viewModel.clearSearch();
     } else {
-      _searchDebounce = Timer(_searchDebounceDuration, () {
-        _viewModel.searchLocations(query);
-      });
+      scheduleSearchDebounce(
+        () => _viewModel.searchLocations(_searchController.text),
+      );
     }
   }
 

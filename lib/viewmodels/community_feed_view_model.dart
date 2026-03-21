@@ -113,18 +113,18 @@ class CommunityFeedViewModel extends ChangeNotifier {
       notifyListeners();
     }
 
-    try {
-      final topics = await _topicsRemoteRepo.getTopics();
+    final result = await _topicsRemoteRepo.getTopics();
+    if (result is DataSuccess<List<PostTopicModel>> &&
+        result.data != null) {
+      final topics = result.data!;
       _applyTopics(topics);
       unawaited(_topicsLocalRepo.saveTopics(topics));
       notifyListeners();
-    } catch (_) {
-      // Keep showing posts even if topic refresh fails.
-    } finally {
-      if (!silent) {
-        _isTopicsLoading = false;
-        notifyListeners();
-      }
+    }
+
+    if (!silent) {
+      _isTopicsLoading = false;
+      notifyListeners();
     }
   }
 

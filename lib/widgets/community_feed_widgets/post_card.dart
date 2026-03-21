@@ -25,6 +25,7 @@ import '../../viewmodels/feed_video_controller.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../views/community/image_viewer_screen.dart';
 import '../../views/community/post_detail_screen.dart';
+import '../../views/community/select_topic_screen.dart';
 import '../../views/community/user_profile_screen.dart';
 import '../../views/feed/video_viewer_screen.dart';
 import '../../views/sheets/post_options_sheet.dart';
@@ -446,16 +447,25 @@ class _PostCardState extends State<PostCard> {
                                     ),
                                   ),
                                   if (hasTopic)
-                                    Text(
-                                      topicName,
-                                      style: theme.themeData.textTheme.bodySmall
-                                          ?.copyWith(
-                                        color:
-                                            widget.post.topicIsOfficial == true
-                                                ? theme.primary
-                                                : theme.subText,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: AppConstants.font12Px.f,
+                                    GestureDetector(
+                                      onTap: () {
+                                        AppRouter.push(
+                                          context,
+                                          const SelectTopicScreen(),
+                                        );
+                                      },
+                                      behavior: HitTestBehavior.opaque,
+                                      child: Text(
+                                        topicName,
+                                        style: theme.themeData.textTheme.bodySmall
+                                            ?.copyWith(
+                                          color: widget.post.topicIsOfficial ==
+                                                  true
+                                              ? theme.primary
+                                              : theme.subText,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: AppConstants.font12Px.f,
+                                        ),
                                       ),
                                     ),
                                 ],

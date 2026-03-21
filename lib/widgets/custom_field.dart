@@ -6,7 +6,7 @@ import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
 
-enum CustomFieldVariant { standard, search }
+enum CustomFieldVariant { standard, search, outlined }
 
 class CustomField extends StatelessWidget {
   final TextEditingController controller;
@@ -56,18 +56,33 @@ class CustomField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (variant == CustomFieldVariant.search) {
-      return _buildSearchField(context);
+    if (variant == CustomFieldVariant.standard) {
+      return _buildStandardField();
     }
-    return _buildStandardField();
+    return _buildSearchField(
+      context,
+      showSearchAffixes: variant == CustomFieldVariant.search,
+    );
   }
 
-  Widget _buildSearchField(BuildContext context) {
+  Widget _buildSearchField(
+    BuildContext context, {
+    required bool showSearchAffixes,
+  }) {
+    final isMultiline = maxLines > 1;
     return TextField(
       controller: controller,
       focusNode: focusNode,
       autofocus: autofocus,
       onChanged: onChanged,
+      maxLines: maxLines,
+      minLines: minLines,
+      maxLength: maxLength,
+      keyboardType: textInputType,
+      textCapitalization: textCapitalization,
+      textAlign: textAlign,
+      textAlignVertical:
+          isMultiline ? TextAlignVertical.top : TextAlignVertical.center,
       onTapOutside: onTapOutside ??
           (event) {
             FocusScope.of(context).unfocus();
@@ -79,31 +94,36 @@ class CustomField extends StatelessWidget {
           fontSize: AppConstants.font14Px.f,
           fontWeight: FontWeight.w500,
         ),
-        prefixIcon: Icon(
-          Icons.search,
-          color: theme.subText,
-          size: 20.d,
-        ),
-        suffixIcon: ValueListenableBuilder<TextEditingValue>(
-          valueListenable: controller,
-          builder: (context, value, child) {
-            if (value.text.isEmpty) {
-              return const SizedBox.shrink();
-            }
-            return IconButton(
-              icon: Icon(
-                Icons.clear,
-                color: theme.iconColor,
-                size: 18.d,
-              ),
-              onPressed: () {
-                controller.clear();
-                focusNode?.unfocus();
-                onClear?.call();
-              },
-            );
-          },
-        ),
+        errorText: errorText,
+        prefixIcon: showSearchAffixes
+            ? Icon(
+                Icons.search,
+                color: theme.subText,
+                size: 20.d,
+              )
+            : null,
+        suffixIcon: showSearchAffixes
+            ? ValueListenableBuilder<TextEditingValue>(
+                valueListenable: controller,
+                builder: (context, value, child) {
+                  if (value.text.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return IconButton(
+                    icon: Icon(
+                      Icons.clear,
+                      color: theme.iconColor,
+                      size: 18.d,
+                    ),
+                    onPressed: () {
+                      controller.clear();
+                      focusNode?.unfocus();
+                      onClear?.call();
+                    },
+                  );
+                },
+              )
+            : null,
         filled: true,
         fillColor: theme.inputBackground,
         border: OutlineInputBorder(
@@ -127,11 +147,26 @@ class CustomField extends StatelessWidget {
             width: 1,
           ),
         ),
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: AppConstants.gap16Px.w,
-          vertical: AppConstants.gap12Px.h,
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppConstants.radius16Px),
+          borderSide: BorderSide(
+            color: theme.critical,
+            width: 1,
+          ),
         ),
-        isDense: true,
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppConstants.radius16Px),
+          borderSide: BorderSide(
+            color: theme.critical,
+            width: 1,
+          ),
+        ),
+        contentPadding: contentPadding ??
+            EdgeInsets.symmetric(
+              horizontal: AppConstants.gap16Px.w,
+              vertical: AppConstants.gap12Px.h,
+            ),
+        isDense: showSearchAffixes ? true : !isMultiline,
       ),
       style: TextStyle(
         color: theme.primaryText,
@@ -162,30 +197,26 @@ class CustomField extends StatelessWidget {
           contentPadding: contentPadding ?? EdgeInsets.all(15.w),
           errorText: errorText,
           border: OutlineInputBorder(
-            borderRadius:
-                BorderRadius.circular(AppConstants.radius12Px),
+            borderRadius: BorderRadius.circular(AppConstants.radius12Px),
             borderSide: BorderSide(
               color: theme.inputBorder.withAlpha(120),
             ),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius:
-                BorderRadius.circular(AppConstants.radius12Px),
+            borderRadius: BorderRadius.circular(AppConstants.radius12Px),
             borderSide: BorderSide(
               color: theme.inputBorder.withAlpha(120),
             ),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius:
-                BorderRadius.circular(AppConstants.radius12Px),
+            borderRadius: BorderRadius.circular(AppConstants.radius12Px),
             borderSide: BorderSide(
               color: theme.primary.withAlpha(128),
               width: 2.w,
             ),
           ),
           errorBorder: OutlineInputBorder(
-            borderRadius:
-                BorderRadius.circular(AppConstants.radius12Px),
+            borderRadius: BorderRadius.circular(AppConstants.radius12Px),
             borderSide: BorderSide(
               color: theme.critical,
               width: 2.w,

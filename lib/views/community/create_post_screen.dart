@@ -13,7 +13,8 @@ import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
-import 'package:pet_assistant/widgets/community_feed_widgets/topics_tile.dart';
+import 'package:pet_assistant/models/post_topic_model.dart';
+import 'package:pet_assistant/views/community/select_topic_screen.dart';
 import 'package:pet_assistant/widgets/custom_app_bar.dart';
 import 'package:pet_assistant/widgets/custom_button.dart';
 import 'package:provider/provider.dart';
@@ -701,9 +702,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
         ),
         Consumer<CreatePostViewModel>(
           builder: (context, viewModel, child) {
-            final topics = viewModel.topics;
-
-            if (viewModel.isTopicsLoading && topics.isEmpty) {
+            if (viewModel.isTopicsLoading && viewModel.topics.isEmpty) {
               return SizedBox(
                 height: 54.h,
                 child: Center(
@@ -719,23 +718,85 @@ class _CreatePostScreenState extends State<CreatePostScreen>
               );
             }
 
-            if (topics.isEmpty) {
-              return const SizedBox.shrink();
-            }
+            final selected = viewModel.selectedTopic;
+            final displayName = selected?.name ?? '';
 
-            final selectedTopicId = viewModel.selectedTopic?.id;
-            final selectedIndex = selectedTopicId == null
-                ? 0
-                : topics.indexWhere((topic) => topic.id == selectedTopicId);
-
-            return TopicsTile(
-              items: topics.map((topic) => topic.name).toList(),
-              selectedIndex: selectedIndex == -1 ? 0 : selectedIndex,
-              onSelected: (index) {
-                if (index >= 0 && index < topics.length) {
-                  viewModel.setTopic(topics[index]);
-                }
-              },
+            return Padding(
+              padding: EdgeInsets.symmetric(horizontal: AppConstants.gap16Px.w),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius:
+                      BorderRadius.circular(AppConstants.radius16Px),
+                  onTap: () async {
+                    final topic = await AppRouter.push<PostTopicModel>(
+                      context,
+                      const SelectTopicScreen(),
+                    );
+                    if (topic != null && context.mounted) {
+                      viewModel.mergeTopicFromSelection(topic);
+                    }
+                  },
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: AppConstants.gap16Px.w,
+                      vertical: AppConstants.gap12Px.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.inputBackground,
+                      borderRadius:
+                          BorderRadius.circular(AppConstants.radius16Px),
+                      border: Border.all(color: theme.dividerColor),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.tag_outlined,
+                          color: theme.subText,
+                          size: 22.d,
+                        ),
+                        SizedBox(width: AppConstants.gap12Px.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              TranslatedText(
+                                ViewConstants.communityTopicLabel,
+                                style: TextStyle(
+                                  color: theme.subText,
+                                  fontSize: AppConstants.font12Px.f,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Gap(AppConstants.gap4Px.h),
+                              Text(
+                                displayName.isEmpty
+                                    ? ViewConstants.tapToChooseOrCreateTopic
+                                        .tr()
+                                    : displayName,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: displayName.isEmpty
+                                      ? theme.inputHint
+                                      : theme.primaryText,
+                                  fontSize: AppConstants.font14Px.f,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right,
+                          color: theme.subText,
+                          size: 22.d,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             );
           },
         ),

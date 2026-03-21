@@ -17,6 +17,7 @@ import 'package:pet_assistant/widgets/custom_app_bar.dart';
 import 'package:pet_assistant/widgets/custom_field.dart';
 import 'package:pet_assistant/widgets/popups/native_popup.dart';
 import 'package:pet_assistant/widgets/profile_avatar.dart';
+import 'package:pet_assistant/views/mixins/search_debounce_mixin.dart';
 
 class ChatsListingScreen extends StatefulWidget {
   const ChatsListingScreen({super.key});
@@ -25,7 +26,8 @@ class ChatsListingScreen extends StatefulWidget {
   State<ChatsListingScreen> createState() => _ChatsListingScreenState();
 }
 
-class _ChatsListingScreenState extends State<ChatsListingScreen> {
+class _ChatsListingScreenState extends State<ChatsListingScreen>
+    with SearchDebounceMixin {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final Set<int> _selectedConversationIds = <int>{};
@@ -44,6 +46,7 @@ class _ChatsListingScreenState extends State<ChatsListingScreen> {
 
   @override
   void dispose() {
+    disposeSearchDebounce();
     _conversationsViewModel.stopListPolling();
     _searchController.removeListener(_handleSearchChanged);
     _scrollController.removeListener(_handleScroll);
@@ -53,9 +56,14 @@ class _ChatsListingScreenState extends State<ChatsListingScreen> {
   }
 
   void _handleSearchChanged() {
-    if (mounted) {
-      setState(() {});
+    if (_searchController.text.trim().isEmpty) {
+      cancelSearchDebounce();
+      if (mounted) setState(() {});
+      return;
     }
+    scheduleSearchDebounce(() {
+      if (mounted) setState(() {});
+    });
   }
 
   void _handleScroll() {

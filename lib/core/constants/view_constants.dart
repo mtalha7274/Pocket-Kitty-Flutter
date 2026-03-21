@@ -164,6 +164,22 @@ class ViewConstants {
   static const String funny = "funny";
   static const String commentAction = "commentAction";
   static const String send = "send";
+  static const String selectTopic = "selectTopic";
+  static const String communityTopicLabel = "communityTopicLabel";
+  static const String tapToChooseOrCreateTopic = "tapToChooseOrCreateTopic";
+  static const String searchTopicsHint = "searchTopicsHint";
+  static const String createNewTopicSection = "createNewTopicSection";
+  static const String topicNameHint = "topicNameHint";
+  static const String topicDescriptionHint = "topicDescriptionHint";
+  static const String topicNameRequired = "topicNameRequired";
+  static const String topicNameTooLong = "topicNameTooLong";
+  static const String topicDescriptionTooLong = "topicDescriptionTooLong";
+  static const String topicAlreadyExists = "topicAlreadyExists";
+  static const String topicNameInvalidSlug = "topicNameInvalidSlug";
+  static const String createTopicAction = "createTopicAction";
+  static const String createTopicTrailing = "createTopicTrailing";
+  static const String noTopicsMatchSearch = "noTopicsMatchSearch";
+  static const String retry = "retry";
 
   // Comments
   static const String comments = "comments";

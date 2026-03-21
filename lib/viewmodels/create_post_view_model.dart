@@ -90,18 +90,18 @@ class CreatePostViewModel extends ChangeNotifier {
       notifyListeners();
     }
 
-    try {
-      final topics = await _topicsRemoteRepo.getTopics();
+    final result = await _topicsRemoteRepo.getTopics();
+    if (result is DataSuccess<List<PostTopicModel>> &&
+        result.data != null) {
+      final topics = result.data!;
       _applyTopics(topics);
       unawaited(_topicsLocalRepo.saveTopics(topics));
       notifyListeners();
-    } catch (_) {
-      // Keep the cached topics if available and avoid interrupting post flow.
-    } finally {
-      if (!silent) {
-        _isTopicsLoading = false;
-        notifyListeners();
-      }
+    }
+
+    if (!silent) {
+      _isTopicsLoading = false;
+      notifyListeners();
     }
   }
 
@@ -138,6 +138,18 @@ class CreatePostViewModel extends ChangeNotifier {
 
     _selectedTopic = topic;
     notifyListeners();
+  }
+
+  void mergeTopicFromSelection(PostTopicModel topic) {
+    final idx = _topics.indexWhere((t) => t.id == topic.id);
+    if (idx == -1) {
+      _topics.insert(0, topic);
+    } else {
+      _topics[idx] = topic;
+    }
+    _selectedTopic = topic;
+    notifyListeners();
+    unawaited(_topicsLocalRepo.saveTopics(List<PostTopicModel>.from(_topics)));
   }
 
   Future<DataState<Post>> createPost({

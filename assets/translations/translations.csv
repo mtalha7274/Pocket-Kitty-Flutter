@@ -224,6 +224,8 @@ searchConversations,Search conversations
 selectTopic,Select topic
 communityTopicLabel,Topic
 tapToChooseOrCreateTopic,Tap to choose or create a topic
+selectTopicChipPlaceholder,Select topic
+selectTopicToPostValidation,Select a topic to post
 searchTopicsHint,Search topics
 createNewTopicSection,Create a new topic
 topicNameHint,Topic name

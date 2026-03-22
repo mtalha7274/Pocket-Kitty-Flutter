@@ -167,6 +167,8 @@ class ViewConstants {
   static const String selectTopic = "selectTopic";
   static const String communityTopicLabel = "communityTopicLabel";
   static const String tapToChooseOrCreateTopic = "tapToChooseOrCreateTopic";
+  static const String selectTopicChipPlaceholder = "selectTopicChipPlaceholder";
+  static const String selectTopicToPostValidation = "selectTopicToPostValidation";
   static const String searchTopicsHint = "searchTopicsHint";
   static const String createNewTopicSection = "createNewTopicSection";
   static const String topicNameHint = "topicNameHint";

@@ -117,7 +117,6 @@ class CreatePostViewModel extends ChangeNotifier {
 
     final selectedTopicId = _selectedTopic?.id;
     if (selectedTopicId == null) {
-      _selectedTopic = _topics.first;
       return;
     }
 
@@ -128,7 +127,7 @@ class CreatePostViewModel extends ChangeNotifier {
       }
     }
 
-    _selectedTopic = _topics.first;
+    _selectedTopic = null;
   }
 
   void setTopic(PostTopicModel topic) {
@@ -268,7 +267,7 @@ class CreatePostViewModel extends ChangeNotifier {
     _isCreating = false;
     _progress = 0.0;
     _errorMessage = null;
-    _selectedTopic = _topics.isNotEmpty ? _topics.first : null;
+    _selectedTopic = null;
     notifyListeners();
   }
 }

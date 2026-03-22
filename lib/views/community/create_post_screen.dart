@@ -12,7 +12,9 @@ import 'package:v_video_compressor/v_video_compressor.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
+import 'package:pet_assistant/data/repositories/local/posts/topics_local_repo.dart';
 import 'package:pet_assistant/models/select_topic_result.dart';
+import 'package:pet_assistant/widgets/translated_text.dart';
 import 'package:pet_assistant/views/community/select_topic_screen.dart';
 import 'package:pet_assistant/widgets/community_feed_widgets/community_feed_filter_tile.dart';
 import 'package:pet_assistant/widgets/custom_app_bar.dart';
@@ -45,16 +47,19 @@ class CreatePostScreen extends StatefulWidget {
 class _CreatePostScreenState extends State<CreatePostScreen>
     with ImagePickerMixin, ImageEditorMixin {
   late final CreatePostViewModel _viewModel;
+  late final TopicsLocalRepo _topicsLocalRepo;
   final TextEditingController _controller = TextEditingController();
   final TextEditingController _titleController = TextEditingController();
   final FocusNode _contentFocusNode = FocusNode();
   final List<_ComposerMediaDraft> _selectedMedia = [];
   bool _showHeadingField = false;
+  bool _topicValidationError = false;
 
   @override
   void initState() {
     super.initState();
     _viewModel = sl<CreatePostViewModel>();
+    _topicsLocalRepo = sl<TopicsLocalRepo>();
     unawaited(_viewModel.ensureTopicsLoaded());
     _controller.addListener(() {
       setState(() {});
@@ -72,6 +77,18 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     super.dispose();
   }
 
+  String _composerTopicLabel(CreatePostViewModel viewModel) {
+    final selected = viewModel.selectedTopic;
+    if (selected != null) {
+      return selected.name;
+    }
+    final recent = _topicsLocalRepo.getRecentSelections();
+    if (recent.isNotEmpty) {
+      return recent.first.name;
+    }
+    return ViewConstants.selectTopicChipPlaceholder.tr();
+  }
+
   String? _composePostTitle() {
     if (!_showHeadingField) return null;
     final heading = _titleController.text.trim();
@@ -85,6 +102,13 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     final hasMedia = _selectedMedia.isNotEmpty;
 
     if (content.isEmpty && !hasMedia && title == null) return;
+
+    if (_viewModel.selectedTopic == null) {
+      setState(() {
+        _topicValidationError = true;
+      });
+      return;
+    }
 
     final authViewModel = context.read<AuthViewModel>();
     var appUser = authViewModel.appUser;
@@ -239,39 +263,60 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Consumer<CreatePostViewModel>(
-                                  builder: (context, viewModel, child) {
-                                    final selected = viewModel.selectedTopic;
-                                    final displayName = selected?.name ?? '';
-                                    return CommunityFeedFilterTile(
-                                      theme: theme,
-                                      isTopicsLoading:
-                                          viewModel.isTopicsLoading &&
-                                              viewModel.topics.isEmpty,
-                                      topicLabel: displayName.isEmpty
-                                          ? ViewConstants
-                                              .tapToChooseOrCreateTopic
-                                              .tr()
-                                          : displayName,
-                                      topicMuted: displayName.isEmpty,
-                                      showLocationChip: false,
-                                      padding: EdgeInsets.zero,
-                                      showBottomBorder: false,
-                                      onTopicTap: () async {
-                                        final result = await AppRouter.push<
-                                            SelectTopicResult?>(
-                                          context,
-                                          const SelectTopicScreen(),
+                                Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Consumer<CreatePostViewModel>(
+                                      builder: (context, viewModel, child) {
+                                        return CommunityFeedFilterTile(
+                                          theme: theme,
+                                          isTopicsLoading:
+                                              viewModel.isTopicsLoading &&
+                                                  viewModel.topics.isEmpty,
+                                          topicLabel: _composerTopicLabel(
+                                            viewModel,
+                                          ),
+                                          topicMuted:
+                                              viewModel.selectedTopic == null,
+                                          topicChipHasError:
+                                              _topicValidationError,
+                                          showLocationChip: false,
+                                          padding: EdgeInsets.zero,
+                                          showBottomBorder: false,
+                                          onTopicTap: () async {
+                                            final result = await AppRouter.push<
+                                                SelectTopicResult?>(
+                                              context,
+                                              const SelectTopicScreen(),
+                                            );
+                                            if (result
+                                                    is SelectTopicResultTopic &&
+                                                context.mounted) {
+                                              viewModel
+                                                  .mergeTopicFromSelection(
+                                                result.topic,
+                                              );
+                                              setState(() {
+                                                _topicValidationError = false;
+                                              });
+                                            }
+                                          },
                                         );
-                                        if (result is SelectTopicResultTopic &&
-                                            context.mounted) {
-                                          viewModel.mergeTopicFromSelection(
-                                            result.topic,
-                                          );
-                                        }
                                       },
-                                    );
-                                  },
+                                    ),
+                                    if (_topicValidationError) ...[
+                                      Gap(AppConstants.gap4Px.h),
+                                      TranslatedText(
+                                        ViewConstants.selectTopicToPostValidation,
+                                        style: TextStyle(
+                                          color: theme.critical,
+                                          fontSize:
+                                              AppConstants.font12Px.f,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
                                 Gap(AppConstants.gap16Px.h),
                                 Row(

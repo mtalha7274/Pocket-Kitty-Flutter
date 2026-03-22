@@ -18,6 +18,7 @@ class CommunityFeedFilterTile extends StatelessWidget {
     this.onLocationTap,
     this.padding,
     this.showBottomBorder = true,
+    this.topicChipHasError = false,
   }) : assert(
           !showLocationChip || (locationLabel != null && onLocationTap != null),
         );
@@ -32,6 +33,7 @@ class CommunityFeedFilterTile extends StatelessWidget {
   final VoidCallback? onLocationTap;
   final EdgeInsetsGeometry? padding;
   final bool showBottomBorder;
+  final bool topicChipHasError;
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +63,7 @@ class CommunityFeedFilterTile extends StatelessWidget {
               label: topicLabel,
               useMutedStyle: topicMuted,
               onTap: onTopicTap,
+              hasError: topicChipHasError,
             ),
           ),
           Gap(AppConstants.gap8Px.w),
@@ -150,6 +153,7 @@ class _PostTopicChip extends StatelessWidget {
     required this.label,
     required this.useMutedStyle,
     required this.onTap,
+    this.hasError = false,
   });
 
   final BaseTheme theme;
@@ -157,6 +161,7 @@ class _PostTopicChip extends StatelessWidget {
   final String label;
   final bool useMutedStyle;
   final VoidCallback onTap;
+  final bool hasError;
 
   @override
   Widget build(BuildContext context) {
@@ -173,7 +178,9 @@ class _PostTopicChip extends StatelessWidget {
           decoration: BoxDecoration(
             color: theme.inputBackground,
             borderRadius: BorderRadius.circular(AppConstants.radiusMax),
-            border: Border.all(color: theme.border),
+            border: Border.all(
+              color: hasError ? theme.critical : theme.border,
+            ),
           ),
           child: isLoading
               ? SizedBox(

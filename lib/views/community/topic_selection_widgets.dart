@@ -162,7 +162,7 @@ class TopicSelectionTopicRow extends StatelessWidget {
                     Gap(AppConstants.gap8Px.w),
                     Icon(
                       Icons.check_rounded,
-                      size: 22.d,
+                      size: 18.d,
                       color: theme.primary,
                     ),
                   ],

@@ -17,6 +17,7 @@ import '../../data/repositories/remote/post_topic/post_topics_repo.dart';
 import '../../injection_container.dart';
 import '../../models/post_topic_model.dart';
 import '../../models/select_topic_result.dart';
+import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_button.dart';
@@ -315,6 +316,15 @@ class _SelectTopicScreenState extends State<SelectTopicScreen>
     return topics.last;
   }
 
+  bool _isSameTopic(PostTopicModel a, PostTopicModel b) {
+    final ai = a.id;
+    final bi = b.id;
+    if (ai != null && bi != null) {
+      return ai == bi;
+    }
+    return a.slug == b.slug;
+  }
+
   Widget? _searchStatusSuffix(BaseTheme theme) {
     if (!_isSearching || _searchQuery.isEmpty) {
       return null;
@@ -522,13 +532,16 @@ class _SelectTopicScreenState extends State<SelectTopicScreen>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (_searchQuery.isEmpty)
-                  Builder(
-                    builder: (context) {
+                  Selector<CommunityFeedViewModel, PostTopicModel?>(
+                    selector: (_, vm) => vm.selectedTopic,
+                    builder: (context, feedSelected, _) {
                       final recent = _topicsLocalRepo.getRecentSelections();
                       if (recent.isEmpty) {
                         return const SizedBox.shrink();
                       }
                       final topic = recent.first;
+                      final showTick = feedSelected != null &&
+                          _isSameTopic(feedSelected, topic);
                       return Padding(
                         padding: EdgeInsets.only(
                           left: AppConstants.gap20Px.w,
@@ -547,7 +560,7 @@ class _SelectTopicScreenState extends State<SelectTopicScreen>
                               topic: topic,
                               onTap: () => _selectTopic(topic),
                               showDivider: false,
-                              showTrailingSelectionIndicator: true,
+                              showTrailingSelectionIndicator: showTick,
                             ),
                           ],
                         ),

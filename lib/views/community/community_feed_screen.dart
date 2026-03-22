@@ -24,7 +24,7 @@ import '../../viewmodels/conversations_view_model.dart';
 import '../../viewmodels/feed_video_controller.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../models/select_topic_result.dart';
-import '../../widgets/community_feed_widgets/post_topic_picker_row.dart';
+import '../../widgets/community_feed_widgets/community_feed_filter_tile.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/translated_text.dart';
 import '../../widgets/community_feed_widgets/post_card.dart';
@@ -316,16 +316,22 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                   ),
                   Consumer<CommunityFeedViewModel>(
                     builder: (context, feedVm, child) {
+                      final authVm = context.watch<AuthViewModel>();
+                      final locationLabel = authVm.formattedLocation(
+                            feedVm.locationType,
+                          ) ??
+                          ViewConstants.worldwide.tr();
                       final selectedName = feedVm.selectedTopic?.name;
-                      return PostTopicPickerRow(
+                      return CommunityFeedFilterTile(
                         theme: theme,
-                        isLoading:
+                        isTopicsLoading:
                             feedVm.isTopicsLoading && feedVm.topics.isEmpty,
-                        primaryLabel:
+                        topicLabel:
                             selectedName ?? ViewConstants.allPosts.tr(),
-                        primaryUsesMutedStyle: false,
-                        onTap: () async {
-                          final result = await AppRouter.push<SelectTopicResult?>(
+                        topicMuted: false,
+                        onTopicTap: () async {
+                          final result =
+                              await AppRouter.push<SelectTopicResult?>(
                             context,
                             SelectTopicScreen(allowPickAll: true),
                           );
@@ -337,10 +343,20 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                             vm.loadPosts(topic: result.topic, refresh: true);
                           }
                         },
+                        locationLabel: locationLabel,
+                        onLocationTap: () {
+                          showModalSheet(
+                            context: context,
+                            content: LocationTypeSelectionSheet(
+                              communityFeedViewModel: feedVm,
+                            ),
+                            backgroundColor: Colors.transparent,
+                            isScrollControlled: true,
+                          );
+                        },
                       );
                     },
                   ),
-                  _locationSelection(theme),
                 ],
               ),
             ),
@@ -423,52 +439,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
-  }
-
-  Widget _locationSelection(BaseTheme theme) {
-    return Consumer<CommunityFeedViewModel>(builder: (context, viewModel, _) {
-      return InkWell(
-        onTap: () {
-          showModalSheet(
-            context: context,
-            content: LocationTypeSelectionSheet(
-              communityFeedViewModel: viewModel,
-            ),
-            backgroundColor: Colors.transparent,
-            isScrollControlled: true,
-          );
-        },
-        child: Container(
-          height: 44.h,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: theme.dividerColor),
-            ),
-          ),
-          padding: EdgeInsets.symmetric(horizontal: AppConstants.gap20Px.w),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.location_on_outlined,
-                color: theme.primaryText,
-                size: 20.d,
-              ),
-              Gap(AppConstants.gap4Px.w),
-              Text(
-                context
-                        .read<AuthViewModel>()
-                        .formattedLocation(viewModel.locationType) ??
-                    ViewConstants.worldwide.tr(),
-                style: AppFonts.text.copyWith(fontWeight: FontWeight.w600),
-              ),
-            ],
-          ),
-        ),
-      );
-    });
   }
 
   Widget _buildFeed(BaseTheme theme, CommunityFeedViewModel viewModel) {

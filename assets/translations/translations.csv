@@ -239,6 +239,7 @@ topicPostCount,{} posts
 noTopicsMatchSearch,No topics match your search
 noTopicsFound,No topics found
 trending,Trending
+topicSelectedSectionTitle,Selected
 recentSelections,Recent Selections
 noRecentSelectionsYet,No recent selections yet
 retry,Retry

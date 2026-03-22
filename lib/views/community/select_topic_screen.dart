@@ -368,7 +368,6 @@ class _SelectTopicScreenState extends State<SelectTopicScreen>
         bottom: AppConstants.gap24Px.h,
       ),
       children: [
-        if (widget.allowPickAll) _AllTopicsFilterRow(theme: theme),
         Padding(
           padding: EdgeInsets.only(top: AppConstants.gap16Px.h),
           child: TopicSelectionSectionTitle(
@@ -510,46 +509,89 @@ class _SelectTopicScreenState extends State<SelectTopicScreen>
                 searchStatusSuffix: _searchStatusSuffix(theme),
               ),
             ),
-            Padding(
-              padding: EdgeInsets.only(
-                top: AppConstants.gap12Px.h,
+            if (widget.allowPickAll)
+              Padding(
+                padding: EdgeInsets.only(
+                  left: AppConstants.gap20Px.w,
+                  right: AppConstants.gap20Px.w,
+                  top: AppConstants.gap12Px.h,
+                ),
+                child: _AllTopicsFilterRow(theme: theme),
               ),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Material(
-                  color: theme.inputBackground,
-                  borderRadius: BorderRadius.circular(AppConstants.radiusMax),
-                  child: InkWell(
-                    onTap: _openRecentSelections,
-                    borderRadius: BorderRadius.circular(AppConstants.radiusMax),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: AppConstants.gap14Px.w,
-                        vertical: AppConstants.gap10Px.h,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.history_rounded,
-                            size: 18.d,
-                            color: theme.subText,
-                          ),
-                          Gap(AppConstants.gap8Px.w),
-                          TranslatedText(
-                            ViewConstants.recentSelections,
-                            style: TextStyle(
-                              color: theme.primaryText,
-                              fontSize: AppConstants.font14Px.f,
-                              fontWeight: FontWeight.w600,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_searchQuery.isEmpty)
+                  Builder(
+                    builder: (context) {
+                      final recent = _topicsLocalRepo.getRecentSelections();
+                      if (recent.isEmpty) {
+                        return const SizedBox.shrink();
+                      }
+                      final topic = recent.first;
+                      return Padding(
+                        padding: EdgeInsets.only(
+                          left: AppConstants.gap20Px.w,
+                          right: AppConstants.gap20Px.w,
+                          top: AppConstants.gap12Px.h,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TopicSelectionSectionTitle(
+                              theme: theme,
+                              titleKey: ViewConstants.topicSelectedSectionTitle,
                             ),
-                          ),
-                        ],
+                            TopicSelectionTopicRow(
+                              theme: theme,
+                              topic: topic,
+                              onTap: () => _selectTopic(topic),
+                              showDivider: false,
+                              showTrailingSelectionIndicator: true,
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Material(
+                    color: theme.inputBackground,
+                    borderRadius: BorderRadius.circular(AppConstants.radiusMax),
+                    child: InkWell(
+                      onTap: _openRecentSelections,
+                      borderRadius:
+                          BorderRadius.circular(AppConstants.radiusMax),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: AppConstants.gap14Px.w,
+                          vertical: AppConstants.gap10Px.h,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.history_rounded,
+                              size: 18.d,
+                              color: theme.subText,
+                            ),
+                            Gap(AppConstants.gap8Px.w),
+                            TranslatedText(
+                              ViewConstants.recentSelections,
+                              style: TextStyle(
+                                color: theme.primaryText,
+                                fontSize: AppConstants.font14Px.f,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
             Expanded(
               child: _buildBody(theme),

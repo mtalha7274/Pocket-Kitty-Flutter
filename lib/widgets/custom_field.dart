@@ -216,7 +216,7 @@ class CustomField extends StatelessWidget {
           hintStyle: AppFonts.inputHint,
           filled: true,
           fillColor: theme.inputBackground,
-          contentPadding: contentPadding ?? EdgeInsets.all(15.w),
+          contentPadding: contentPadding ?? EdgeInsets.all(15.d),
           errorText: errorText,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(AppConstants.radius12Px),

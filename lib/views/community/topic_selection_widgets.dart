@@ -70,12 +70,14 @@ class TopicSelectionTopicRow extends StatelessWidget {
     required this.topic,
     required this.onTap,
     this.showDivider = true,
+    this.showTrailingSelectionIndicator = false,
   });
 
   final BaseTheme theme;
   final PostTopicModel topic;
   final VoidCallback onTap;
   final bool showDivider;
+  final bool showTrailingSelectionIndicator;
 
   @override
   Widget build(BuildContext context) {
@@ -116,6 +118,20 @@ class TopicSelectionTopicRow extends StatelessWidget {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
+                          if (topic.isOfficial)
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.middle,
+                              child: Padding(
+                                padding: EdgeInsets.only(
+                                  left: AppConstants.gap4Px.w,
+                                ),
+                                child: Icon(
+                                  Icons.verified,
+                                  size: 18.d,
+                                  color: theme.primary,
+                                ),
+                              ),
+                            ),
                           TextSpan(
                             text: ' • ',
                             style: TextStyle(
@@ -142,11 +158,11 @@ class TopicSelectionTopicRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  if (topic.isOfficial) ...[
-                    SizedBox(width: AppConstants.gap8Px.w),
+                  if (showTrailingSelectionIndicator) ...[
+                    Gap(AppConstants.gap8Px.w),
                     Icon(
-                      Icons.verified,
-                      size: 18.d,
+                      Icons.check_rounded,
+                      size: 22.d,
                       color: theme.primary,
                     ),
                   ],

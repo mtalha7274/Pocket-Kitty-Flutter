@@ -182,6 +182,7 @@ class ViewConstants {
   static const String noTopicsMatchSearch = "noTopicsMatchSearch";
   static const String noTopicsFound = "noTopicsFound";
   static const String trending = "trending";
+  static const String topicSelectedSectionTitle = "topicSelectedSectionTitle";
   static const String recentSelections = "recentSelections";
   static const String noRecentSelectionsYet = "noRecentSelectionsYet";
   static const String retry = "retry";

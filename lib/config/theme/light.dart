@@ -33,13 +33,15 @@ class LightTheme implements BaseTheme {
   @override
   final Color inputHint = const Color(0xFF9E9E9E);
   @override
-  final Color dividerColor = const Color(0xFFDBDBDB);
+  final Color dividerColor = const Color(0xFFDBDBDB).withValues(alpha: 0.4);
   @override
   final Color buttonShadow = const Color(0xFF000000).withAlpha(26);
   @override
   final Color critical = const Color(0xFFDC2626);
   @override
   final Color link = Colors.blue;
+  @override
+  final Color border = const Color(0xFFDBDBDB);
 
   @override
   final Color purpleLight = const Color(0xFFE9D5FF); // purple-100/200ish

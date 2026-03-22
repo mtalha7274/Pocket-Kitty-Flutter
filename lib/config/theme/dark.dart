@@ -40,6 +40,8 @@ class DarkTheme implements BaseTheme {
   final Color critical = const Color(0xFFEF4444);
   @override
   final Color link = Colors.blue;
+  @override
+  final Color border = const Color(0xFF9E9E9E);
 
   @override
   final Color purpleLight = const Color(0xFFE9D5FF);

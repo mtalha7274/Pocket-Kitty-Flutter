@@ -48,7 +48,7 @@ class CommunityFeedFilterTile extends StatelessWidget {
       decoration: showBottomBorder
           ? BoxDecoration(
               border: Border(
-                bottom: BorderSide(color: theme.dividerColor.withAlpha(200)),
+                bottom: BorderSide(color: theme.dividerColor),
               ),
             )
           : null,
@@ -107,7 +107,7 @@ class _LocationChip extends StatelessWidget {
           decoration: BoxDecoration(
             color: theme.inputBackground,
             borderRadius: BorderRadius.circular(AppConstants.radiusMax),
-            border: Border.all(color: theme.dividerColor),
+            border: Border.all(color: theme.border),
           ),
           child: Row(
             children: [
@@ -173,7 +173,7 @@ class _PostTopicChip extends StatelessWidget {
           decoration: BoxDecoration(
             color: theme.inputBackground,
             borderRadius: BorderRadius.circular(AppConstants.radiusMax),
-            border: Border.all(color: theme.dividerColor),
+            border: Border.all(color: theme.border),
           ),
           child: isLoading
               ? SizedBox(

@@ -47,6 +47,7 @@ class AuthRepository {
   Future<DataState<void>> signInWithGoogle() async {
     return await ErrorHandler.onNetworkRequest<void>(
       fetch: () async => await _authService.signInWithGoogle(),
+      timeout: null,
     );
   }
 
@@ -56,6 +57,7 @@ class AuthRepository {
       fetch: () async {
         _pendingSocialProfile = await _authService.signInWithApple();
       },
+      timeout: null,
     );
   }
 

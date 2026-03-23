@@ -28,13 +28,18 @@ class ErrorHandler {
 
   static Future<DataState<T>> onNetworkRequest<T>({
     required Future<dynamic> Function() fetch,
-    Duration timeout = const Duration(seconds: 30),
+    Duration? timeout = const Duration(seconds: 60),
   }) async {
     try {
-      final response = await fetch().timeout(
-        timeout,
-        onTimeout: () => throw TimeoutException(ViewConstants.requestTimeout),
-      ) as T;
+      final future = fetch();
+      final response = (timeout == null
+              ? await future
+              : await future.timeout(
+                  timeout,
+                  onTimeout: () =>
+                      throw TimeoutException(ViewConstants.requestTimeout),
+                ))
+          as T;
       return DataSuccess<T>(response);
     } on TimeoutException catch (e, s) {
       final errorMessage = resolveErrorMessage(e.message);

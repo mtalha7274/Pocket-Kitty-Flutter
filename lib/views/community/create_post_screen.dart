@@ -11,7 +11,6 @@ import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
-import 'package:pet_assistant/data/repositories/local/posts/topics_local_repo.dart';
 import 'package:pet_assistant/models/select_topic_result.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
 import 'package:pet_assistant/views/community/select_topic_screen.dart';
@@ -46,7 +45,6 @@ class CreatePostScreen extends StatefulWidget {
 class _CreatePostScreenState extends State<CreatePostScreen>
     with ImagePickerMixin, ImageEditorMixin {
   late final CreatePostViewModel _viewModel;
-  late final TopicsLocalRepo _topicsLocalRepo;
   final TextEditingController _controller = TextEditingController();
   final TextEditingController _titleController = TextEditingController();
   final FocusNode _contentFocusNode = FocusNode();
@@ -58,8 +56,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   void initState() {
     super.initState();
     _viewModel = sl<CreatePostViewModel>();
-    _topicsLocalRepo = sl<TopicsLocalRepo>();
-    unawaited(_viewModel.ensureTopicsLoaded());
+    unawaited(_bootstrapCreatePostTopics());
     _controller.addListener(() {
       setState(() {});
     });
@@ -76,14 +73,16 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     super.dispose();
   }
 
+  Future<void> _bootstrapCreatePostTopics() async {
+    await _viewModel.ensureTopicsLoaded();
+    if (!mounted) return;
+    _viewModel.applyDefaultTopicFromRecentIfNeeded();
+  }
+
   String _composerTopicLabel(CreatePostViewModel viewModel) {
     final selected = viewModel.selectedTopic;
     if (selected != null) {
       return selected.name;
-    }
-    final recent = _topicsLocalRepo.getRecentSelections();
-    if (recent.isNotEmpty) {
-      return recent.first.name;
     }
     return ViewConstants.selectTopicChipPlaceholder.tr();
   }

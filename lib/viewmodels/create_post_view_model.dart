@@ -112,11 +112,13 @@ class CreatePostViewModel extends ChangeNotifier {
 
     if (_topics.isEmpty) {
       _selectedTopic = null;
+      _syncDefaultTopicFromRecentIfUnselected();
       return;
     }
 
     final selectedTopicId = _selectedTopic?.id;
     if (selectedTopicId == null) {
+      _syncDefaultTopicFromRecentIfUnselected();
       return;
     }
 
@@ -128,6 +130,37 @@ class CreatePostViewModel extends ChangeNotifier {
     }
 
     _selectedTopic = null;
+    _syncDefaultTopicFromRecentIfUnselected();
+  }
+
+  bool _syncDefaultTopicFromRecentIfUnselected() {
+    if (_selectedTopic != null) return false;
+    final recent = _topicsLocalRepo.getRecentSelections();
+    if (recent.isEmpty) return false;
+
+    final topic = recent.first;
+    if (_topics.isEmpty) {
+      _selectedTopic = topic;
+      return true;
+    }
+
+    final idx = _topics.indexWhere(
+      (t) =>
+          (topic.id != null && t.id == topic.id) || t.slug == topic.slug,
+    );
+    if (idx != -1) {
+      _selectedTopic = _topics[idx];
+    } else {
+      _topics.insert(0, topic);
+      _selectedTopic = topic;
+    }
+    return true;
+  }
+
+  void applyDefaultTopicFromRecentIfNeeded() {
+    if (_syncDefaultTopicFromRecentIfUnselected()) {
+      notifyListeners();
+    }
   }
 
   void setTopic(PostTopicModel topic) {
@@ -268,6 +301,7 @@ class CreatePostViewModel extends ChangeNotifier {
     _progress = 0.0;
     _errorMessage = null;
     _selectedTopic = null;
+    _syncDefaultTopicFromRecentIfUnselected();
     notifyListeners();
   }
 }

@@ -35,7 +35,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     _viewModel = context.read<NotificationsViewModel>();
     _scrollController.addListener(_onScroll);
     _viewModel.setNotificationsScreenActive(true);
-    _viewModel.ensureLoadedForScreen();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _viewModel.ensureLoadedForScreen();
+    });
   }
 
   @override
@@ -460,7 +462,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return const Color(0xFF6366F1);
     }
   }
-
 }
 
 class _SectionItem {

@@ -297,6 +297,7 @@ class PostRepository {
     required int postId,
     required int limit,
     DateTime? lastCreatedAt,
+    DateTime? newerThanCreatedAt,
   }) async {
     return await ErrorHandler.onNetworkRequest<List<PostComment>>(
       fetch: () async {
@@ -306,7 +307,11 @@ class PostRepository {
             .eq('post_id', postId)
             .filter('parent_id', 'is', null);
 
-        if (lastCreatedAt != null) {
+        // Pull-to-refresh uses the newer-than branch so we only fetch fresh
+        // top-level comments without resetting older pagination state.
+        if (newerThanCreatedAt != null) {
+          query = query.gt('created_at', newerThanCreatedAt.toIso8601String());
+        } else if (lastCreatedAt != null) {
           query = query.lt('created_at', lastCreatedAt.toIso8601String());
         }
 

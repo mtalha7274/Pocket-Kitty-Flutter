@@ -424,6 +424,21 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     _videoControllerLoadFutures.clear();
   }
 
+  Future<void> _handleRefresh() async {
+    // Refresh the post and prepend only brand-new top-level comments while
+    // keeping the current detail content visible throughout the refresh.
+    final didRefresh = await _viewModel.refreshContentSilently();
+    if (!mounted || didRefresh) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(ViewConstants.somethingWentWrong.tr()),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
   Future<void> _toggleAutoplayMute() async {
     final autoplayIndex = _autoplayVideoIndex;
     if (autoplayIndex == null) return;
@@ -497,35 +512,48 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
             ),
           ),
           Expanded(
-            child: AnimatedBuilder(
-              animation: _viewModel,
-              builder: (context, child) {
-                final post = _viewModel.post ?? widget.initialPost;
-                final isInitialContentLoading =
-                    _viewModel.isLoadingInitialData ||
-                        _viewModel.isLoadingPost ||
-                        _viewModel.commentsViewModel.isLoading ||
-                        (_viewModel.expectsHighlightedComment &&
-                            _viewModel.isLoadingHighlightedComment);
+            child: RefreshIndicator(
+              onRefresh: _handleRefresh,
+              child: AnimatedBuilder(
+                animation: _viewModel,
+                builder: (context, child) {
+                  final post = _viewModel.post ?? widget.initialPost;
+                  final isInitialContentLoading =
+                      _viewModel.isLoadingInitialData ||
+                          _viewModel.isLoadingPost ||
+                          _viewModel.commentsViewModel.isLoading ||
+                          (_viewModel.expectsHighlightedComment &&
+                              _viewModel.isLoadingHighlightedComment);
 
-                if (isInitialContentLoading) {
-                  return _buildLoadingBody(post);
-                }
+                  if (isInitialContentLoading) {
+                    return _buildLoadingBody(post);
+                  }
 
-                if (post == null) {
-                  return Center(
-                    child: TranslatedText(
-                      ViewConstants.noPosts,
-                      style: theme.themeData.textTheme.bodyMedium?.copyWith(
-                        color: theme.subText,
-                      ),
-                    ),
-                  );
-                }
+                  if (post == null) {
+                    return ListView(
+                      controller: _scrollController,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        SizedBox(
+                          height: MediaQuery.of(context).size.height * 0.6,
+                          child: Center(
+                            child: TranslatedText(
+                              ViewConstants.noPosts,
+                              style: theme.themeData.textTheme.bodyMedium
+                                  ?.copyWith(
+                                color: theme.subText,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  }
 
-                _ensureVideoControllers(post);
-                return _buildBody(theme, post);
-              },
+                  _ensureVideoControllers(post);
+                  return _buildBody(theme, post);
+                },
+              ),
             ),
           ),
           _buildBottomInput(context, theme),
@@ -537,6 +565,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
   Widget _buildLoadingBody(Post? post) {
     return ListView.builder(
       controller: _scrollController,
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.only(bottom: AppConstants.gap12Px.h),
       itemCount: 6,
       itemBuilder: (context, index) {
@@ -579,6 +608,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
         !_viewModel.commentsViewModel.isLoading) {
       return CustomScrollView(
         controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverToBoxAdapter(
             child: _buildPostCard(post),
@@ -602,6 +632,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
 
     return ListView.builder(
       controller: _scrollController,
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.only(bottom: AppConstants.gap12Px.h),
       itemCount: commentStartIndex +
           comments.length +

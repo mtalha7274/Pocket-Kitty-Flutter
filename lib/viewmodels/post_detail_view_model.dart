@@ -28,6 +28,7 @@ class PostDetailViewModel extends ChangeNotifier {
   bool _isLoadingInitialData = false;
   bool _isLoadingHighlightedComment = false;
   bool _isTogglingHighlightedLike = false;
+  bool _isRefreshingContent = false;
   bool _isDisposed = false;
   PostComment? _highlightedComment;
   PostComment? _highlightedReply;
@@ -255,6 +256,38 @@ class PostDetailViewModel extends ChangeNotifier {
     }
 
     _isTogglingHighlightedLike = false;
+  }
+
+  Future<bool> refreshContentSilently() async {
+    if (_isRefreshingContent) return true;
+
+    _isRefreshingContent = true;
+    try {
+      var didSucceed = false;
+
+      final postResult = await _postRepository.getPostById(postId);
+      if (_isDisposed) return false;
+
+      if (postResult is DataSuccess && postResult.data != null) {
+        final updatedPost = postResult.data!;
+
+        // Keep the detail screen and the feed item in sync without triggering
+        // any full feed reload or loading state.
+        if (feedViewModel.getPostById(postId) != null) {
+          feedViewModel.updatePostInFeed(updatedPost);
+        } else {
+          feedViewModel.upsertPost(updatedPost);
+        }
+        didSucceed = true;
+      }
+
+      final didRefreshComments = await commentsViewModel.refreshNewComments();
+      if (_isDisposed) return false;
+
+      return didSucceed || didRefreshComments;
+    } finally {
+      _isRefreshingContent = false;
+    }
   }
 
   void clearHighlightedComment(int commentId) {

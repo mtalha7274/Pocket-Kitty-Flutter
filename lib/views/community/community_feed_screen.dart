@@ -226,13 +226,17 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                                 Positioned(
                                   right: 9.w,
                                   top: 12.h,
-                                  child: Container(
-                                    width: 10.d,
-                                    height: 10.d,
-                                    decoration: BoxDecoration(
-                                      color: theme.critical,
-                                      borderRadius: BorderRadius.circular(
-                                        AppConstants.radiusMax,
+                                  child: IgnorePointer(
+                                    // Keep the unread badge visually on top
+                                    // without blocking taps on the icon below.
+                                    child: Container(
+                                      width: 10.d,
+                                      height: 10.d,
+                                      decoration: BoxDecoration(
+                                        color: theme.critical,
+                                        borderRadius: BorderRadius.circular(
+                                          AppConstants.radiusMax,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -249,10 +253,13 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                             children: [
                               IconButton(
                                 onPressed: () {
-                                  AppRouter.push(
+                                  // Open notifications immediately; any badge
+                                  // resync happens only after the route closes.
+                                  final navigation = AppRouter.push(
                                     context,
                                     const NotificationsScreen(),
-                                  ).then((_) {
+                                  );
+                                  navigation.then((_) {
                                     _notificationBadgeViewModel
                                         .fetchUnreadBadgeCount();
                                   });
@@ -269,29 +276,33 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                                 Positioned(
                                   right: 6.w,
                                   top: 8.h,
-                                  child: Container(
-                                    constraints: BoxConstraints(
-                                      minWidth: 16.w,
-                                      minHeight: 16.h,
-                                    ),
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: AppConstants.gap4Px.w,
-                                      vertical: AppConstants.gap2Px.h,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: theme.critical,
-                                      borderRadius: BorderRadius.circular(
-                                        AppConstants.radiusMax,
+                                  child: IgnorePointer(
+                                    // Keep the unread badge visually on top
+                                    // without blocking taps on the icon below.
+                                    child: Container(
+                                      constraints: BoxConstraints(
+                                        minWidth: 16.w,
+                                        minHeight: 16.h,
                                       ),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Text(
-                                      _notificationBadgeViewModel
-                                          .unreadBadgeLabel,
-                                      style: TextStyle(
-                                        color: theme.white,
-                                        fontSize: AppConstants.font10Px.f,
-                                        fontWeight: FontWeight.w700,
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: AppConstants.gap4Px.w,
+                                        vertical: AppConstants.gap2Px.h,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: theme.critical,
+                                        borderRadius: BorderRadius.circular(
+                                          AppConstants.radiusMax,
+                                        ),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        _notificationBadgeViewModel
+                                            .unreadBadgeLabel,
+                                        style: TextStyle(
+                                          color: theme.white,
+                                          fontSize: AppConstants.font10Px.f,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                       ),
                                     ),
                                   ),

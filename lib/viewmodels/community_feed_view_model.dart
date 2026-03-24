@@ -114,8 +114,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
     }
 
     final result = await _topicsRemoteRepo.getTopics();
-    if (result is DataSuccess<List<PostTopicModel>> &&
-        result.data != null) {
+    if (result is DataSuccess<List<PostTopicModel>> && result.data != null) {
       final topics = result.data!;
       _applyTopics(topics);
       unawaited(_topicsLocalRepo.saveTopics(topics));
@@ -256,10 +255,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
         ...uploading,
         ...freshPosts,
         ..._posts.where(
-          (p) =>
-              !p.isUploading &&
-              p.id != null &&
-              !freshIds.contains(p.id),
+          (p) => !p.isUploading && p.id != null && !freshIds.contains(p.id),
         ),
       ];
 
@@ -328,6 +324,25 @@ class CommunityFeedViewModel extends ChangeNotifier {
         _likedPosts.remove(post.id!);
       }
     }
+    notifyListeners();
+  }
+
+  void updatePostInFeed(Post updatedPost) {
+    final index = _posts.indexWhere((post) => post.id == updatedPost.id);
+    if (index == -1) return;
+
+    // Post-detail refreshes should update the existing feed item in place
+    // without reloading or reordering the feed list.
+    _posts[index] = updatedPost;
+
+    if (updatedPost.id != null) {
+      if (updatedPost.isLikedByMe) {
+        _likedPosts.add(updatedPost.id!);
+      } else {
+        _likedPosts.remove(updatedPost.id!);
+      }
+    }
+
     notifyListeners();
   }
 

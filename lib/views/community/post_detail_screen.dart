@@ -661,6 +661,12 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
   }
 
   Widget _buildHighlightedComment(BaseTheme theme, PostComment comment) {
+    return _buildHighlightedCommentContainer(
+      _buildCommentItem(theme, comment, isHighlighted: true),
+    );
+  }
+
+  Widget _buildHighlightedCommentContainer(Widget child) {
     return TweenAnimationBuilder<double>(
       duration: const Duration(seconds: 1),
       tween: Tween<double>(begin: 1, end: 0),
@@ -670,7 +676,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
           child: child,
         );
       },
-      child: _buildCommentItem(theme, comment, isHighlighted: true),
+      child: child,
     );
   }
 
@@ -689,11 +695,20 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     final replies = comment.id != null
         ? _viewModel.filteredRepliesForComment(comment.id!)
         : <PostComment>[];
+    final highlightedReply = comment.id != null
+        // Reply notifications keep the parent pinned as the top-level
+        // highlight, then surface the reply inside that parent's replies.
+        ? _viewModel.highlightedReplyForComment(comment.id!)
+        : null;
     final isLoadingReplies = comment.id != null &&
         _viewModel.commentsViewModel.isLoadingRepliesFor(comment.id!);
-    final hasMoreReplies = _viewModel.commentsViewModel.hasMoreRepliesFor(
-      comment,
-    );
+    final visibleRepliesCount =
+        replies.length + (highlightedReply != null ? 1 : 0);
+    final remainingRepliesCount = (comment.repliesCount - visibleRepliesCount)
+        .clamp(0, comment.repliesCount)
+        .toInt();
+    final hasMoreReplies = remainingRepliesCount > 0 &&
+        _viewModel.commentsViewModel.hasMoreRepliesFor(comment);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -719,35 +734,17 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
                   )
               : null,
         ),
+        if (highlightedReply != null && comment.id != null)
+          _buildReplyItem(
+            parentCommentId: comment.id!,
+            reply: highlightedReply,
+            isHighlighted: true,
+          ),
         if (replies.isNotEmpty)
           ...replies.map((reply) {
-            final replyAuthor =
-                _viewModel.commentsViewModel.authors[reply.authorId];
-            final replyAuthorName = replyAuthor?['name'] as String? ??
-                reply.authorName ??
-                ViewConstants.unknown.tr();
-            final replyAuthorPhotoUrl =
-                replyAuthor?['photo_url'] as String? ?? reply.authorPhotoUrl;
-            return Padding(
-              padding: EdgeInsets.only(left: 40.w),
-              child: CommentCard(
-                comment: reply,
-                authorName: replyAuthorName,
-                authorPhotoUrl: replyAuthorPhotoUrl,
-                onLikeTap: reply.id != null
-                    ? () => _viewModel.commentsViewModel.toggleReplyLike(
-                          comment.id!,
-                          reply.id!,
-                        )
-                    : null,
-                onMoreTap: _isOwnComment(reply.authorId) && reply.id != null
-                    ? () => _showCommentOptions(
-                          context,
-                          reply.id!,
-                          parentId: comment.id,
-                        )
-                    : null,
-              ),
+            return _buildReplyItem(
+              parentCommentId: comment.id!,
+              reply: reply,
             );
           }),
         if (isLoadingReplies)
@@ -765,19 +762,68 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
             ),
           ),
         if (!isLoadingReplies && hasMoreReplies)
-          _buildViewRepliesButton(theme, comment),
+          _buildViewRepliesButton(
+            theme,
+            comment,
+            remainingRepliesCount: remainingRepliesCount,
+          ),
       ],
     );
   }
 
-  Widget _buildViewRepliesButton(BaseTheme theme, PostComment comment) {
+  Widget _buildReplyItem({
+    required int parentCommentId,
+    required PostComment reply,
+    bool isHighlighted = false,
+  }) {
+    final replyAuthor = _viewModel.commentsViewModel.authors[reply.authorId];
+    final replyAuthorName = replyAuthor?['name'] as String? ??
+        reply.authorName ??
+        ViewConstants.unknown.tr();
+    final replyAuthorPhotoUrl =
+        replyAuthor?['photo_url'] as String? ?? reply.authorPhotoUrl;
+
+    final replyCard = Padding(
+      padding: EdgeInsets.only(left: 40.w),
+      child: CommentCard(
+        comment: reply,
+        authorName: replyAuthorName,
+        authorPhotoUrl: replyAuthorPhotoUrl,
+        onLikeTap: reply.id != null
+            ? () => _viewModel.commentsViewModel.toggleReplyLike(
+                  parentCommentId,
+                  reply.id!,
+                )
+            : null,
+        onMoreTap: _isOwnComment(reply.authorId) && reply.id != null
+            ? () => _showCommentOptions(
+                  context,
+                  reply.id!,
+                  parentId: parentCommentId,
+                  clearHighlightedOnDelete: isHighlighted,
+                )
+            : null,
+      ),
+    );
+
+    return isHighlighted
+        ? _buildHighlightedCommentContainer(replyCard)
+        : replyCard;
+  }
+
+  Widget _buildViewRepliesButton(
+    BaseTheme theme,
+    PostComment comment, {
+    required int remainingRepliesCount,
+  }) {
     final replies =
         _viewModel.commentsViewModel.getRepliesForComment(comment.id!);
-    final remainingCount = comment.repliesCount - replies.length;
     final text = replies.isEmpty
-        ? (remainingCount == 1
+        ? (remainingRepliesCount == 1
             ? ViewConstants.viewOneReply.tr()
-            : ViewConstants.viewReplies.tr(args: [remainingCount.toString()]))
+            : ViewConstants.viewReplies.tr(
+                args: [remainingRepliesCount.toString()],
+              ))
         : ViewConstants.viewMoreReplies.tr();
 
     return GestureDetector(

@@ -30,6 +30,8 @@ class PostDetailViewModel extends ChangeNotifier {
   bool _isTogglingHighlightedLike = false;
   bool _isDisposed = false;
   PostComment? _highlightedComment;
+  PostComment? _highlightedReply;
+  int? _highlightedParentCommentId;
 
   PostDetailViewModel({
     required PostRepository postRepository,
@@ -75,6 +77,7 @@ class PostDetailViewModel extends ChangeNotifier {
   bool get hasHighlightedComment => _highlightedComment != null;
   bool get expectsHighlightedComment => _shouldLoadHighlightedComment;
   PostComment? get highlightedComment => _highlightedComment;
+  PostComment? get highlightedReply => _highlightedReply;
   Post? get post => feedViewModel.getPostById(postId);
 
   bool get _shouldLoadHighlightedComment {
@@ -97,12 +100,22 @@ class PostDetailViewModel extends ChangeNotifier {
 
   List<PostComment> filteredRepliesForComment(int parentCommentId) {
     final replies = commentsViewModel.getRepliesForComment(parentCommentId);
-    final highlightedCommentId = _highlightedComment?.id;
-    if (highlightedCommentId == null) {
+    final highlightedReplyId = _highlightedParentCommentId == parentCommentId
+        ? _highlightedReply?.id
+        : null;
+    if (highlightedReplyId == null) {
       return replies;
     }
 
-    return replies.where((reply) => reply.id != highlightedCommentId).toList();
+    return replies.where((reply) => reply.id != highlightedReplyId).toList();
+  }
+
+  PostComment? highlightedReplyForComment(int parentCommentId) {
+    if (_highlightedParentCommentId != parentCommentId) {
+      return null;
+    }
+
+    return _highlightedReply;
   }
 
   Future<void> loadInitialData() async {
@@ -121,12 +134,15 @@ class PostDetailViewModel extends ChangeNotifier {
       commentsViewModel.loadComments(refresh: true),
     ];
 
-    if (_shouldLoadHighlightedComment) {
-      futures.add(_loadHighlightedComment());
-    }
-
     await Future.wait(futures);
     if (_isDisposed) return;
+
+    if (_shouldLoadHighlightedComment) {
+      // Load the highlighted target after the initial comments refresh so the
+      // reply-notification preload does not get cleared by the refresh reset.
+      await _loadHighlightedComment();
+      if (_isDisposed) return;
+    }
 
     _isLoadingInitialData = false;
     _notifySafely();
@@ -155,14 +171,49 @@ class PostDetailViewModel extends ChangeNotifier {
     if (_isDisposed) return;
 
     if (result is DataSuccess && result.data != null) {
-      _highlightedComment = result.data;
+      final targetComment = result.data!;
 
-      final authorsResult =
-          await _postRepository.getAuthorsByIds([result.data!.authorId]);
-      if (_isDisposed) return;
+      if (targetComment.parentId != null) {
+        // Reply notifications pin the parent comment and highlight the reply
+        // inside that thread instead of treating the reply as a top-level item.
+        _highlightedReply = targetComment;
+        _highlightedParentCommentId = targetComment.parentId;
 
-      if (authorsResult is DataSuccess) {
-        commentsViewModel.cacheAuthors(authorsResult.data ?? {});
+        final parentResult =
+            await _postRepository.getCommentById(targetComment.parentId!);
+        if (_isDisposed) return;
+
+        final authorIds = <int>{targetComment.authorId};
+        if (parentResult is DataSuccess && parentResult.data != null) {
+          _highlightedComment = parentResult.data;
+          authorIds.add(parentResult.data!.authorId);
+        }
+
+        final authorsResult =
+            await _postRepository.getAuthorsByIds(authorIds.toList());
+        if (_isDisposed) return;
+
+        if (authorsResult is DataSuccess) {
+          commentsViewModel.cacheAuthors(authorsResult.data ?? {});
+        }
+
+        if (_highlightedParentCommentId != null) {
+          await commentsViewModel.loadReplies(_highlightedParentCommentId!);
+          if (_isDisposed) return;
+        }
+      } else {
+        // Top-level comment notifications keep the existing pinned-comment flow.
+        _highlightedComment = targetComment;
+        _highlightedReply = null;
+        _highlightedParentCommentId = null;
+
+        final authorsResult =
+            await _postRepository.getAuthorsByIds([targetComment.authorId]);
+        if (_isDisposed) return;
+
+        if (authorsResult is DataSuccess) {
+          commentsViewModel.cacheAuthors(authorsResult.data ?? {});
+        }
       }
     }
 
@@ -207,9 +258,27 @@ class PostDetailViewModel extends ChangeNotifier {
   }
 
   void clearHighlightedComment(int commentId) {
-    if (_highlightedComment?.id != commentId) return;
-    _highlightedComment = null;
-    _notifySafely();
+    var didChange = false;
+
+    if (_highlightedComment?.id == commentId) {
+      _highlightedComment = null;
+      didChange = true;
+    }
+
+    if (_highlightedReply?.id == commentId) {
+      _highlightedReply = null;
+      didChange = true;
+    }
+
+    if (_highlightedParentCommentId == commentId) {
+      _highlightedReply = null;
+      _highlightedParentCommentId = null;
+      didChange = true;
+    }
+
+    if (didChange) {
+      _notifySafely();
+    }
   }
 
   void _onChildUpdated() {
@@ -219,14 +288,25 @@ class PostDetailViewModel extends ChangeNotifier {
 
   void _syncHighlightedCommentFromLoadedData() {
     final highlightedCommentId = _highlightedComment?.id;
-    if (highlightedCommentId == null) return;
+    if (highlightedCommentId != null) {
+      final loadedComment = commentsViewModel.findLoadedCommentById(
+        highlightedCommentId,
+      );
 
-    final loadedComment = commentsViewModel.findLoadedCommentById(
-      highlightedCommentId,
-    );
+      if (loadedComment != null) {
+        _highlightedComment = loadedComment;
+      }
+    }
 
-    if (loadedComment != null) {
-      _highlightedComment = loadedComment;
+    final highlightedReplyId = _highlightedReply?.id;
+    if (highlightedReplyId != null) {
+      final loadedReply = commentsViewModel.findLoadedCommentById(
+        highlightedReplyId,
+      );
+
+      if (loadedReply != null) {
+        _highlightedReply = loadedReply;
+      }
     }
   }
 

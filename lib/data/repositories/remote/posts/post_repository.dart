@@ -513,7 +513,10 @@ class PostRepository {
         _createNotification(
           recipientId: commentAuthorId,
           type: NotificationType.commentLike,
-          titleSuffix: 'liked your comment',
+          // Replies get their own notification copy instead of reusing the
+          // top-level comment title.
+          titleSuffix:
+              parentId != null ? 'liked your reply' : 'liked your comment',
           body: commentContent.length > 100
               ? '${commentContent.substring(0, 100)}...'
               : commentContent,

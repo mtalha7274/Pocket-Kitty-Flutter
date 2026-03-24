@@ -224,11 +224,11 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                               ),
                               if (hasUnreadMessages)
                                 Positioned(
-                                  right: 6.w,
-                                  top: 8.h,
+                                  right: 9.w,
+                                  top: 12.h,
                                   child: Container(
-                                    width: 10.w,
-                                    height: 10.w,
+                                    width: 10.d,
+                                    height: 10.d,
                                     decoration: BoxDecoration(
                                       color: theme.critical,
                                       borderRadius: BorderRadius.circular(
@@ -326,8 +326,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                         theme: theme,
                         isTopicsLoading:
                             feedVm.isTopicsLoading && feedVm.topics.isEmpty,
-                        topicLabel:
-                            selectedName ?? ViewConstants.allPosts.tr(),
+                        topicLabel: selectedName ?? ViewConstants.allPosts.tr(),
                         topicMuted: false,
                         onTopicTap: () async {
                           final result =

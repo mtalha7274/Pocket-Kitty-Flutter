@@ -127,23 +127,26 @@ class PostDetailViewModel extends ChangeNotifier {
       _pendingInitialPost = null;
     }
 
+    if (post != null) {
+      _isLoadingPost = false;
+    }
+
     _isLoadingInitialData = true;
     _notifySafely();
 
     final futures = <Future<void>>[
-      _loadPost(),
       commentsViewModel.loadComments(refresh: true),
+      // Only fetch the post if we do not already have a cached or injected
+      // copy to render immediately.
+      if (post == null) _loadPost(),
+      if (_shouldLoadHighlightedComment)
+        // Highlight resolution is independent from the initial post/comments
+        // fetch, so keep it on the same parallel startup path.
+        _loadHighlightedComment(),
     ];
 
     await Future.wait(futures);
     if (_isDisposed) return;
-
-    if (_shouldLoadHighlightedComment) {
-      // Load the highlighted target after the initial comments refresh so the
-      // reply-notification preload does not get cleared by the refresh reset.
-      await _loadHighlightedComment();
-      if (_isDisposed) return;
-    }
 
     _isLoadingInitialData = false;
     _notifySafely();
@@ -161,6 +164,16 @@ class PostDetailViewModel extends ChangeNotifier {
     _notifySafely();
   }
 
+  Future<void> _cacheHighlightedAuthors(Iterable<int> authorIds) async {
+    final authorsResult =
+        await _postRepository.getAuthorsByIds(authorIds.toSet().toList());
+    if (_isDisposed) return;
+
+    if (authorsResult is DataSuccess) {
+      commentsViewModel.cacheAuthors(authorsResult.data ?? {});
+    }
+  }
+
   Future<void> _loadHighlightedComment() async {
     final commentId = targetCommentId;
     if (commentId == null) return;
@@ -175,13 +188,18 @@ class PostDetailViewModel extends ChangeNotifier {
       final targetComment = result.data!;
 
       if (targetComment.parentId != null) {
-        // Reply notifications pin the parent comment and highlight the reply
-        // inside that thread instead of treating the reply as a top-level item.
+        // Reply notifications still pin the parent comment, but once the reply
+        // ID is known we can fetch the parent and preload its replies in
+        // parallel instead of serializing those network calls.
         _highlightedReply = targetComment;
         _highlightedParentCommentId = targetComment.parentId;
 
-        final parentResult =
-            await _postRepository.getCommentById(targetComment.parentId!);
+        final parentResultFuture =
+            _postRepository.getCommentById(targetComment.parentId!);
+        final preloadRepliesFuture =
+            commentsViewModel.loadReplies(targetComment.parentId!);
+
+        final parentResult = await parentResultFuture;
         if (_isDisposed) return;
 
         final authorIds = <int>{targetComment.authorId};
@@ -190,31 +208,19 @@ class PostDetailViewModel extends ChangeNotifier {
           authorIds.add(parentResult.data!.authorId);
         }
 
-        final authorsResult =
-            await _postRepository.getAuthorsByIds(authorIds.toList());
+        await Future.wait([
+          preloadRepliesFuture,
+          if (authorIds.isNotEmpty) _cacheHighlightedAuthors(authorIds),
+        ]);
         if (_isDisposed) return;
-
-        if (authorsResult is DataSuccess) {
-          commentsViewModel.cacheAuthors(authorsResult.data ?? {});
-        }
-
-        if (_highlightedParentCommentId != null) {
-          await commentsViewModel.loadReplies(_highlightedParentCommentId!);
-          if (_isDisposed) return;
-        }
       } else {
         // Top-level comment notifications keep the existing pinned-comment flow.
         _highlightedComment = targetComment;
         _highlightedReply = null;
         _highlightedParentCommentId = null;
 
-        final authorsResult =
-            await _postRepository.getAuthorsByIds([targetComment.authorId]);
+        await _cacheHighlightedAuthors([targetComment.authorId]);
         if (_isDisposed) return;
-
-        if (authorsResult is DataSuccess) {
-          commentsViewModel.cacheAuthors(authorsResult.data ?? {});
-        }
       }
     }
 

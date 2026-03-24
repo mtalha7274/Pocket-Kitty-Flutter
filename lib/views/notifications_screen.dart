@@ -6,6 +6,7 @@ import 'package:pet_assistant/core/extensions/int.dart';
 import 'package:pet_assistant/core/utils/enums.dart';
 import 'package:pet_assistant/core/utils/time_utils.dart';
 import 'package:pet_assistant/models/notifications_models.dart';
+import 'package:pet_assistant/viewmodels/community_feed_view_model.dart';
 import 'package:pet_assistant/viewmodels/notifications_view_model.dart';
 import 'package:pet_assistant/widgets/custom_app_bar.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
@@ -413,11 +414,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         _readMetadataInt(notification.metadata, 'comment_id');
     final parentCommentId =
         _readMetadataInt(notification.metadata, 'parent_comment_id');
+    final initialPost =
+        context.read<CommunityFeedViewModel>().getPostById(postId);
 
     vm.setNotificationsScreenActive(false);
     await AppRouter.push(
       context,
       PostDetailScreen(
+        // Reuse the cached feed post when available so the detail screen can
+        // render immediately instead of waiting on another post fetch.
+        initialPost: initialPost,
         postId: postId,
         notificationType: notification.type,
         targetCommentId: targetCommentId,

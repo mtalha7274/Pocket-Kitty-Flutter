@@ -87,6 +87,8 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     super.initState();
     final authViewModel = context.read<AuthViewModel>();
     final feedViewModel = context.read<CommunityFeedViewModel>();
+    final initialPost =
+        widget.initialPost ?? feedViewModel.getPostById(widget.postId);
     _viewModel = PostDetailViewModel(
       postRepository: sl<PostRepository>(),
       authViewModel: authViewModel,
@@ -98,15 +100,15 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
       notificationType: widget.notificationType,
       targetCommentId: widget.targetCommentId,
       parentCommentId: widget.parentCommentId,
-      initialPost: widget.initialPost,
+      initialPost: initialPost,
       feedViewModel: feedViewModel,
     );
 
     _commentController.addListener(_onTextChanged);
     _scrollController.addListener(_onScroll);
-    if (widget.initialPost != null) {
-      _primeReadyVideoControllers(widget.initialPost!);
-      _ensureVideoControllers(widget.initialPost!);
+    if (initialPost != null) {
+      _primeReadyVideoControllers(initialPost);
+      _ensureVideoControllers(initialPost);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.onOpened?.call();
@@ -518,14 +520,21 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
                 animation: _viewModel,
                 builder: (context, child) {
                   final post = _viewModel.post ?? widget.initialPost;
-                  final isInitialContentLoading =
-                      _viewModel.isLoadingInitialData ||
+                  final highlightedComment = _viewModel.highlightedComment;
+                  final isWaitingForPost = post == null &&
+                      (_viewModel.isLoadingInitialData ||
+                          _viewModel.isLoadingPost);
+                  final isWaitingForInitialComments = post != null &&
+                      (_viewModel.isLoadingInitialData ||
                           _viewModel.isLoadingPost ||
-                          _viewModel.commentsViewModel.isLoading ||
-                          (_viewModel.expectsHighlightedComment &&
-                              _viewModel.isLoadingHighlightedComment);
+                          _viewModel.commentsViewModel.isLoading) &&
+                      _viewModel.commentsViewModel.comments.isEmpty &&
+                      highlightedComment == null;
 
-                  if (isInitialContentLoading) {
+                  // Once the post or first batch of comments is ready, render
+                  // immediately instead of waiting for the full notification
+                  // highlight chain to finish resolving.
+                  if (isWaitingForPost || isWaitingForInitialComments) {
                     return _buildLoadingBody(post);
                   }
 

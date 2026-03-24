@@ -5,9 +5,11 @@ import 'package:flutter/foundation.dart';
 import '../core/resources/data_state.dart';
 import '../data/repositories/remote/notifications/notification_repository.dart';
 import '../models/notifications_models.dart';
+import '../services/notification_polling_service.dart';
 
 class NotificationsViewModel extends ChangeNotifier {
   final NotificationRepository _notificationRepository;
+  final NotificationPollingService _notificationPollingService;
 
   List<NotificationData> _notifications = [];
   bool _isInitialLoading = false;
@@ -18,13 +20,14 @@ class NotificationsViewModel extends ChangeNotifier {
 
   int _badgeUnreadCount = 0;
   bool _hasWorkerFetchedNotifications = false;
-  bool _isWorkerFetching = false;
   bool _isWorkerRunning = false;
   bool _isNotificationsScreenActive = false;
   bool _isDisposed = false;
-  Timer? _badgeWorkerTimer;
 
-  NotificationsViewModel(this._notificationRepository);
+  NotificationsViewModel(
+    this._notificationRepository,
+    this._notificationPollingService,
+  );
 
   List<NotificationData> get notifications => _notifications;
   bool get isLoading => _isInitialLoading;
@@ -224,69 +227,73 @@ class NotificationsViewModel extends ChangeNotifier {
     if (_isWorkerRunning) return;
 
     _isWorkerRunning = true;
-    await _fetchLatestForWorker();
-
-    _badgeWorkerTimer = Timer.periodic(
-      const Duration(seconds: 15),
-      (_) => _fetchLatestForWorker(),
+    _notificationPollingService.startPolling(
+      limit: _badgeLimit,
+      onNotificationsPolled: _handleWorkerNotifications,
     );
   }
 
   Future<void> fetchUnreadBadgeCount() async {
-    await _fetchLatestForWorker();
+    if (_isNotificationsScreenActive) return;
+
+    if (_isWorkerRunning) {
+      await _notificationPollingService.pollNow();
+      return;
+    }
+
+    await _notificationPollingService.fetchLatestOnce(
+      limit: _badgeLimit,
+      onNotificationsPolled: _handleWorkerNotifications,
+    );
   }
 
   void setNotificationsScreenActive(bool isActive) {
     _isNotificationsScreenActive = isActive;
 
-    if (!isActive) {
-      // Immediately resync once the screen is closed.
-      _fetchLatestForWorker();
+    if (!_isWorkerRunning) return;
+
+    if (isActive) {
+      // Pause background notification polling while the screen is managing the
+      // notifications list directly.
+      _notificationPollingService.pausePolling();
+      return;
     }
+
+    // Immediately resync once the screen is closed.
+    _notificationPollingService.resumePolling();
+    unawaited(_notificationPollingService.pollNow());
   }
 
-  Future<void> _fetchLatestForWorker() async {
-    if (_isWorkerFetching || _isNotificationsScreenActive) return;
+  Future<void> _handleWorkerNotifications(
+    List<NotificationData> latestNotifications,
+  ) async {
+    if (_isNotificationsScreenActive || _isDisposed) return;
 
-    _isWorkerFetching = true;
+    _hasWorkerFetchedNotifications = true;
+    var didChange = false;
+    final previousBadgeCount = _badgeUnreadCount;
 
-    final result = await _notificationRepository.getNotifications(
-      limit: _badgeLimit,
-      cursorId: null,
-    );
+    final merged = _mergeLatestWithCurrent(latestNotifications, _notifications);
+    final shouldUpdateList = _notifications.isEmpty ||
+        merged.length != _notifications.length ||
+        !_sameIdsInOrder(merged, _notifications);
 
-    if (result is DataSuccess) {
-      final latestNotifications = result.data ?? [];
-      _hasWorkerFetchedNotifications = true;
-      var didChange = false;
-      final previousBadgeCount = _badgeUnreadCount;
-
-      final merged =
-          _mergeLatestWithCurrent(latestNotifications, _notifications);
-      final shouldUpdateList = !_isNotificationsScreenActive &&
-          (_notifications.isEmpty ||
-              merged.length != _notifications.length ||
-              !_sameIdsInOrder(merged, _notifications));
-
-      if (shouldUpdateList) {
-        _notifications = merged;
-        if (_notifications.length <= _badgeLimit) {
-          _hasMore = latestNotifications.length == _badgeLimit;
-        }
-        didChange = true;
+    if (shouldUpdateList) {
+      _notifications = merged;
+      if (_notifications.length <= _badgeLimit) {
+        _hasMore = latestNotifications.length == _badgeLimit;
       }
-
-      _recalculateBadgeCount(from: latestNotifications);
-      if (_badgeUnreadCount != previousBadgeCount) {
-        didChange = true;
-      }
-
-      if (didChange) {
-        _notifySafely();
-      }
+      didChange = true;
     }
 
-    _isWorkerFetching = false;
+    _recalculateBadgeCount(from: latestNotifications);
+    if (_badgeUnreadCount != previousBadgeCount) {
+      didChange = true;
+    }
+
+    if (didChange) {
+      _notifySafely();
+    }
   }
 
   List<NotificationData> _mergeLatestWithCurrent(
@@ -347,8 +354,7 @@ class NotificationsViewModel extends ChangeNotifier {
   }
 
   void stopUnreadBadgeWorker() {
-    _badgeWorkerTimer?.cancel();
-    _badgeWorkerTimer = null;
+    _notificationPollingService.stopPolling();
     _isWorkerRunning = false;
   }
 

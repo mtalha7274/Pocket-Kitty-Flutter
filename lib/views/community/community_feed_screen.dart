@@ -369,7 +369,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                     authViewModel.authLoadingState == LoadingState.fetching;
 
                 if (_isInitialLoad ||
-                    isAuthLoading ||
+                    (isAuthLoading && viewModel.posts.isEmpty) ||
                     (viewModel.isLoading && viewModel.posts.isEmpty)) {
                   return CustomRefreshIndicator(
                     onRefresh: () => _onRefresh(viewModel),

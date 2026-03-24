@@ -181,7 +181,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
 
   Future<void> loadPosts({PostTopicModel? topic, bool refresh = false}) async {
     if (refresh) {
-      _posts.clear();
+      _posts.removeWhere((p) => !p.isUploading);
       _hasMore = true;
     }
 
@@ -208,10 +208,11 @@ class CommunityFeedViewModel extends ChangeNotifier {
     if (result is DataSuccess) {
       final newPosts = result.data ?? [];
       if (refresh) {
-        _posts = newPosts;
+        final uploading = List<Post>.from(_posts);
+        _posts = [...uploading, ...newPosts];
         _likedPosts.clear();
         _likedPosts.addAll(
-          newPosts
+          _posts
               .where((post) => post.isLikedByMe && post.id != null)
               .map((post) => post.id!),
         );
@@ -250,9 +251,16 @@ class CommunityFeedViewModel extends ChangeNotifier {
       final freshIds =
           freshPosts.where((p) => p.id != null).map((p) => p.id!).toSet();
 
+      final uploading = _posts.where((p) => p.isUploading).toList();
       final merged = <Post>[
+        ...uploading,
         ...freshPosts,
-        ..._posts.where((p) => p.id != null && !freshIds.contains(p.id)),
+        ..._posts.where(
+          (p) =>
+              !p.isUploading &&
+              p.id != null &&
+              !freshIds.contains(p.id),
+        ),
       ];
 
       _posts = merged;

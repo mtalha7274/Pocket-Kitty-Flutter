@@ -64,6 +64,7 @@ mixin ImageEditorMixin {
   Future<PostMediaUpload> prepareVideoForPost({
     required String videoPath,
     String? existingThumbnailPath,
+    void Function(double progress)? onCompressionProgress,
   }) async {
     final originalVideoFile = File(videoPath);
     final compressor = VVideoCompressor();
@@ -88,6 +89,7 @@ mixin ImageEditorMixin {
     final compressedFile = await _compressVideoSafely(
       videoPath: videoPath,
       compressor: compressor,
+      onCompressionProgress: onCompressionProgress,
     );
     final compressedInfo = await compressor.getVideoInfo(compressedFile.path);
     final thumbnailFile = await _resolveThumbnailFile(
@@ -154,6 +156,7 @@ mixin ImageEditorMixin {
   Future<File> _compressVideoSafely({
     required String videoPath,
     required VVideoCompressor compressor,
+    void Function(double progress)? onCompressionProgress,
   }) async {
     final inputFile = File(videoPath);
     final inputSize = await inputFile.length();
@@ -172,6 +175,7 @@ mixin ImageEditorMixin {
       printLog(
         '[ImageEditorMixin] Skipped video compression for small file. inputSize: $inputSize, elapsedMs: ${stopwatch.elapsedMilliseconds}',
       );
+      onCompressionProgress?.call(1.0);
       return inputFile;
     }
 
@@ -191,6 +195,7 @@ mixin ImageEditorMixin {
           printLog(
             '[ImageEditorMixin] Video compression progress: ${(progress * 100).toStringAsFixed(1)}%',
           );
+          onCompressionProgress?.call(progress.clamp(0.0, 1.0));
         },
       );
 

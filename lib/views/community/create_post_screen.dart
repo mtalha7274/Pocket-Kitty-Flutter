@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
-import 'package:v_video_compressor/v_video_compressor.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
@@ -951,22 +950,16 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       });
     }
 
-    final compressionSubscription = VVideoCompressor.listen(
-      (event) {
-        if (!mounted || event.videoPath != video.path) return;
-        final normalizedProgress = event.progress.clamp(0.02, 0.98);
-        _updateMediaProgress(draft.id, normalizedProgress);
-      },
-    );
-
-    _updateMediaProgress(draft.id, 0.02);
+    _updateMediaProgress(draft.id, 0.0);
 
     try {
       final preparedVideo = await prepareVideoForPost(
         videoPath: video.path,
+        onCompressionProgress: (p) {
+          if (!mounted) return;
+          _updateMediaProgress(draft.id, p.clamp(0.0, 1.0));
+        },
       );
-
-      await compressionSubscription.cancel();
 
       if (!mounted) return;
 
@@ -987,8 +980,6 @@ class _CreatePostScreenState extends State<CreatePostScreen>
         ),
       );
     } catch (error) {
-      await compressionSubscription.cancel();
-
       if (!mounted) return;
 
       _removeMediaById(draft.id);

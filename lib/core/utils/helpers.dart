@@ -3,7 +3,7 @@ import 'package:keyboard_actions/keyboard_actions.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../config/config.dart';
+import '../../config/app_config.dart';
 import '../../main.dart';
 import '../../viewmodels/providers/info_provider.dart';
 import '../constants/app_constants.dart';
@@ -44,7 +44,7 @@ void contactUs() async {
                   'Device: ${deviceInfo.deviceName}\n App Version: ${deviceInfo.appVersion}\n Build Number: ${deviceInfo.buildNumber}\n OS Version: ${deviceInfo.osVersion}\n Country: ${deviceInfo.country}\n\n',
             }),
       scheme: AppConstants.emailScheme,
-      path: Config.contactUsEmail);
+      path: AppConfig.contactUsEmail);
 
   try {
     await launchUrl(emailLaunchUri, mode: LaunchMode.externalApplication);
@@ -54,7 +54,7 @@ void contactUs() async {
   }
 }
 
-void printLog(Object? message, {String prefix = Config.logPrefix}) {
+void printLog(Object? message, {String prefix = AppConfig.logPrefix}) {
   debugPrint('$prefix ${message ?? ''}');
 }
 

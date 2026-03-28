@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 
-import '../config/config.dart';
+import '../config/app_config.dart';
 import '../core/constants/view_constants.dart';
 import '../core/resources/data_state.dart';
 import '../core/utils/enums.dart';
@@ -91,8 +91,7 @@ class CreatePostViewModel extends ChangeNotifier {
     }
 
     final result = await _topicsRemoteRepo.getTopics();
-    if (result is DataSuccess<List<PostTopicModel>> &&
-        result.data != null) {
+    if (result is DataSuccess<List<PostTopicModel>> && result.data != null) {
       final topics = result.data!;
       _applyTopics(topics);
       unawaited(_topicsLocalRepo.saveTopics(topics));
@@ -145,8 +144,7 @@ class CreatePostViewModel extends ChangeNotifier {
     }
 
     final idx = _topics.indexWhere(
-      (t) =>
-          (topic.id != null && t.id == topic.id) || t.slug == topic.slug,
+      (t) => (topic.id != null && t.id == topic.id) || t.slug == topic.slug,
     );
     if (idx != -1) {
       _selectedTopic = _topics[idx];
@@ -220,7 +218,7 @@ class CreatePostViewModel extends ChangeNotifier {
       topicSlug: selectedTopic?.slug,
       topicIsOfficial: selectedTopic?.isOfficial,
       mediaUrls: null,
-      status: Config.debug ? PostStatus.approved : PostStatus.pendingAi,
+      status: AppConfig.debug ? PostStatus.approved : PostStatus.pendingAi,
       updatedAt: now,
       locationId: appUser.location?.id,
     );

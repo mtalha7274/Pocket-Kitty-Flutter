@@ -62,8 +62,16 @@ class AppConstants {
 
   // .env
   static final bool debug = dotenv.env['DEBUG'] == 'true';
-  static final String? supabaseUrl = dotenv.env['SUPABASE_URL'];
-  static final String? supabaseAnonKey = dotenv.env['SUPABASE_ANON_KEY'];
+  static final String? supabaseUrlProd = dotenv.env['SUPABASE_URL_PROD'];
+  static final String? supabasePublishableKeyProd =
+      dotenv.env['SUPABASE_PUBLISHABLE_KEY_PROD'];
+  static final String? supabaseUrlDev = dotenv.env['SUPABASE_URL_DEV'];
+  static final String? supabasePublishableKeyDev =
+      dotenv.env['SUPABASE_PUBLISHABLE_KEY_DEV'];
+
+  static String? get supabaseUrl => debug ? supabaseUrlDev : supabaseUrlProd;
+  static String? get supabasePublishableKey =>
+      debug ? supabasePublishableKeyDev : supabasePublishableKeyProd;
 
   // Border Radius
   static const double radius10Px = 10.0;

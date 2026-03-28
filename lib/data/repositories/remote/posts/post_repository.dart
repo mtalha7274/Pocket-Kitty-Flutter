@@ -246,7 +246,7 @@ class PostRepository {
             .from(AppConstants.postsTable)
             .insert(postData)
             .select(
-                "*, users!community_posts_author_id_fkey(name, photo_url), post_likes(count), post_comments(count)")
+                "*, users!posts_author_id_fkey(name, photo_url), post_likes(count), post_comments(count)")
             .single();
 
         return Post.fromJson(response);
@@ -277,7 +277,7 @@ class PostRepository {
             .update(updates)
             .eq('id', postId)
             .select(
-                "*, users!community_posts_author_id_fkey(name, photo_url), post_likes(count), post_comments(count)")
+                "*, users!posts_author_id_fkey(name, photo_url), post_likes(count), post_comments(count)")
             .single();
 
         return Post.fromJson(response);

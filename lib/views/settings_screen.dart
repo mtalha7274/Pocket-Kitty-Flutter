@@ -6,7 +6,7 @@ import 'package:in_app_review/in_app_review.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-import 'package:pet_assistant/config/config.dart';
+import 'package:pet_assistant/config/app_config.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
 import 'package:pet_assistant/core/utils/helpers.dart';
 import 'package:pet_assistant/views/auth/auth_screen.dart';
@@ -163,14 +163,14 @@ class SettingsScreen extends StatelessWidget {
             icon: Icons.policy_outlined,
             titleKey: ViewConstants.privacyPolicy,
             showBorder: true,
-            onTap: () => openUrl(Config.privacyPolicyUrl),
+            onTap: () => openUrl(AppConfig.privacyPolicyUrl),
           ),
           _buildSettingsItem(
             theme,
             icon: Icons.gavel_outlined,
             titleKey: ViewConstants.termsAndConditions,
             showBorder: true,
-            onTap: () => openUrl(Config.termsOfUseUrl),
+            onTap: () => openUrl(AppConfig.termsOfUseUrl),
           ),
           _buildSettingsItem(
             theme,
@@ -199,8 +199,9 @@ class SettingsScreen extends StatelessWidget {
   }
 
   void _shareApp(BuildContext context) async {
-    final url =
-        Platform.isAndroid ? Config.appPlaystoreUrl : Config.appAppstoreUrl;
+    final url = Platform.isAndroid
+        ? AppConfig.appPlaystoreUrl
+        : AppConfig.appAppstoreUrl;
     Share.shareUri(
       Uri.parse(url),
       sharePositionOrigin: Rect.fromLTWH(0, 0, MediaQuery.sizeOf(context).width,
@@ -211,7 +212,7 @@ class SettingsScreen extends StatelessWidget {
   void _rateApp() async {
     try {
       final inAppReview = InAppReview.instance;
-      inAppReview.openStoreListing(appStoreId: Config.appleId);
+      inAppReview.openStoreListing(appStoreId: AppConfig.appleId);
     } catch (e) {
       printLog(e.toString());
     }

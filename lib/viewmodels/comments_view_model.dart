@@ -160,6 +160,53 @@ class CommentsViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<bool> refreshNewComments() async {
+    if (_isLoading) return false;
+
+    final result = await _postRepository.getComments(
+      postId: postId,
+      limit: _initialLimit,
+      // Pull-to-refresh always fetches the newest first page from the top,
+      // then prepends only comments we have not already loaded.
+      lastCreatedAt: null,
+    );
+
+    if (result is! DataSuccess) {
+      return false;
+    }
+
+    final latestComments = result.data ?? [];
+    if (latestComments.isEmpty) {
+      return true;
+    }
+
+    final existingIds = _comments.map((comment) => comment.id).toSet();
+    final uniqueNewComments = latestComments
+        .where((comment) => !existingIds.contains(comment.id))
+        .toList();
+
+    if (uniqueNewComments.isEmpty) {
+      return true;
+    }
+
+    // Keep the existing list and replies in place, then prepend only the
+    // fresh top-level comments returned by pull-to-refresh. Highlighted
+    // comment de-duplication still happens at the post-detail display layer.
+    _comments = [...uniqueNewComments, ..._comments];
+
+    final authorIds =
+        uniqueNewComments.map((comment) => comment.authorId).toSet().toList();
+    if (authorIds.isNotEmpty) {
+      final authorsResult = await _postRepository.getAuthorsByIds(authorIds);
+      if (authorsResult is DataSuccess) {
+        _authors.addAll(authorsResult.data ?? {});
+      }
+    }
+
+    notifyListeners();
+    return true;
+  }
+
   Future<void> loadMoreIfNeeded(int currentIndex) async {
     final remainingComments = _comments.length - currentIndex;
     if (remainingComments <= _loadMoreThreshold &&

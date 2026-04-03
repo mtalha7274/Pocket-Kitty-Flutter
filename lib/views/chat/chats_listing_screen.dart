@@ -14,8 +14,10 @@ import 'package:pet_assistant/viewmodels/auth_view_model.dart';
 import 'package:pet_assistant/viewmodels/conversations_view_model.dart';
 import 'package:pet_assistant/viewmodels/providers/theme_provider.dart';
 import 'package:pet_assistant/widgets/custom_app_bar.dart';
+import 'package:pet_assistant/widgets/custom_field.dart';
 import 'package:pet_assistant/widgets/popups/native_popup.dart';
 import 'package:pet_assistant/widgets/profile_avatar.dart';
+import 'package:pet_assistant/views/mixins/search_debounce_mixin.dart';
 
 class ChatsListingScreen extends StatefulWidget {
   const ChatsListingScreen({super.key});
@@ -24,7 +26,8 @@ class ChatsListingScreen extends StatefulWidget {
   State<ChatsListingScreen> createState() => _ChatsListingScreenState();
 }
 
-class _ChatsListingScreenState extends State<ChatsListingScreen> {
+class _ChatsListingScreenState extends State<ChatsListingScreen>
+    with SearchDebounceMixin {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final Set<int> _selectedConversationIds = <int>{};
@@ -43,6 +46,7 @@ class _ChatsListingScreenState extends State<ChatsListingScreen> {
 
   @override
   void dispose() {
+    disposeSearchDebounce();
     _conversationsViewModel.stopListPolling();
     _searchController.removeListener(_handleSearchChanged);
     _scrollController.removeListener(_handleScroll);
@@ -52,9 +56,14 @@ class _ChatsListingScreenState extends State<ChatsListingScreen> {
   }
 
   void _handleSearchChanged() {
-    if (mounted) {
-      setState(() {});
+    if (_searchController.text.trim().isEmpty) {
+      cancelSearchDebounce();
+      if (mounted) setState(() {});
+      return;
     }
+    scheduleSearchDebounce(() {
+      if (mounted) setState(() {});
+    });
   }
 
   void _handleScroll() {
@@ -183,8 +192,6 @@ class _ChatsListingScreenState extends State<ChatsListingScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final dividerColor =
         isDark ? const Color(0xFF2D3748) : const Color(0xFFF1F5F9);
-    final searchBackground =
-        isDark ? const Color(0xFF1F2937) : const Color(0xFFF3F4F6);
     final currentUser = context.watch<AuthViewModel>().appUser;
 
     return Scaffold(
@@ -223,40 +230,11 @@ class _ChatsListingScreenState extends State<ChatsListingScreen> {
                     AppConstants.gap16Px.w,
                     AppConstants.gap8Px.h,
                   ),
-                  child: TextField(
+                  child: CustomField(
+                    variant: CustomFieldVariant.search,
                     controller: _searchController,
-                    decoration: InputDecoration(
-                      hintText: ViewConstants.searchConversations.tr(),
-                      hintStyle: TextStyle(
-                        color: isDark
-                            ? const Color(0xFF9CA3AF)
-                            : const Color(0xFF6B7280),
-                        fontSize: AppConstants.font14Px.f,
-                      ),
-                      prefixIcon: Icon(
-                        Icons.search,
-                        color: const Color(0xFF9CA3AF),
-                        size: AppConstants.font20Px.f,
-                      ),
-                      filled: true,
-                      fillColor: searchBackground,
-                      contentPadding: EdgeInsets.symmetric(
-                        vertical: AppConstants.gap12Px.h,
-                      ),
-                      border: OutlineInputBorder(
-                        borderSide: BorderSide.none,
-                        borderRadius:
-                            BorderRadius.circular(AppConstants.radius12Px.w),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: BorderSide(
-                          color: theme.primary.withAlpha(128),
-                          width: 1.6,
-                        ),
-                        borderRadius:
-                            BorderRadius.circular(AppConstants.radius12Px.w),
-                      ),
-                    ),
+                    theme: theme,
+                    hintText: ViewConstants.searchConversations,
                   ),
                 ),
                 Expanded(

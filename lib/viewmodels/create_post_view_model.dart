@@ -3,14 +3,14 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 
-import '../config/config.dart';
+import '../config/app_config.dart';
 import '../core/constants/view_constants.dart';
 import '../core/resources/data_state.dart';
 import '../core/utils/enums.dart';
-import '../data/models/post_topic_model.dart';
+import '../models/post_topic_model.dart';
 import '../data/repositories/local/posts/topics_local_repo.dart';
 import '../data/repositories/remote/posts/post_repository.dart';
-import '../data/repositories/remote/posts/topics_remote_repo.dart';
+import '../data/repositories/remote/post_topic/post_topics_repo.dart';
 import '../main.dart';
 import '../models/post_models.dart';
 import 'auth_view_model.dart';
@@ -90,18 +90,17 @@ class CreatePostViewModel extends ChangeNotifier {
       notifyListeners();
     }
 
-    try {
-      final topics = await _topicsRemoteRepo.getTopics();
+    final result = await _topicsRemoteRepo.getTopics();
+    if (result is DataSuccess<List<PostTopicModel>> && result.data != null) {
+      final topics = result.data!;
       _applyTopics(topics);
       unawaited(_topicsLocalRepo.saveTopics(topics));
       notifyListeners();
-    } catch (_) {
-      // Keep the cached topics if available and avoid interrupting post flow.
-    } finally {
-      if (!silent) {
-        _isTopicsLoading = false;
-        notifyListeners();
-      }
+    }
+
+    if (!silent) {
+      _isTopicsLoading = false;
+      notifyListeners();
     }
   }
 
@@ -112,12 +111,13 @@ class CreatePostViewModel extends ChangeNotifier {
 
     if (_topics.isEmpty) {
       _selectedTopic = null;
+      _syncDefaultTopicFromRecentIfUnselected();
       return;
     }
 
     final selectedTopicId = _selectedTopic?.id;
     if (selectedTopicId == null) {
-      _selectedTopic = _topics.first;
+      _syncDefaultTopicFromRecentIfUnselected();
       return;
     }
 
@@ -128,7 +128,37 @@ class CreatePostViewModel extends ChangeNotifier {
       }
     }
 
-    _selectedTopic = _topics.first;
+    _selectedTopic = null;
+    _syncDefaultTopicFromRecentIfUnselected();
+  }
+
+  bool _syncDefaultTopicFromRecentIfUnselected() {
+    if (_selectedTopic != null) return false;
+    final recent = _topicsLocalRepo.getRecentSelections();
+    if (recent.isEmpty) return false;
+
+    final topic = recent.first;
+    if (_topics.isEmpty) {
+      _selectedTopic = topic;
+      return true;
+    }
+
+    final idx = _topics.indexWhere(
+      (t) => (topic.id != null && t.id == topic.id) || t.slug == topic.slug,
+    );
+    if (idx != -1) {
+      _selectedTopic = _topics[idx];
+    } else {
+      _topics.insert(0, topic);
+      _selectedTopic = topic;
+    }
+    return true;
+  }
+
+  void applyDefaultTopicFromRecentIfNeeded() {
+    if (_syncDefaultTopicFromRecentIfUnselected()) {
+      notifyListeners();
+    }
   }
 
   void setTopic(PostTopicModel topic) {
@@ -138,6 +168,18 @@ class CreatePostViewModel extends ChangeNotifier {
 
     _selectedTopic = topic;
     notifyListeners();
+  }
+
+  void mergeTopicFromSelection(PostTopicModel topic) {
+    final idx = _topics.indexWhere((t) => t.id == topic.id);
+    if (idx == -1) {
+      _topics.insert(0, topic);
+    } else {
+      _topics[idx] = topic;
+    }
+    _selectedTopic = topic;
+    notifyListeners();
+    unawaited(_topicsLocalRepo.saveTopics(List<PostTopicModel>.from(_topics)));
   }
 
   Future<DataState<Post>> createPost({
@@ -176,7 +218,7 @@ class CreatePostViewModel extends ChangeNotifier {
       topicSlug: selectedTopic?.slug,
       topicIsOfficial: selectedTopic?.isOfficial,
       mediaUrls: null,
-      status: Config.debug ? PostStatus.approved : PostStatus.pendingAi,
+      status: AppConfig.debug ? PostStatus.approved : PostStatus.pendingAi,
       updatedAt: now,
       locationId: appUser.location?.id,
     );
@@ -256,7 +298,8 @@ class CreatePostViewModel extends ChangeNotifier {
     _isCreating = false;
     _progress = 0.0;
     _errorMessage = null;
-    _selectedTopic = _topics.isNotEmpty ? _topics.first : null;
+    _selectedTopic = null;
+    _syncDefaultTopicFromRecentIfUnselected();
     notifyListeners();
   }
 }

@@ -50,6 +50,9 @@ class AppConstants {
   static const String language = 'language';
   static const String skippedVersion = 'skippedVersion';
   static const String recentLocationSearches = 'recentLocationSearches';
+  static const String recentTopicSelections = 'recent_topic_selections';
+  static const String trendingTopicsCache = 'trending_topics_cache';
+  static const String trendingTopicsVisitCount = 'trending_topics_visit_count';
 
   // App Links
   static const String countryUrl = "http://ip-api.com";
@@ -59,8 +62,16 @@ class AppConstants {
 
   // .env
   static final bool debug = dotenv.env['DEBUG'] == 'true';
-  static final String? supabaseUrl = dotenv.env['SUPABASE_URL'];
-  static final String? supabaseAnonKey = dotenv.env['SUPABASE_ANON_KEY'];
+  static final String? supabaseUrlProd = dotenv.env['SUPABASE_URL_PROD'];
+  static final String? supabasePublishableKeyProd =
+      dotenv.env['SUPABASE_PUBLISHABLE_KEY_PROD'];
+  static final String? supabaseUrlDev = dotenv.env['SUPABASE_URL_DEV'];
+  static final String? supabasePublishableKeyDev =
+      dotenv.env['SUPABASE_PUBLISHABLE_KEY_DEV'];
+
+  static String? get supabaseUrl => debug ? supabaseUrlDev : supabaseUrlProd;
+  static String? get supabasePublishableKey =>
+      debug ? supabasePublishableKeyDev : supabasePublishableKeyProd;
 
   // Border Radius
   static const double radius10Px = 10.0;
@@ -73,6 +84,9 @@ class AppConstants {
   static const String usersTable = 'users';
   static const String postsTable = 'posts';
   static const String topicsTable = 'topics';
+
+  static const int topicNameMaxLength = 100;
+  static const int topicDescriptionMaxLength = 500;
   static const String postCommentsTable = 'post_comments';
   static const String postLikesTable = 'post_likes';
   static const String commentLikesTable = 'comment_likes';

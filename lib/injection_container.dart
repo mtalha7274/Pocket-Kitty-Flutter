@@ -26,10 +26,11 @@ import 'data/repositories/remote/chat_repository_remote.dart';
 import 'data/repositories/remote/location/location_repository.dart';
 import 'data/repositories/remote/notifications/notification_repository.dart';
 import 'data/repositories/remote/posts/post_repository.dart';
-import 'data/repositories/remote/posts/topics_remote_repo.dart';
+import 'data/repositories/remote/post_topic/post_topics_repo.dart';
 import 'data/repositories/remote/posts/user_repository.dart';
 import 'data/repositories/remote/storage/storage_repository.dart';
 import 'services/chat_polling_service.dart';
+import 'services/notification_polling_service.dart';
 import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/community_feed_view_model.dart';
 import 'viewmodels/conversations_view_model.dart';
@@ -103,8 +104,12 @@ Future<void> initializeDependencies() async {
   sl.registerLazySingleton<LocationRepository>(() => LocationRepository(sl()));
   sl.registerLazySingleton<NotificationRepository>(
       () => NotificationRepository(sl()));
-  sl.registerLazySingleton<NotificationsViewModel>(
-      () => NotificationsViewModel(sl<NotificationRepository>()));
+  sl.registerLazySingleton<NotificationPollingService>(
+      () => NotificationPollingService(sl<NotificationRepository>()));
+  sl.registerLazySingleton<NotificationsViewModel>(() => NotificationsViewModel(
+        sl<NotificationRepository>(),
+        sl<NotificationPollingService>(),
+      ));
 
   // Providers
   sl.registerFactory<ThemeProvider>(() => ThemeProvider(sl<ThemeRepo>()));

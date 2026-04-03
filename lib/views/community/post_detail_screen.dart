@@ -87,6 +87,8 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     super.initState();
     final authViewModel = context.read<AuthViewModel>();
     final feedViewModel = context.read<CommunityFeedViewModel>();
+    final initialPost =
+        widget.initialPost ?? feedViewModel.getPostById(widget.postId);
     _viewModel = PostDetailViewModel(
       postRepository: sl<PostRepository>(),
       authViewModel: authViewModel,
@@ -98,15 +100,15 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
       notificationType: widget.notificationType,
       targetCommentId: widget.targetCommentId,
       parentCommentId: widget.parentCommentId,
-      initialPost: widget.initialPost,
+      initialPost: initialPost,
       feedViewModel: feedViewModel,
     );
 
     _commentController.addListener(_onTextChanged);
     _scrollController.addListener(_onScroll);
-    if (widget.initialPost != null) {
-      _primeReadyVideoControllers(widget.initialPost!);
-      _ensureVideoControllers(widget.initialPost!);
+    if (initialPost != null) {
+      _primeReadyVideoControllers(initialPost);
+      _ensureVideoControllers(initialPost);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.onOpened?.call();
@@ -424,6 +426,21 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     _videoControllerLoadFutures.clear();
   }
 
+  Future<void> _handleRefresh() async {
+    // Refresh the post and prepend only brand-new top-level comments while
+    // keeping the current detail content visible throughout the refresh.
+    final didRefresh = await _viewModel.refreshContentSilently();
+    if (!mounted || didRefresh) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(ViewConstants.somethingWentWrong.tr()),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
   Future<void> _toggleAutoplayMute() async {
     final autoplayIndex = _autoplayVideoIndex;
     if (autoplayIndex == null) return;
@@ -497,35 +514,55 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
             ),
           ),
           Expanded(
-            child: AnimatedBuilder(
-              animation: _viewModel,
-              builder: (context, child) {
-                final post = _viewModel.post ?? widget.initialPost;
-                final isInitialContentLoading =
-                    _viewModel.isLoadingInitialData ||
-                        _viewModel.isLoadingPost ||
-                        _viewModel.commentsViewModel.isLoading ||
-                        (_viewModel.expectsHighlightedComment &&
-                            _viewModel.isLoadingHighlightedComment);
+            child: RefreshIndicator(
+              onRefresh: _handleRefresh,
+              child: AnimatedBuilder(
+                animation: _viewModel,
+                builder: (context, child) {
+                  final post = _viewModel.post ?? widget.initialPost;
+                  final highlightedComment = _viewModel.highlightedComment;
+                  final isWaitingForPost = post == null &&
+                      (_viewModel.isLoadingInitialData ||
+                          _viewModel.isLoadingPost);
+                  final isWaitingForInitialComments = post != null &&
+                      (_viewModel.isLoadingInitialData ||
+                          _viewModel.isLoadingPost ||
+                          _viewModel.commentsViewModel.isLoading) &&
+                      _viewModel.commentsViewModel.comments.isEmpty &&
+                      highlightedComment == null;
 
-                if (isInitialContentLoading) {
-                  return _buildLoadingBody(post);
-                }
+                  // Once the post or first batch of comments is ready, render
+                  // immediately instead of waiting for the full notification
+                  // highlight chain to finish resolving.
+                  if (isWaitingForPost || isWaitingForInitialComments) {
+                    return _buildLoadingBody(post);
+                  }
 
-                if (post == null) {
-                  return Center(
-                    child: TranslatedText(
-                      ViewConstants.noPosts,
-                      style: theme.themeData.textTheme.bodyMedium?.copyWith(
-                        color: theme.subText,
-                      ),
-                    ),
-                  );
-                }
+                  if (post == null) {
+                    return ListView(
+                      controller: _scrollController,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        SizedBox(
+                          height: MediaQuery.of(context).size.height * 0.6,
+                          child: Center(
+                            child: TranslatedText(
+                              ViewConstants.noPosts,
+                              style: theme.themeData.textTheme.bodyMedium
+                                  ?.copyWith(
+                                color: theme.subText,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  }
 
-                _ensureVideoControllers(post);
-                return _buildBody(theme, post);
-              },
+                  _ensureVideoControllers(post);
+                  return _buildBody(theme, post);
+                },
+              ),
             ),
           ),
           _buildBottomInput(context, theme),
@@ -537,6 +574,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
   Widget _buildLoadingBody(Post? post) {
     return ListView.builder(
       controller: _scrollController,
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.only(bottom: AppConstants.gap12Px.h),
       itemCount: 6,
       itemBuilder: (context, index) {
@@ -579,6 +617,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
         !_viewModel.commentsViewModel.isLoading) {
       return CustomScrollView(
         controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverToBoxAdapter(
             child: _buildPostCard(post),
@@ -602,6 +641,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
 
     return ListView.builder(
       controller: _scrollController,
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.only(bottom: AppConstants.gap12Px.h),
       itemCount: commentStartIndex +
           comments.length +
@@ -661,6 +701,12 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
   }
 
   Widget _buildHighlightedComment(BaseTheme theme, PostComment comment) {
+    return _buildHighlightedCommentContainer(
+      _buildCommentItem(theme, comment, isHighlighted: true),
+    );
+  }
+
+  Widget _buildHighlightedCommentContainer(Widget child) {
     return TweenAnimationBuilder<double>(
       duration: const Duration(seconds: 1),
       tween: Tween<double>(begin: 1, end: 0),
@@ -670,7 +716,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
           child: child,
         );
       },
-      child: _buildCommentItem(theme, comment, isHighlighted: true),
+      child: child,
     );
   }
 
@@ -689,11 +735,20 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     final replies = comment.id != null
         ? _viewModel.filteredRepliesForComment(comment.id!)
         : <PostComment>[];
+    final highlightedReply = comment.id != null
+        // Reply notifications keep the parent pinned as the top-level
+        // highlight, then surface the reply inside that parent's replies.
+        ? _viewModel.highlightedReplyForComment(comment.id!)
+        : null;
     final isLoadingReplies = comment.id != null &&
         _viewModel.commentsViewModel.isLoadingRepliesFor(comment.id!);
-    final hasMoreReplies = _viewModel.commentsViewModel.hasMoreRepliesFor(
-      comment,
-    );
+    final visibleRepliesCount =
+        replies.length + (highlightedReply != null ? 1 : 0);
+    final remainingRepliesCount = (comment.repliesCount - visibleRepliesCount)
+        .clamp(0, comment.repliesCount)
+        .toInt();
+    final hasMoreReplies = remainingRepliesCount > 0 &&
+        _viewModel.commentsViewModel.hasMoreRepliesFor(comment);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -719,35 +774,17 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
                   )
               : null,
         ),
+        if (highlightedReply != null && comment.id != null)
+          _buildReplyItem(
+            parentCommentId: comment.id!,
+            reply: highlightedReply,
+            isHighlighted: true,
+          ),
         if (replies.isNotEmpty)
           ...replies.map((reply) {
-            final replyAuthor =
-                _viewModel.commentsViewModel.authors[reply.authorId];
-            final replyAuthorName = replyAuthor?['name'] as String? ??
-                reply.authorName ??
-                ViewConstants.unknown.tr();
-            final replyAuthorPhotoUrl =
-                replyAuthor?['photo_url'] as String? ?? reply.authorPhotoUrl;
-            return Padding(
-              padding: EdgeInsets.only(left: 40.w),
-              child: CommentCard(
-                comment: reply,
-                authorName: replyAuthorName,
-                authorPhotoUrl: replyAuthorPhotoUrl,
-                onLikeTap: reply.id != null
-                    ? () => _viewModel.commentsViewModel.toggleReplyLike(
-                          comment.id!,
-                          reply.id!,
-                        )
-                    : null,
-                onMoreTap: _isOwnComment(reply.authorId) && reply.id != null
-                    ? () => _showCommentOptions(
-                          context,
-                          reply.id!,
-                          parentId: comment.id,
-                        )
-                    : null,
-              ),
+            return _buildReplyItem(
+              parentCommentId: comment.id!,
+              reply: reply,
             );
           }),
         if (isLoadingReplies)
@@ -765,19 +802,68 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
             ),
           ),
         if (!isLoadingReplies && hasMoreReplies)
-          _buildViewRepliesButton(theme, comment),
+          _buildViewRepliesButton(
+            theme,
+            comment,
+            remainingRepliesCount: remainingRepliesCount,
+          ),
       ],
     );
   }
 
-  Widget _buildViewRepliesButton(BaseTheme theme, PostComment comment) {
+  Widget _buildReplyItem({
+    required int parentCommentId,
+    required PostComment reply,
+    bool isHighlighted = false,
+  }) {
+    final replyAuthor = _viewModel.commentsViewModel.authors[reply.authorId];
+    final replyAuthorName = replyAuthor?['name'] as String? ??
+        reply.authorName ??
+        ViewConstants.unknown.tr();
+    final replyAuthorPhotoUrl =
+        replyAuthor?['photo_url'] as String? ?? reply.authorPhotoUrl;
+
+    final replyCard = Padding(
+      padding: EdgeInsets.only(left: 40.w),
+      child: CommentCard(
+        comment: reply,
+        authorName: replyAuthorName,
+        authorPhotoUrl: replyAuthorPhotoUrl,
+        onLikeTap: reply.id != null
+            ? () => _viewModel.commentsViewModel.toggleReplyLike(
+                  parentCommentId,
+                  reply.id!,
+                )
+            : null,
+        onMoreTap: _isOwnComment(reply.authorId) && reply.id != null
+            ? () => _showCommentOptions(
+                  context,
+                  reply.id!,
+                  parentId: parentCommentId,
+                  clearHighlightedOnDelete: isHighlighted,
+                )
+            : null,
+      ),
+    );
+
+    return isHighlighted
+        ? _buildHighlightedCommentContainer(replyCard)
+        : replyCard;
+  }
+
+  Widget _buildViewRepliesButton(
+    BaseTheme theme,
+    PostComment comment, {
+    required int remainingRepliesCount,
+  }) {
     final replies =
         _viewModel.commentsViewModel.getRepliesForComment(comment.id!);
-    final remainingCount = comment.repliesCount - replies.length;
     final text = replies.isEmpty
-        ? (remainingCount == 1
+        ? (remainingRepliesCount == 1
             ? ViewConstants.viewOneReply.tr()
-            : ViewConstants.viewReplies.tr(args: [remainingCount.toString()]))
+            : ViewConstants.viewReplies.tr(
+                args: [remainingRepliesCount.toString()],
+              ))
         : ViewConstants.viewMoreReplies.tr();
 
     return GestureDetector(

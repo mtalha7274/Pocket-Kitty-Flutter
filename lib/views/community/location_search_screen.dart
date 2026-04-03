@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
@@ -17,7 +15,9 @@ import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/location_search_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/custom_app_bar.dart';
+import '../../widgets/custom_field.dart';
 import '../../widgets/translated_text.dart';
+import 'package:pet_assistant/views/mixins/search_debounce_mixin.dart';
 import 'package:provider/provider.dart';
 
 class LocationSearchScreen extends StatefulWidget {
@@ -32,14 +32,13 @@ class LocationSearchScreen extends StatefulWidget {
   State<LocationSearchScreen> createState() => _LocationSearchScreenState();
 }
 
-class _LocationSearchScreenState extends State<LocationSearchScreen> {
+class _LocationSearchScreenState extends State<LocationSearchScreen>
+    with SearchDebounceMixin {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   late final LocationSearchViewModel _viewModel;
   late final AuthViewModel authViewModel;
   late final CommunityFeedViewModel communityFeedViewModel;
-  Timer? _searchDebounce;
-  static const Duration _searchDebounceDuration = Duration(milliseconds: 300);
 
   @override
   void initState() {
@@ -53,7 +52,7 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
 
   @override
   void dispose() {
-    _searchDebounce?.cancel();
+    disposeSearchDebounce();
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     _searchFocusNode.dispose();
@@ -61,16 +60,15 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
   }
 
   void _onSearchChanged() {
-    final query = _searchController.text;
-    _searchDebounce?.cancel();
+    cancelSearchDebounce();
     _viewModel.cancelOngoingSearch();
 
-    if (query.isEmpty) {
+    if (_searchController.text.isEmpty) {
       _viewModel.clearSearch();
     } else {
-      _searchDebounce = Timer(_searchDebounceDuration, () {
-        _viewModel.searchLocations(query);
-      });
+      scheduleSearchDebounce(
+        () => _viewModel.searchLocations(_searchController.text),
+      );
     }
   }
 
@@ -101,7 +99,21 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
               CustomAppBar(
                 title: ViewConstants.searchLocation,
               ),
-              _buildSearchBar(theme),
+              Padding(
+                padding: EdgeInsets.only(
+                  left: AppConstants.gap16Px.w,
+                  right: AppConstants.gap16Px.w,
+                  top: AppConstants.gap16Px.h,
+                ),
+                child: CustomField(
+                  variant: CustomFieldVariant.search,
+                  controller: _searchController,
+                  focusNode: _searchFocusNode,
+                  theme: theme,
+                  hintText: ViewConstants.searchLocationHint,
+                  onClear: () => _viewModel.clearSearch(),
+                ),
+              ),
               Expanded(
                 child: Consumer<LocationSearchViewModel>(
                   builder: (context, viewModel, child) {
@@ -130,88 +142,6 @@ class _LocationSearchScreenState extends State<LocationSearchScreen> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSearchBar(BaseTheme theme) {
-    return Container(
-      padding: EdgeInsets.only(
-        left: AppConstants.gap16Px.w,
-        right: AppConstants.gap16Px.w,
-        top: AppConstants.gap16Px.h,
-      ),
-      child: TextField(
-        controller: _searchController,
-        focusNode: _searchFocusNode,
-        autofocus: false,
-        onTapOutside: (event) {
-          FocusScope.of(context).unfocus();
-        },
-        decoration: InputDecoration(
-          hintText: ViewConstants.searchLocationHint.tr(),
-          hintStyle: TextStyle(
-            color: theme.inputHint,
-            fontSize: AppConstants.font14Px.f,
-            fontWeight: FontWeight.w500,
-          ),
-          prefixIcon: Icon(
-            Icons.search,
-            color: theme.subText,
-            size: 20.d,
-          ),
-          suffixIcon: Consumer<LocationSearchViewModel>(
-            builder: (context, viewModel, child) {
-              if (_searchController.text.isEmpty) {
-                return const SizedBox.shrink();
-              }
-              return IconButton(
-                icon: Icon(
-                  Icons.clear,
-                  color: theme.iconColor,
-                  size: 18.d,
-                ),
-                onPressed: () {
-                  _searchController.clear();
-                  _searchFocusNode.unfocus();
-                  viewModel.clearSearch();
-                },
-              );
-            },
-          ),
-          filled: true,
-          fillColor: theme.inputBackground,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppConstants.radius16Px),
-            borderSide: BorderSide(
-              color: theme.dividerColor,
-              width: 1,
-            ),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppConstants.radius16Px),
-            borderSide: BorderSide(
-              color: theme.dividerColor,
-              width: 1,
-            ),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppConstants.radius16Px),
-            borderSide: BorderSide(
-              color: theme.primary,
-              width: 1,
-            ),
-          ),
-          contentPadding: EdgeInsets.symmetric(
-            horizontal: AppConstants.gap16Px.w,
-            vertical: AppConstants.gap12Px.h,
-          ),
-          isDense: true,
-        ),
-        style: TextStyle(
-          color: theme.primaryText,
-          fontSize: AppConstants.font14Px.f,
         ),
       ),
     );

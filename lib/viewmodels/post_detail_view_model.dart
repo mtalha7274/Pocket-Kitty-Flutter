@@ -5,7 +5,7 @@ import '../core/utils/enums.dart';
 import '../data/repositories/local/location/location_repo_local.dart';
 import '../data/repositories/local/posts/topics_local_repo.dart';
 import '../data/repositories/remote/posts/post_repository.dart';
-import '../data/repositories/remote/posts/topics_remote_repo.dart';
+import '../data/repositories/remote/post_topic/post_topics_repo.dart';
 import '../data/repositories/remote/storage/storage_repository.dart';
 import '../models/post_models.dart';
 import 'auth_view_model.dart';
@@ -28,8 +28,11 @@ class PostDetailViewModel extends ChangeNotifier {
   bool _isLoadingInitialData = false;
   bool _isLoadingHighlightedComment = false;
   bool _isTogglingHighlightedLike = false;
+  bool _isRefreshingContent = false;
   bool _isDisposed = false;
   PostComment? _highlightedComment;
+  PostComment? _highlightedReply;
+  int? _highlightedParentCommentId;
 
   PostDetailViewModel({
     required PostRepository postRepository,
@@ -75,6 +78,7 @@ class PostDetailViewModel extends ChangeNotifier {
   bool get hasHighlightedComment => _highlightedComment != null;
   bool get expectsHighlightedComment => _shouldLoadHighlightedComment;
   PostComment? get highlightedComment => _highlightedComment;
+  PostComment? get highlightedReply => _highlightedReply;
   Post? get post => feedViewModel.getPostById(postId);
 
   bool get _shouldLoadHighlightedComment {
@@ -97,12 +101,22 @@ class PostDetailViewModel extends ChangeNotifier {
 
   List<PostComment> filteredRepliesForComment(int parentCommentId) {
     final replies = commentsViewModel.getRepliesForComment(parentCommentId);
-    final highlightedCommentId = _highlightedComment?.id;
-    if (highlightedCommentId == null) {
+    final highlightedReplyId = _highlightedParentCommentId == parentCommentId
+        ? _highlightedReply?.id
+        : null;
+    if (highlightedReplyId == null) {
       return replies;
     }
 
-    return replies.where((reply) => reply.id != highlightedCommentId).toList();
+    return replies.where((reply) => reply.id != highlightedReplyId).toList();
+  }
+
+  PostComment? highlightedReplyForComment(int parentCommentId) {
+    if (_highlightedParentCommentId != parentCommentId) {
+      return null;
+    }
+
+    return _highlightedReply;
   }
 
   Future<void> loadInitialData() async {
@@ -113,17 +127,23 @@ class PostDetailViewModel extends ChangeNotifier {
       _pendingInitialPost = null;
     }
 
+    if (post != null) {
+      _isLoadingPost = false;
+    }
+
     _isLoadingInitialData = true;
     _notifySafely();
 
     final futures = <Future<void>>[
-      _loadPost(),
       commentsViewModel.loadComments(refresh: true),
+      // Only fetch the post if we do not already have a cached or injected
+      // copy to render immediately.
+      if (post == null) _loadPost(),
+      if (_shouldLoadHighlightedComment)
+        // Highlight resolution is independent from the initial post/comments
+        // fetch, so keep it on the same parallel startup path.
+        _loadHighlightedComment(),
     ];
-
-    if (_shouldLoadHighlightedComment) {
-      futures.add(_loadHighlightedComment());
-    }
 
     await Future.wait(futures);
     if (_isDisposed) return;
@@ -144,6 +164,16 @@ class PostDetailViewModel extends ChangeNotifier {
     _notifySafely();
   }
 
+  Future<void> _cacheHighlightedAuthors(Iterable<int> authorIds) async {
+    final authorsResult =
+        await _postRepository.getAuthorsByIds(authorIds.toSet().toList());
+    if (_isDisposed) return;
+
+    if (authorsResult is DataSuccess) {
+      commentsViewModel.cacheAuthors(authorsResult.data ?? {});
+    }
+  }
+
   Future<void> _loadHighlightedComment() async {
     final commentId = targetCommentId;
     if (commentId == null) return;
@@ -155,14 +185,42 @@ class PostDetailViewModel extends ChangeNotifier {
     if (_isDisposed) return;
 
     if (result is DataSuccess && result.data != null) {
-      _highlightedComment = result.data;
+      final targetComment = result.data!;
 
-      final authorsResult =
-          await _postRepository.getAuthorsByIds([result.data!.authorId]);
-      if (_isDisposed) return;
+      if (targetComment.parentId != null) {
+        // Reply notifications still pin the parent comment, but once the reply
+        // ID is known we can fetch the parent and preload its replies in
+        // parallel instead of serializing those network calls.
+        _highlightedReply = targetComment;
+        _highlightedParentCommentId = targetComment.parentId;
 
-      if (authorsResult is DataSuccess) {
-        commentsViewModel.cacheAuthors(authorsResult.data ?? {});
+        final parentResultFuture =
+            _postRepository.getCommentById(targetComment.parentId!);
+        final preloadRepliesFuture =
+            commentsViewModel.loadReplies(targetComment.parentId!);
+
+        final parentResult = await parentResultFuture;
+        if (_isDisposed) return;
+
+        final authorIds = <int>{targetComment.authorId};
+        if (parentResult is DataSuccess && parentResult.data != null) {
+          _highlightedComment = parentResult.data;
+          authorIds.add(parentResult.data!.authorId);
+        }
+
+        await Future.wait([
+          preloadRepliesFuture,
+          if (authorIds.isNotEmpty) _cacheHighlightedAuthors(authorIds),
+        ]);
+        if (_isDisposed) return;
+      } else {
+        // Top-level comment notifications keep the existing pinned-comment flow.
+        _highlightedComment = targetComment;
+        _highlightedReply = null;
+        _highlightedParentCommentId = null;
+
+        await _cacheHighlightedAuthors([targetComment.authorId]);
+        if (_isDisposed) return;
       }
     }
 
@@ -206,10 +264,60 @@ class PostDetailViewModel extends ChangeNotifier {
     _isTogglingHighlightedLike = false;
   }
 
+  Future<bool> refreshContentSilently() async {
+    if (_isRefreshingContent) return true;
+
+    _isRefreshingContent = true;
+    try {
+      var didSucceed = false;
+
+      final postResult = await _postRepository.getPostById(postId);
+      if (_isDisposed) return false;
+
+      if (postResult is DataSuccess && postResult.data != null) {
+        final updatedPost = postResult.data!;
+
+        // Keep the detail screen and the feed item in sync without triggering
+        // any full feed reload or loading state.
+        if (feedViewModel.getPostById(postId) != null) {
+          feedViewModel.updatePostInFeed(updatedPost);
+        } else {
+          feedViewModel.upsertPost(updatedPost);
+        }
+        didSucceed = true;
+      }
+
+      final didRefreshComments = await commentsViewModel.refreshNewComments();
+      if (_isDisposed) return false;
+
+      return didSucceed || didRefreshComments;
+    } finally {
+      _isRefreshingContent = false;
+    }
+  }
+
   void clearHighlightedComment(int commentId) {
-    if (_highlightedComment?.id != commentId) return;
-    _highlightedComment = null;
-    _notifySafely();
+    var didChange = false;
+
+    if (_highlightedComment?.id == commentId) {
+      _highlightedComment = null;
+      didChange = true;
+    }
+
+    if (_highlightedReply?.id == commentId) {
+      _highlightedReply = null;
+      didChange = true;
+    }
+
+    if (_highlightedParentCommentId == commentId) {
+      _highlightedReply = null;
+      _highlightedParentCommentId = null;
+      didChange = true;
+    }
+
+    if (didChange) {
+      _notifySafely();
+    }
   }
 
   void _onChildUpdated() {
@@ -219,14 +327,25 @@ class PostDetailViewModel extends ChangeNotifier {
 
   void _syncHighlightedCommentFromLoadedData() {
     final highlightedCommentId = _highlightedComment?.id;
-    if (highlightedCommentId == null) return;
+    if (highlightedCommentId != null) {
+      final loadedComment = commentsViewModel.findLoadedCommentById(
+        highlightedCommentId,
+      );
 
-    final loadedComment = commentsViewModel.findLoadedCommentById(
-      highlightedCommentId,
-    );
+      if (loadedComment != null) {
+        _highlightedComment = loadedComment;
+      }
+    }
 
-    if (loadedComment != null) {
-      _highlightedComment = loadedComment;
+    final highlightedReplyId = _highlightedReply?.id;
+    if (highlightedReplyId != null) {
+      final loadedReply = commentsViewModel.findLoadedCommentById(
+        highlightedReplyId,
+      );
+
+      if (loadedReply != null) {
+        _highlightedReply = loadedReply;
+      }
     }
   }
 

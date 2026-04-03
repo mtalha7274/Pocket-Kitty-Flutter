@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import '../../config/theme/fonts.dart';
 import '../../core/utils/enums.dart';
-import '../../data/models/post_topic_model.dart';
+import '../../models/post_topic_model.dart';
 import '../../models/post_models.dart';
 import '../../widgets/custom_refresh_indicator.dart';
 import '../chat/chats_listing_screen.dart';
 import '../notifications_screen.dart';
 import '../settings_screen.dart';
 import 'create_post_screen.dart';
+import 'select_topic_screen.dart';
 import 'package:provider/provider.dart';
 import '../../config/router/app_router.dart';
 import '../../config/theme/base.dart';
@@ -22,7 +23,8 @@ import '../../viewmodels/notifications_view_model.dart';
 import '../../viewmodels/conversations_view_model.dart';
 import '../../viewmodels/feed_video_controller.dart';
 import '../../viewmodels/providers/theme_provider.dart';
-import '../../widgets/community_feed_widgets/topics_tile.dart';
+import '../../models/select_topic_result.dart';
+import '../../widgets/community_feed_widgets/community_feed_filter_tile.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/translated_text.dart';
 import '../../widgets/community_feed_widgets/post_card.dart';
@@ -141,38 +143,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
     );
   }
 
-  List<String> _filters(CommunityFeedViewModel viewModel) {
-    return [
-      ViewConstants.allPosts.tr(),
-      ...viewModel.topics.map((topic) => topic.name),
-    ];
-  }
-
-  PostTopicModel? _topicFromFilter(
-      CommunityFeedViewModel viewModel, int index) {
-    if (index == 0) {
-      return null;
-    }
-
-    final topics = viewModel.topics;
-    if (index > 0 && index <= topics.length) {
-      return topics[index - 1];
-    }
-
-    return null;
-  }
-
-  int _selectedFilterIndexFor(CommunityFeedViewModel viewModel) {
-    final selectedTopicId = viewModel.selectedTopic?.id;
-    if (selectedTopicId == null) {
-      return 0;
-    }
-
-    final topicIndex =
-        viewModel.topics.indexWhere((topic) => topic.id == selectedTopicId);
-    return topicIndex == -1 ? 0 : topicIndex + 1;
-  }
-
   void _refreshWithAuthContextIfNeeded(bool isAuthReady) {
     if (!isAuthReady ||
         !_didInitialLoadBeforeAuthReady ||
@@ -212,9 +182,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
-    final topicsViewModel = context.watch<CommunityFeedViewModel>();
-    final filters = _filters(topicsViewModel);
-    final selectedFilterIndex = _selectedFilterIndexFor(topicsViewModel);
 
     return Scaffold(
       body: Column(
@@ -257,15 +224,19 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                               ),
                               if (hasUnreadMessages)
                                 Positioned(
-                                  right: 6.w,
-                                  top: 8.h,
-                                  child: Container(
-                                    width: 10.w,
-                                    height: 10.w,
-                                    decoration: BoxDecoration(
-                                      color: theme.critical,
-                                      borderRadius: BorderRadius.circular(
-                                        AppConstants.radiusMax,
+                                  right: 9.w,
+                                  top: 12.h,
+                                  child: IgnorePointer(
+                                    // Keep the unread badge visually on top
+                                    // without blocking taps on the icon below.
+                                    child: Container(
+                                      width: 10.d,
+                                      height: 10.d,
+                                      decoration: BoxDecoration(
+                                        color: theme.critical,
+                                        borderRadius: BorderRadius.circular(
+                                          AppConstants.radiusMax,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -282,10 +253,13 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                             children: [
                               IconButton(
                                 onPressed: () {
-                                  AppRouter.push(
+                                  // Open notifications immediately; any badge
+                                  // resync happens only after the route closes.
+                                  final navigation = AppRouter.push(
                                     context,
                                     const NotificationsScreen(),
-                                  ).then((_) {
+                                  );
+                                  navigation.then((_) {
                                     _notificationBadgeViewModel
                                         .fetchUnreadBadgeCount();
                                   });
@@ -302,29 +276,33 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                                 Positioned(
                                   right: 6.w,
                                   top: 8.h,
-                                  child: Container(
-                                    constraints: BoxConstraints(
-                                      minWidth: 16.w,
-                                      minHeight: 16.h,
-                                    ),
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: AppConstants.gap4Px.w,
-                                      vertical: AppConstants.gap2Px.h,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: theme.critical,
-                                      borderRadius: BorderRadius.circular(
-                                        AppConstants.radiusMax,
+                                  child: IgnorePointer(
+                                    // Keep the unread badge visually on top
+                                    // without blocking taps on the icon below.
+                                    child: Container(
+                                      constraints: BoxConstraints(
+                                        minWidth: 16.w,
+                                        minHeight: 16.h,
                                       ),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Text(
-                                      _notificationBadgeViewModel
-                                          .unreadBadgeLabel,
-                                      style: TextStyle(
-                                        color: theme.white,
-                                        fontSize: AppConstants.font10Px.f,
-                                        fontWeight: FontWeight.w700,
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: AppConstants.gap4Px.w,
+                                        vertical: AppConstants.gap2Px.h,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: theme.critical,
+                                        borderRadius: BorderRadius.circular(
+                                          AppConstants.radiusMax,
+                                        ),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        _notificationBadgeViewModel
+                                            .unreadBadgeLabel,
+                                        style: TextStyle(
+                                          color: theme.white,
+                                          fontSize: AppConstants.font10Px.f,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -347,19 +325,48 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                       Gap(AppConstants.gap8Px.w),
                     ],
                   ),
-                  TopicsTile(
-                    items: filters,
-                    selectedIndex: selectedFilterIndex,
-                    onSelected: (index) {
-                      final viewModel = context.read<CommunityFeedViewModel>();
-                      viewModel.loadPosts(
-                        topic: _topicFromFilter(viewModel, index),
-                        refresh: true,
+                  Consumer<CommunityFeedViewModel>(
+                    builder: (context, feedVm, child) {
+                      final authVm = context.watch<AuthViewModel>();
+                      final locationLabel = authVm.formattedLocation(
+                            feedVm.locationType,
+                          ) ??
+                          ViewConstants.worldwide.tr();
+                      final selectedName = feedVm.selectedTopic?.name;
+                      return CommunityFeedFilterTile(
+                        theme: theme,
+                        isTopicsLoading:
+                            feedVm.isTopicsLoading && feedVm.topics.isEmpty,
+                        topicLabel: selectedName ?? ViewConstants.allPosts.tr(),
+                        topicMuted: false,
+                        onTopicTap: () async {
+                          final result =
+                              await AppRouter.push<SelectTopicResult?>(
+                            context,
+                            SelectTopicScreen(allowPickAll: true),
+                          );
+                          if (!context.mounted) return;
+                          final vm = context.read<CommunityFeedViewModel>();
+                          if (result is SelectTopicResultAll) {
+                            vm.loadPosts(topic: null, refresh: true);
+                          } else if (result is SelectTopicResultTopic) {
+                            vm.loadPosts(topic: result.topic, refresh: true);
+                          }
+                        },
+                        locationLabel: locationLabel,
+                        onLocationTap: () {
+                          showModalSheet(
+                            context: context,
+                            content: LocationTypeSelectionSheet(
+                              communityFeedViewModel: feedVm,
+                            ),
+                            backgroundColor: Colors.transparent,
+                            isScrollControlled: true,
+                          );
+                        },
                       );
                     },
-                    height: 44.h,
                   ),
-                  _locationSelection(theme),
                 ],
               ),
             ),
@@ -372,7 +379,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                     authViewModel.authLoadingState == LoadingState.fetching;
 
                 if (_isInitialLoad ||
-                    isAuthLoading ||
+                    (isAuthLoading && viewModel.posts.isEmpty) ||
                     (viewModel.isLoading && viewModel.posts.isEmpty)) {
                   return CustomRefreshIndicator(
                     onRefresh: () => _onRefresh(viewModel),
@@ -442,52 +449,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
-  }
-
-  Widget _locationSelection(BaseTheme theme) {
-    return Consumer<CommunityFeedViewModel>(builder: (context, viewModel, _) {
-      return InkWell(
-        onTap: () {
-          showModalSheet(
-            context: context,
-            content: LocationTypeSelectionSheet(
-              communityFeedViewModel: viewModel,
-            ),
-            backgroundColor: Colors.transparent,
-            isScrollControlled: true,
-          );
-        },
-        child: Container(
-          height: 44.h,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: theme.dividerColor),
-            ),
-          ),
-          padding: EdgeInsets.symmetric(horizontal: AppConstants.gap20Px.w),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.location_on_outlined,
-                color: theme.primaryText,
-                size: 20.d,
-              ),
-              Gap(AppConstants.gap4Px.w),
-              Text(
-                context
-                        .read<AuthViewModel>()
-                        .formattedLocation(viewModel.locationType) ??
-                    ViewConstants.worldwide.tr(),
-                style: AppFonts.text.copyWith(fontWeight: FontWeight.w600),
-              ),
-            ],
-          ),
-        ),
-      );
-    });
   }
 
   Widget _buildFeed(BaseTheme theme, CommunityFeedViewModel viewModel) {

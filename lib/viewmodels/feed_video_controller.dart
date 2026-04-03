@@ -12,6 +12,7 @@ class FeedVideoController extends ChangeNotifier {
   final List<String> _registrationOrder = [];
   String? _currentlyPlayingPostId;
   bool _isPaused = false;
+  bool _evaluateScheduled = false;
 
   void registerController(String postId, VideoPlayerController controller) {
     if (_controllers.containsKey(postId)) {
@@ -27,12 +28,12 @@ class FeedVideoController extends ChangeNotifier {
 
     if (_currentlyPlayingPostId == postId) {
       _currentlyPlayingPostId = null;
-      _playPost(postId);
+      _schedulePlayPost(postId);
       return;
     }
 
     if (_isPaused) return;
-    _evaluateAndPlay();
+    _scheduleEvaluateAndPlay();
   }
 
   void unregisterController(String postId) {
@@ -48,30 +49,52 @@ class FeedVideoController extends ChangeNotifier {
     if (_currentlyPlayingPostId == postId) {
       _currentlyPlayingPostId = null;
       if (_isPaused) {
-        notifyListeners();
+        _notifyAfterFrame();
       } else {
-        _evaluateAndPlay();
+        _scheduleEvaluateAndPlay();
       }
       return;
     }
 
     if (_isPaused) return;
-    _evaluateAndPlay();
+    _scheduleEvaluateAndPlay();
   }
 
   void onVisibilityChanged(String postId, double visibleFraction) {
     _visibilityMap[postId] = visibleFraction;
     if (_isPaused) return;
-    _evaluateAndPlay();
+    _scheduleEvaluateAndPlay();
+  }
+
+  void _scheduleEvaluateAndPlay() {
+    if (_isPaused) return;
+    if (_evaluateScheduled) return;
+    _evaluateScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _evaluateScheduled = false;
+      if (_isPaused) return;
+      _evaluateAndPlay();
+    });
+  }
+
+  void _schedulePlayPost(String postId) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_isPaused) return;
+      _playPost(postId);
+    });
   }
 
   void pauseAll() {
     _isPaused = true;
-    for (final controller in _controllers.values) {
-      unawaited(controller.pause());
-    }
     _currentlyPlayingPostId = null;
     _notifyAfterFrame();
+    final controllers = List<VideoPlayerController>.from(_controllers.values);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_isPaused) return;
+      for (final controller in controllers) {
+        unawaited(controller.pause());
+      }
+    });
   }
 
   void resumeEvaluation() {

@@ -1,31 +1,36 @@
 class PostTopicModel {
-  final int id;
+  final int? id;
   final String name;
   final String slug;
   final String? description;
   final int postCount;
   final bool isOfficial;
-  final DateTime createdAt;
+  final DateTime? createdAt;
+  final int? createdBy;
 
   PostTopicModel({
-    required this.id,
+    this.id,
     required this.name,
     required this.slug,
     this.description,
     this.postCount = 0,
     this.isOfficial = false,
-    required this.createdAt,
+    this.createdAt,
+    this.createdBy,
   });
 
   factory PostTopicModel.fromJson(Map<String, dynamic> json) {
     return PostTopicModel(
-      id: (json['id'] as num).toInt(),
+      id: (json['id'] as num?)?.toInt(),
       name: json['name'] as String,
       slug: json['slug'] as String,
       description: json['description'] as String?,
       postCount: (json['post_count'] as num?)?.toInt() ?? 0,
       isOfficial: json['is_official'] as bool? ?? false,
-      createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'] as String).toLocal()
+          : null,
+      createdBy: (json['created_by'] as num?)?.toInt(),
     );
   }
 
@@ -34,6 +39,7 @@ class PostTopicModel {
       'name': name,
       'slug': slug,
       if (description != null) 'description': description,
+      if (createdBy != null) 'created_by': createdBy,
     };
   }
 
@@ -45,7 +51,8 @@ class PostTopicModel {
       'description': description,
       'post_count': postCount,
       'is_official': isOfficial,
-      'created_at': createdAt.toUtc().toIso8601String(),
+      'created_at': createdAt?.toUtc().toIso8601String(),
+      if (createdBy != null) 'created_by': createdBy,
     };
   }
 

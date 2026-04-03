@@ -7,11 +7,11 @@ import '../core/constants/view_constants.dart';
 import '../core/resources/data_state.dart';
 import '../core/utils/enums.dart';
 import '../core/utils/ui_utils.dart';
-import '../data/models/post_topic_model.dart';
+import '../models/post_topic_model.dart';
 import '../data/repositories/local/location/location_repo_local.dart';
 import '../data/repositories/local/posts/topics_local_repo.dart';
 import '../data/repositories/remote/posts/post_repository.dart';
-import '../data/repositories/remote/posts/topics_remote_repo.dart';
+import '../data/repositories/remote/post_topic/post_topics_repo.dart';
 import '../main.dart';
 import '../models/auth_models.dart';
 import '../models/post_models.dart';
@@ -113,18 +113,17 @@ class CommunityFeedViewModel extends ChangeNotifier {
       notifyListeners();
     }
 
-    try {
-      final topics = await _topicsRemoteRepo.getTopics();
+    final result = await _topicsRemoteRepo.getTopics();
+    if (result is DataSuccess<List<PostTopicModel>> && result.data != null) {
+      final topics = result.data!;
       _applyTopics(topics);
       unawaited(_topicsLocalRepo.saveTopics(topics));
       notifyListeners();
-    } catch (_) {
-      // Keep showing posts even if topic refresh fails.
-    } finally {
-      if (!silent) {
-        _isTopicsLoading = false;
-        notifyListeners();
-      }
+    }
+
+    if (!silent) {
+      _isTopicsLoading = false;
+      notifyListeners();
     }
   }
 
@@ -181,7 +180,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
 
   Future<void> loadPosts({PostTopicModel? topic, bool refresh = false}) async {
     if (refresh) {
-      _posts.clear();
+      _posts.removeWhere((p) => !p.isUploading);
       _hasMore = true;
     }
 
@@ -208,10 +207,11 @@ class CommunityFeedViewModel extends ChangeNotifier {
     if (result is DataSuccess) {
       final newPosts = result.data ?? [];
       if (refresh) {
-        _posts = newPosts;
+        final uploading = List<Post>.from(_posts);
+        _posts = [...uploading, ...newPosts];
         _likedPosts.clear();
         _likedPosts.addAll(
-          newPosts
+          _posts
               .where((post) => post.isLikedByMe && post.id != null)
               .map((post) => post.id!),
         );
@@ -250,9 +250,13 @@ class CommunityFeedViewModel extends ChangeNotifier {
       final freshIds =
           freshPosts.where((p) => p.id != null).map((p) => p.id!).toSet();
 
+      final uploading = _posts.where((p) => p.isUploading).toList();
       final merged = <Post>[
+        ...uploading,
         ...freshPosts,
-        ..._posts.where((p) => p.id != null && !freshIds.contains(p.id)),
+        ..._posts.where(
+          (p) => !p.isUploading && p.id != null && !freshIds.contains(p.id),
+        ),
       ];
 
       _posts = merged;
@@ -320,6 +324,25 @@ class CommunityFeedViewModel extends ChangeNotifier {
         _likedPosts.remove(post.id!);
       }
     }
+    notifyListeners();
+  }
+
+  void updatePostInFeed(Post updatedPost) {
+    final index = _posts.indexWhere((post) => post.id == updatedPost.id);
+    if (index == -1) return;
+
+    // Post-detail refreshes should update the existing feed item in place
+    // without reloading or reordering the feed list.
+    _posts[index] = updatedPost;
+
+    if (updatedPost.id != null) {
+      if (updatedPost.isLikedByMe) {
+        _likedPosts.add(updatedPost.id!);
+      } else {
+        _likedPosts.remove(updatedPost.id!);
+      }
+    }
+
     notifyListeners();
   }
 

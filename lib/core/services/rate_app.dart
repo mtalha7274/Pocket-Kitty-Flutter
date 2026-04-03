@@ -1,12 +1,12 @@
 import 'package:in_app_review/in_app_review.dart';
 import 'package:provider/provider.dart';
 
-import '../../config/config.dart';
+import '../../config/app_config.dart';
 import '../../main.dart';
 import '../../viewmodels/providers/info_provider.dart';
 
 Future<void> rateApp() async {
-  if (Config.debug) return;
+  if (AppConfig.debug) return;
 
   final context = navigatorKey.currentContext;
   if (context == null) return;

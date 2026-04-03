@@ -11,7 +11,7 @@ import 'package:pet_assistant/firebase_options.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'config/config.dart';
+import 'config/app_config.dart';
 import 'config/languages/language_config.dart';
 import 'core/constants/app_assets.dart';
 import 'core/constants/app_constants.dart';
@@ -47,7 +47,7 @@ Future<void> initializeFirebase() async {
     await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform);
 
-    if (Config.debug) return;
+    if (AppConfig.debug) return;
 
     FlutterError.onError = (errorDetails) {
       FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
@@ -64,13 +64,13 @@ Future<void> initializeFirebase() async {
 Future<void> initializeSupabase() async {
   try {
     final supabaseUrl = AppConstants.supabaseUrl;
-    final supabaseAnonKey = AppConstants.supabaseAnonKey;
-    if (supabaseUrl == null || supabaseAnonKey == null) return;
+    final supabasePublishableKey = AppConstants.supabasePublishableKey;
+    if (supabaseUrl == null || supabasePublishableKey == null) return;
 
     await Supabase.initialize(
       url: supabaseUrl,
-      anonKey: supabaseAnonKey,
-      debug: Config.debug,
+      anonKey: supabasePublishableKey,
+      debug: AppConfig.debug,
     );
   } catch (e) {
     printLog('Supabase initialization failed: $e');

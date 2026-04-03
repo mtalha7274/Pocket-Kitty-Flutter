@@ -246,7 +246,7 @@ class PostRepository {
             .from(AppConstants.postsTable)
             .insert(postData)
             .select(
-                "*, users!community_posts_author_id_fkey(name, photo_url), post_likes(count), post_comments(count)")
+                "*, users!posts_author_id_fkey(name, photo_url), post_likes(count), post_comments(count)")
             .single();
 
         return Post.fromJson(response);
@@ -277,7 +277,7 @@ class PostRepository {
             .update(updates)
             .eq('id', postId)
             .select(
-                "*, users!community_posts_author_id_fkey(name, photo_url), post_likes(count), post_comments(count)")
+                "*, users!posts_author_id_fkey(name, photo_url), post_likes(count), post_comments(count)")
             .single();
 
         return Post.fromJson(response);
@@ -297,6 +297,7 @@ class PostRepository {
     required int postId,
     required int limit,
     DateTime? lastCreatedAt,
+    DateTime? newerThanCreatedAt,
   }) async {
     return await ErrorHandler.onNetworkRequest<List<PostComment>>(
       fetch: () async {
@@ -306,7 +307,11 @@ class PostRepository {
             .eq('post_id', postId)
             .filter('parent_id', 'is', null);
 
-        if (lastCreatedAt != null) {
+        // Pull-to-refresh uses the newer-than branch so we only fetch fresh
+        // top-level comments without resetting older pagination state.
+        if (newerThanCreatedAt != null) {
+          query = query.gt('created_at', newerThanCreatedAt.toIso8601String());
+        } else if (lastCreatedAt != null) {
           query = query.lt('created_at', lastCreatedAt.toIso8601String());
         }
 
@@ -513,7 +518,10 @@ class PostRepository {
         _createNotification(
           recipientId: commentAuthorId,
           type: NotificationType.commentLike,
-          titleSuffix: 'liked your comment',
+          // Replies get their own notification copy instead of reusing the
+          // top-level comment title.
+          titleSuffix:
+              parentId != null ? 'liked your reply' : 'liked your comment',
           body: commentContent.length > 100
               ? '${commentContent.substring(0, 100)}...'
               : commentContent,

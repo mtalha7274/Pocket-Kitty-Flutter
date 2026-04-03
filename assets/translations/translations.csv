@@ -221,6 +221,30 @@ deleteConversationDescription,Are you sure you want to delete this conversation?
 deleteMessage,Delete Message
 deleteMessageDescription,Are you sure you want to delete this message?
 searchConversations,Search conversations
+selectTopic,Select topic
+communityTopicLabel,Topic
+tapToChooseOrCreateTopic,Tap to choose or create a topic
+selectTopicChipPlaceholder,Select topic
+selectTopicToPostValidation,Select a topic to post
+searchTopicsHint,Search topics
+createNewTopicSection,Create a new topic
+topicNameHint,Topic name
+topicDescriptionHint,Description (optional)
+topicNameRequired,Enter a topic name
+topicNameTooLong,Topic name must be at most 100 characters
+topicDescriptionTooLong,Description must be at most 500 characters
+topicAlreadyExists,This topic already exists
+topicNameInvalidSlug,Enter a valid topic name
+createTopicAction,Create topic
+createTopicTrailing,Create
+topicPostCount,{} posts
+noTopicsMatchSearch,No topics match your search
+noTopicsFound,No topics found
+trending,Trending
+topicSelectedSectionTitle,Recent
+recentSelections,Recent Selections
+noRecentSelectionsYet,No recent selections yet
+retry,Retry
 typeAMessage,Type a message
 messageDeleted,This message was deleted
 copiedToClipboard,Copied to clipboard

@@ -95,7 +95,7 @@ class _TermsPermissionScreenState extends State<TermsPermissionScreen> {
         child: Column(
           children: [
             CustomAppBar(
-              title: widget.titleKey,
+              title: ViewConstants.termsAndConditions,
               showBottomBorder: false,
             ),
             Padding(

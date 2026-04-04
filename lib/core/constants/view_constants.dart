@@ -34,8 +34,12 @@ class ViewConstants {
   static const String watchAdDescription2 = 'watchAdDescription2';
   static const String continueButton = 'continueButton';
   static const String cancel = 'cancel';
+  static const String accept = 'accept';
+  static const String decline = 'decline';
   static const String privacyPolicy = "privacyPolicy";
   static const String termsAndConditions = "termsAndConditions";
+  static const String beforeYouContinue = "beforeYouContinue";
+  static const String termsPermissionDescription = "termsPermissionDescription";
   static const String rateApp = "rateApp";
   static const String shareApp = "shareApp";
   static const String contactUs = "contactUs";

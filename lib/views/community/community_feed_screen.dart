@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
+import 'package:pet_assistant/views/terms_permission_screen.dart';
 import '../../config/theme/fonts.dart';
 import '../../core/utils/enums.dart';
 import '../../models/post_topic_model.dart';
@@ -227,8 +228,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                                   right: 9.w,
                                   top: 12.h,
                                   child: IgnorePointer(
-                                    // Keep the unread badge visually on top
-                                    // without blocking taps on the icon below.
                                     child: Container(
                                       width: 10.d,
                                       height: 10.d,
@@ -323,6 +322,16 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                         constraints: BoxConstraints(),
                       ),
                       Gap(AppConstants.gap8Px.w),
+                      GestureDetector(
+                          onTap: () {
+                            AppRouter.push(context, TermsPermissionScreen());
+                          },
+                          child: Icon(
+                            Icons.privacy_tip_outlined,
+                            color: theme.primaryText,
+                            size: 24.d,
+                          )),
+                      Gap(20.w),
                     ],
                   ),
                   Consumer<CommunityFeedViewModel>(

@@ -12,8 +12,12 @@ watchAdDescription1,The share button will be enabled only after you watch an ad.
 watchAdDescription2,The file will be saved in your downloads folder after you watch an ad.
 continueButton,Continue
 cancel,Cancel
+accept,Accept
+decline,Decline
 privacyPolicy,Privacy Policy
 termsAndConditions,Terms and Conditions
+beforeYouContinue,Before You Continue
+termsPermissionDescription,Please review the terms below and choose whether you want to accept or decline them.
 rateApp,Rate App
 shareApp,Share App
 contactUs,Contact Us

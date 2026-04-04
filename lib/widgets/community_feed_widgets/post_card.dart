@@ -908,7 +908,7 @@ class _PostCardState extends State<PostCard> {
               child: ColorFiltered(
                 key: ValueKey<bool>(isLiked),
                 colorFilter: ColorFilter.mode(
-                  isLiked ? theme.primary : theme.subText,
+                  isLiked ? theme.like : theme.subText,
                   BlendMode.srcIn,
                 ),
                 child: Image.asset(

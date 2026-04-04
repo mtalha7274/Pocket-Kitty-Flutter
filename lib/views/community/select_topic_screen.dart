@@ -345,30 +345,127 @@ class _SelectTopicScreenState extends State<SelectTopicScreen>
     );
   }
 
-  Widget _buildBody(BaseTheme theme) {
-    if (_searchQuery.isNotEmpty) {
-      return _buildSearchBody(theme);
-    }
+  Widget _buildBrowseBody(BaseTheme theme, PostTopicModel? feedSelected) {
+    final recentSelections = _topicsLocalRepo.getRecentSelections();
+    final children = <Widget>[
+      if (recentSelections.isNotEmpty)
+        Padding(
+          padding: EdgeInsets.only(top: AppConstants.gap12Px.h),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TopicSelectionSectionTitle(
+                theme: theme,
+                titleKey: ViewConstants.topicSelectedSectionTitle,
+              ),
+              TopicSelectionTopicRow(
+                theme: theme,
+                topic: recentSelections.first,
+                onTap: () => _selectTopic(recentSelections.first),
+                showDivider: false,
+                showTrailingSelectionIndicator: feedSelected != null &&
+                    _isSameTopic(feedSelected, recentSelections.first),
+              ),
+            ],
+          ),
+        ),
+      if (recentSelections.isNotEmpty)
+        Padding(
+          padding: EdgeInsets.only(top: AppConstants.gap12Px.h),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Material(
+              color: theme.inputBackground,
+              borderRadius: BorderRadius.circular(AppConstants.radiusMax),
+              child: InkWell(
+                onTap: _openRecentSelections,
+                borderRadius: BorderRadius.circular(AppConstants.radiusMax),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: AppConstants.gap14Px.w,
+                    vertical: AppConstants.gap10Px.h,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.history_rounded,
+                        size: 18.d,
+                        color: theme.subText,
+                      ),
+                      Gap(AppConstants.gap8Px.w),
+                      TranslatedText(
+                        ViewConstants.recentSelections,
+                        style: TextStyle(
+                          color: theme.primaryText,
+                          fontSize: AppConstants.font14Px.f,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      Padding(
+        padding: EdgeInsets.only(top: AppConstants.gap16Px.h),
+        child: TopicSelectionSectionTitle(
+          theme: theme,
+          titleKey: ViewConstants.trending,
+        ),
+      ),
+    ];
 
     if (_isLoadingTrending && _trendingTopics.isEmpty) {
-      return Center(
-        child: SizedBox(
-          width: 24.d,
-          height: 24.d,
-          child: CircularProgressIndicator(
-            color: theme.primary,
-            strokeWidth: 2,
+      children.add(
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: AppConstants.gap24Px.h),
+          child: Center(
+            child: SizedBox(
+              width: 24.d,
+              height: 24.d,
+              child: CircularProgressIndicator(
+                color: theme.primary,
+                strokeWidth: 2,
+              ),
+            ),
           ),
         ),
       );
-    }
-
-    if (_trendingErrorText != null && _trendingTopics.isEmpty) {
-      return _LoadErrorBody(
-        theme: theme,
-        messageKey: null,
-        messageText: _trendingErrorText,
-        onRetry: _loadTrendingTopics,
+    } else if (_trendingErrorText != null && _trendingTopics.isEmpty) {
+      children.add(
+        Padding(
+          padding: EdgeInsets.only(top: AppConstants.gap24Px.h),
+          child: _LoadErrorBody(
+            theme: theme,
+            messageKey: null,
+            messageText: _trendingErrorText,
+            onRetry: _loadTrendingTopics,
+          ),
+        ),
+      );
+    } else if (_trendingTopics.isEmpty) {
+      children.add(
+        Padding(
+          padding: EdgeInsets.only(top: AppConstants.gap16Px.h),
+          child: TopicSelectionEmptyState(
+            theme: theme,
+            messageKey: ViewConstants.noTopicsFound,
+          ),
+        ),
+      );
+    } else {
+      children.addAll(
+        _trendingTopics.asMap().entries.map(
+              (entry) => TopicSelectionTopicRow(
+                theme: theme,
+                topic: entry.value,
+                onTap: () => _selectTopic(entry.value),
+                showDivider: entry.key != _trendingTopics.length - 1,
+              ),
+            ),
       );
     }
 
@@ -379,29 +476,7 @@ class _SelectTopicScreenState extends State<SelectTopicScreen>
         top: AppConstants.gap8Px.h,
         bottom: AppConstants.gap24Px.h,
       ),
-      children: [
-        Padding(
-          padding: EdgeInsets.only(top: AppConstants.gap16Px.h),
-          child: TopicSelectionSectionTitle(
-            theme: theme,
-            titleKey: ViewConstants.trending,
-          ),
-        ),
-        if (_trendingTopics.isEmpty)
-          TopicSelectionEmptyState(
-            theme: theme,
-            messageKey: ViewConstants.noTopicsFound,
-          )
-        else
-          ..._trendingTopics.asMap().entries.map(
-                (entry) => TopicSelectionTopicRow(
-                  theme: theme,
-                  topic: entry.value,
-                  onTap: () => _selectTopic(entry.value),
-                  showDivider: entry.key != _trendingTopics.length - 1,
-                ),
-              ),
-      ],
+      children: children,
     );
   }
 
@@ -530,95 +605,15 @@ class _SelectTopicScreenState extends State<SelectTopicScreen>
                 ),
                 child: _AllTopicsFilterRow(theme: theme),
               ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_searchQuery.isEmpty)
-                  Selector<CommunityFeedViewModel, PostTopicModel?>(
-                    selector: (_, vm) => vm.selectedTopic,
-                    builder: (context, feedSelected, _) {
-                      final recent = _topicsLocalRepo.getRecentSelections();
-                      if (recent.isEmpty) {
-                        return const SizedBox.shrink();
-                      }
-                      final topic = recent.first;
-                      final showTick = feedSelected != null &&
-                          _isSameTopic(feedSelected, topic);
-                      return Padding(
-                        padding: EdgeInsets.only(
-                          left: AppConstants.gap20Px.w,
-                          right: AppConstants.gap20Px.w,
-                          top: AppConstants.gap12Px.h,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            TopicSelectionSectionTitle(
-                              theme: theme,
-                              titleKey: ViewConstants.topicSelectedSectionTitle,
-                            ),
-                            TopicSelectionTopicRow(
-                              theme: theme,
-                              topic: topic,
-                              onTap: () => _selectTopic(topic),
-                              showDivider: false,
-                              showTrailingSelectionIndicator: showTick,
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                if (_topicsLocalRepo.getRecentSelections().isNotEmpty)
-                  Padding(
-                    padding: EdgeInsets.only(
-                      left: AppConstants.gap20Px.w,
-                      right: AppConstants.gap20Px.w,
-                      top: AppConstants.gap12Px.h,
-                    ),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Material(
-                        color: theme.inputBackground,
-                        borderRadius:
-                            BorderRadius.circular(AppConstants.radiusMax),
-                        child: InkWell(
-                          onTap: _openRecentSelections,
-                          borderRadius:
-                              BorderRadius.circular(AppConstants.radiusMax),
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: AppConstants.gap14Px.w,
-                              vertical: AppConstants.gap10Px.h,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.history_rounded,
-                                  size: 18.d,
-                                  color: theme.subText,
-                                ),
-                                Gap(AppConstants.gap8Px.w),
-                                TranslatedText(
-                                  ViewConstants.recentSelections,
-                                  style: TextStyle(
-                                    color: theme.primaryText,
-                                    fontSize: AppConstants.font14Px.f,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
             Expanded(
-              child: _buildBody(theme),
+              child: _searchQuery.isNotEmpty
+                  ? _buildSearchBody(theme)
+                  : Selector<CommunityFeedViewModel, PostTopicModel?>(
+                      selector: (_, vm) => vm.selectedTopic,
+                      builder: (context, feedSelected, _) {
+                        return _buildBrowseBody(theme, feedSelected);
+                      },
+                    ),
             ),
           ],
         ),

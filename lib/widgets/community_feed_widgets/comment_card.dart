@@ -162,7 +162,7 @@ class CommentCard extends StatelessWidget {
                                   child: ColorFiltered(
                                     key: ValueKey<bool>(isLiked),
                                     colorFilter: ColorFilter.mode(
-                                      isLiked ? theme.primary : theme.subText,
+                                      isLiked ? theme.like : theme.subText,
                                       BlendMode.srcIn,
                                     ),
                                     child: Image.asset(
@@ -179,7 +179,7 @@ class CommentCard extends StatelessWidget {
                                   likesCount.toString(),
                                   style: TextStyle(
                                     fontSize: AppConstants.font12Px.f,
-                                    fontWeight: FontWeight.w500,
+                                    fontWeight: FontWeight.bold,
                                     color: theme.subText,
                                   ),
                                 ),

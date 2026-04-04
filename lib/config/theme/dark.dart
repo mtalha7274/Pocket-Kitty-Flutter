@@ -17,7 +17,7 @@ class DarkTheme implements BaseTheme {
   @override
   final Color onSurface = const Color(0xFF8E9FC7);
   @override
-  final Color overlay = const Color(0xFF000000).withOpacity(0.2);
+  final Color overlay = const Color(0xFF000000).withValues(alpha: 0.2);
   @override
   final Color subText = const Color(0xFFBDBDBD);
   @override
@@ -35,9 +35,11 @@ class DarkTheme implements BaseTheme {
   @override
   final Color dividerColor = const Color(0xFF9E9E9E);
   @override
-  final Color buttonShadow = const Color(0xFF000000).withOpacity(0.1);
+  final Color buttonShadow = const Color(0xFF000000).withValues(alpha: 0.1);
   @override
   final Color critical = const Color(0xFFEF4444);
+  @override
+  final Color like = Color(0xFFEF3242);
   @override
   final Color link = Colors.blue;
   @override

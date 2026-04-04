@@ -261,6 +261,7 @@ class ViewConstants {
   static const String imageSaved = "imageSaved";
   static const String errorSavingImage = "errorSavingImage";
   static const String worldwide = "worldwide";
+  static const String searchCity = "searchCity";
   static const String searchLocation = "searchLocation";
   static const String searchLocationHint = "searchLocationHint";
   static const String noLocationsFound = "noLocationsFound";
@@ -304,4 +305,5 @@ class ViewConstants {
   static const String deleteNotification = "deleteNotification";
   static const String deleteNotificationDescription =
       "deleteNotificationDescription";
+  static const String selectCity = "selectCity";
 }

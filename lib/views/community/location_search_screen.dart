@@ -97,7 +97,7 @@ class _LocationSearchScreenState extends State<LocationSearchScreen>
           child: Column(
             children: [
               CustomAppBar(
-                title: ViewConstants.searchLocation,
+                title: ViewConstants.selectCity,
               ),
               Padding(
                 padding: EdgeInsets.only(

@@ -186,6 +186,7 @@ class PostRepository {
     DateTime? lastCreatedAt,
     int? topicId,
     String? topicSlug,
+    int? authorId,
     int? cityId,
     int? countryId,
   }) async {
@@ -197,6 +198,10 @@ class PostRepository {
           query = query.eq('topic_id', topicId);
         } else if (topicSlug != null) {
           query = query.eq('topic_slug', topicSlug);
+        }
+
+        if (authorId != null) {
+          query = query.eq('author_id', authorId);
         }
 
         if (cityId != null) {

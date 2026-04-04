@@ -1212,6 +1212,7 @@ class _PostCardState extends State<PostCard> {
                 isLoading: _loadingFeedVideoIndex == index,
               ))
         : _buildImageTile(
+            context,
             theme,
             mediaItem,
             width,
@@ -1247,13 +1248,14 @@ class _PostCardState extends State<PostCard> {
     final imageMediaItems = mediaItems.where((media) => media.isImage).toList();
     final imageIndex =
         mediaItems.take(index).where((media) => media.isImage).length;
+    final heroTagPrefix = _heroTagPrefixForRoute(context);
 
     AppRouter.push(
       context,
       ImageViewerScreen(
         imageReferences: imageMediaItems.map((media) => media.url).toList(),
         initialIndex: imageIndex,
-        heroTagPrefix: widget.heroTagPrefix,
+        heroTagPrefix: heroTagPrefix,
       ),
       transition: RouteTransition.fade,
     );
@@ -1341,8 +1343,24 @@ class _PostCardState extends State<PostCard> {
     }
   }
 
-  Widget _buildImageTile(BaseTheme theme, PostMedia mediaItem, double width,
-      double? height, double? placeholderHeight,
+  String _heroTagPrefixForRoute(BuildContext context) {
+    final route = ModalRoute.of(context);
+    if (route == null) {
+      return widget.heroTagPrefix;
+    }
+
+    // Scope post-image Hero tags to the current route so they only pair with
+    // the image viewer opened from this route, not unrelated route pops.
+    return '${widget.heroTagPrefix}${route.hashCode}_';
+  }
+
+  Widget _buildImageTile(
+      BuildContext context,
+      BaseTheme theme,
+      PostMedia mediaItem,
+      double width,
+      double? height,
+      double? placeholderHeight,
       {bool useContain = false}) {
     final imageReference = mediaItem.url;
     final fit = useContain ? BoxFit.contain : BoxFit.cover;
@@ -1375,7 +1393,7 @@ class _PostCardState extends State<PostCard> {
       ),
     );
 
-    final heroTag = '${widget.heroTagPrefix}$imageReference';
+    final heroTag = '${_heroTagPrefixForRoute(context)}$imageReference';
     return Hero(
       tag: heroTag,
       child: image,

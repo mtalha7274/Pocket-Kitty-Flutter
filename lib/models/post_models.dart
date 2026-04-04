@@ -251,6 +251,66 @@ class Post {
   }
 }
 
+class ReportPostRequest {
+  final int postId;
+  final ReportReason reason;
+  final String? description;
+
+  const ReportPostRequest({
+    required this.postId,
+    required this.reason,
+    this.description,
+  });
+
+  Map<String, dynamic> toJson({
+    required int reporterUserId,
+  }) {
+    final normalizedDescription = description?.trim();
+    return {
+      'reporter_user_id': reporterUserId,
+      'post_id': postId,
+      'report_reason': reason.value,
+      'report_details':
+          normalizedDescription == null || normalizedDescription.isEmpty
+              ? null
+              : normalizedDescription,
+    };
+  }
+}
+
+class ReportUserRequest {
+  final int reportedUserId;
+  final ReportReason reason;
+  final String? description;
+  final int? relatedPostId;
+  final int? relatedConversationId;
+
+  const ReportUserRequest({
+    required this.reportedUserId,
+    required this.reason,
+    this.description,
+    this.relatedPostId,
+    this.relatedConversationId,
+  });
+
+  Map<String, dynamic> toJson({
+    required int reporterUserId,
+  }) {
+    final normalizedDescription = description?.trim();
+    return {
+      'reporter_user_id': reporterUserId,
+      'reported_user_id': reportedUserId,
+      'report_reason': reason.value,
+      'report_details':
+          normalizedDescription == null || normalizedDescription.isEmpty
+              ? null
+              : normalizedDescription,
+      'related_post_id': relatedPostId,
+      'related_conversation_id': relatedConversationId,
+    };
+  }
+}
+
 class PostLike {
   final int postId;
   final int userId;

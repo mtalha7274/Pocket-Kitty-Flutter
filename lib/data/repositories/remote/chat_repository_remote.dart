@@ -167,21 +167,29 @@ class ChatRepositoryRemote {
   }) async {
     return await ErrorHandler.onNetworkRequest<MessageModel>(
       fetch: () async {
+        if (senderId <= 0) {
+          throw StateError('Invalid sender id.');
+        }
+
         final normalizedContent = _normalizeNullableText(content);
         final normalizedMedia = _normalizeMedia(media);
+        final rpcResponse = await _supabase.rpc(
+          AppConstants.sendMessageRpc,
+          params: {
+            'p_conversation_id': conversationId,
+            'p_content': normalizedContent,
+            'p_media_url': normalizedMedia?.toJson(),
+          },
+        );
+
+        final messageId = _parseMessageId(rpcResponse);
         final insertedMessage = await _supabase
             .from(AppConstants.messagesTable)
-            .insert({
-              MessageFields.conversationId: conversationId,
-              MessageFields.senderId: senderId,
-              MessageFields.content: normalizedContent,
-              MessageFields.mediaUrl: normalizedMedia?.toJson(),
-            })
-            .select()
+            .select(MessageFields.createdAt)
+            .eq(MessageFields.id, messageId)
             .single();
 
         final createdAt = insertedMessage[MessageFields.createdAt] as String;
-        final messageId = insertedMessage[MessageFields.id] as int;
 
         await _supabase.from(AppConstants.conversationsTable).update({
           ConversationFields.lastMessageId: messageId,
@@ -300,6 +308,47 @@ class ChatRepositoryRemote {
     }
 
     throw StateError('Unable to parse conversation id from RPC response.');
+  }
+
+  int _parseMessageId(dynamic response) {
+    if (response is int) return response;
+    if (response is num) return response.toInt();
+    if (response is String) {
+      final parsedId = int.tryParse(response);
+      if (parsedId != null) {
+        return parsedId;
+      }
+    }
+
+    if (response is Map<String, dynamic> && response.isNotEmpty) {
+      for (final value in response.values) {
+        final parsedId = _tryParsePositiveInt(value);
+        if (parsedId != null) {
+          return parsedId;
+        }
+      }
+    }
+
+    if (response is List && response.isNotEmpty) {
+      final parsedId = _parseMessageId(response.first);
+      if (parsedId > 0) {
+        return parsedId;
+      }
+    }
+
+    throw StateError('Unable to parse message id from RPC response.');
+  }
+
+  int? _tryParsePositiveInt(dynamic value) {
+    if (value is int && value > 0) return value;
+    if (value is num && value > 0) return value.toInt();
+    if (value is String) {
+      final parsed = int.tryParse(value);
+      if (parsed != null && parsed > 0) {
+        return parsed;
+      }
+    }
+    return null;
   }
 
   bool _isConversationVisibleToUser(

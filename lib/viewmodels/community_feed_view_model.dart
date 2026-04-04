@@ -12,6 +12,7 @@ import '../data/repositories/local/location/location_repo_local.dart';
 import '../data/repositories/local/posts/topics_local_repo.dart';
 import '../data/repositories/remote/posts/post_repository.dart';
 import '../data/repositories/remote/post_topic/post_topics_repo.dart';
+import '../data/repositories/remote/posts/user_repository.dart';
 import '../main.dart';
 import '../models/auth_models.dart';
 import '../models/post_models.dart';
@@ -19,6 +20,7 @@ import 'auth_view_model.dart';
 
 class CommunityFeedViewModel extends ChangeNotifier {
   final PostRepository _postRepository;
+  final UserRepository _userRepository;
   final LocationRepoLocal _locationRepoLocal;
   final TopicsLocalRepo _topicsLocalRepo;
   final TopicsRemoteRepo _topicsRemoteRepo;
@@ -37,6 +39,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
 
   CommunityFeedViewModel(
     this._postRepository,
+    this._userRepository,
     this._locationRepoLocal,
     this._topicsLocalRepo,
     this._topicsRemoteRepo,
@@ -356,6 +359,53 @@ class CommunityFeedViewModel extends ChangeNotifier {
     }
 
     return false;
+  }
+
+  Future<DataState<void>> hidePost(int postId) async {
+    _errorMessage = null;
+
+    final removedIndex = _posts.indexWhere((post) => post.id == postId);
+    Post? removedPost;
+    if (removedIndex != -1) {
+      removedPost = _posts.removeAt(removedIndex);
+      notifyListeners();
+    }
+
+    final result = await _postRepository.hidePost(postId);
+    if (result is DataFailed) {
+      _errorMessage = result.error;
+      if (removedPost != null) {
+        final safeIndex = removedIndex.clamp(0, _posts.length);
+        _posts.insert(safeIndex, removedPost);
+        notifyListeners();
+      }
+    }
+
+    return result;
+  }
+
+  Future<DataState<void>> reportPost(ReportPostRequest request) async {
+    _errorMessage = null;
+    final result = await _postRepository.reportPost(request);
+    if (result is DataFailed) {
+      _errorMessage = result.error;
+    }
+    return result;
+  }
+
+  Future<DataState<void>> blockUser(int userId) async {
+    _errorMessage = null;
+    final result = await _userRepository.blockUser(userId);
+    if (result is DataSuccess) {
+      unawaited(refreshCurrentFeed());
+    } else if (result is DataFailed) {
+      _errorMessage = result.error;
+    }
+    return result;
+  }
+
+  Future<void> refreshCurrentFeed() async {
+    await loadPosts(topic: _selectedTopic, refresh: true);
   }
 
   Future<void> toggleLike(int postId) async {

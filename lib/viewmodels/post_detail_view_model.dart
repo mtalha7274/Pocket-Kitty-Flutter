@@ -6,6 +6,7 @@ import '../data/repositories/local/location/location_repo_local.dart';
 import '../data/repositories/local/posts/topics_local_repo.dart';
 import '../data/repositories/remote/posts/post_repository.dart';
 import '../data/repositories/remote/post_topic/post_topics_repo.dart';
+import '../data/repositories/remote/posts/user_repository.dart';
 import '../data/repositories/remote/storage/storage_repository.dart';
 import '../models/post_models.dart';
 import 'auth_view_model.dart';
@@ -41,6 +42,7 @@ class PostDetailViewModel extends ChangeNotifier {
     required LocationRepoLocal locationRepoLocal,
     required TopicsLocalRepo topicsLocalRepo,
     required TopicsRemoteRepo topicsRemoteRepo,
+    required UserRepository userRepository,
     required this.postId,
     required this.notificationType,
     this.targetCommentId,
@@ -59,6 +61,7 @@ class PostDetailViewModel extends ChangeNotifier {
     this.feedViewModel = feedViewModel ??
         CommunityFeedViewModel(
           postRepository,
+          userRepository,
           locationRepoLocal,
           topicsLocalRepo,
           topicsRemoteRepo,

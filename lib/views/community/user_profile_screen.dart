@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
@@ -10,14 +12,20 @@ import '../../core/constants/view_constants.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
 import '../../core/resources/data_state.dart';
+import '../../core/utils/ui_utils.dart';
 import '../../models/conversation_model.dart';
+import '../../models/post_models.dart';
 import '../../data/repositories/remote/posts/user_repository.dart';
 import '../../viewmodels/auth_view_model.dart';
+import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/conversations_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../viewmodels/user_profile_view_model.dart';
 import '../chat/conversation_screen.dart';
+import 'report_content_screen.dart';
+import '../sheets/post_options_sheet.dart';
 import '../../widgets/custom_app_bar.dart';
+import '../../widgets/popups/native_popup.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/skeleton_loader.dart';
 import '../../widgets/translated_text.dart';
@@ -99,10 +107,83 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     );
   }
 
+  Future<void> _openReportUserScreen(BuildContext context) async {
+    await AppRouter.push(
+      context,
+      ReportContentScreen(
+        title: ViewConstants.reportUser,
+        prompt: ViewConstants.reportUserPrompt,
+        successTitle: ViewConstants.userReported,
+        onSubmit: (reason, description) => _viewModel.reportUser(
+          ReportUserRequest(
+            reportedUserId: widget.id,
+            reason: reason,
+            description: description,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleBlockUser() async {
+    final feedViewModel = context.read<CommunityFeedViewModel>();
+    final result = await _viewModel.blockUser(widget.id);
+    if (!mounted) return;
+
+    if (result is DataSuccess) {
+      showToast(ViewConstants.userBlocked);
+      AppRouter.pop(context);
+      unawaited(feedViewModel.refreshCurrentFeed());
+      return;
+    }
+
+    showToast(result.error ?? ViewConstants.somethingWentWrong);
+  }
+
+  void _showOptionsSheet(BuildContext context) {
+    final parentContext = context;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => PostOptionsSheet(
+        actions: [
+          PostOptionsAction(
+            title: ViewConstants.reportUser,
+            icon: Icons.flag_outlined,
+            onTap: () {
+              unawaited(_openReportUserScreen(parentContext));
+            },
+          ),
+          PostOptionsAction(
+            title: ViewConstants.blockUser,
+            icon: Icons.block_outlined,
+            foregroundColor: Colors.red,
+            iconBackgroundColor: Colors.red.withAlpha(26),
+            onTap: () {
+              showNativePopup(
+                parentContext,
+                title: ViewConstants.blockUser,
+                description: ViewConstants.blockUserDescription,
+                secondaryActionTitle: ViewConstants.cancel,
+                primaryActionTitle: ViewConstants.blockUser,
+                secondaryAction: () {},
+                primaryAction: () {
+                  unawaited(_handleBlockUser());
+                },
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
     final currentUserId = context.watch<AuthViewModel>().appUser?.id;
+    final shouldShowOptions =
+        currentUserId != null && currentUserId != widget.id;
     final shouldShowChatButton = widget.showChatButton &&
         currentUserId != null &&
         currentUserId != widget.id;
@@ -115,6 +196,15 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             CustomAppBar(
               title: ViewConstants.profile,
               showBottomBorder: false,
+              rightAction: shouldShowOptions
+                  ? Icon(
+                      Icons.more_horiz,
+                      color: theme.subText,
+                      size: 22.d,
+                    )
+                  : null,
+              onRightTap:
+                  shouldShowOptions ? () => _showOptionsSheet(context) : null,
             ),
             Expanded(
               child: SingleChildScrollView(

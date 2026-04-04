@@ -12,6 +12,7 @@ import '../../config/theme/fonts.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/view_constants.dart';
+import '../../core/resources/data_state.dart';
 import '../../core/utils/community_video_controller_cache.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
@@ -25,11 +26,13 @@ import '../../viewmodels/feed_video_controller.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../views/community/image_viewer_screen.dart';
 import '../../views/community/post_detail_screen.dart';
+import '../../views/community/report_content_screen.dart';
 import '../../views/community/select_topic_screen.dart';
 import '../../views/community/user_profile_screen.dart';
 import '../../views/feed/video_viewer_screen.dart';
 import '../../views/sheets/post_options_sheet.dart';
 import '../../widgets/link_rich_text.dart';
+import '../popups/native_popup.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/supabase_image.dart';
 import '../../widgets/translated_text.dart';
@@ -457,7 +460,8 @@ class _PostCardState extends State<PostCard> {
                                       behavior: HitTestBehavior.opaque,
                                       child: Text(
                                         topicName,
-                                        style: theme.themeData.textTheme.bodySmall
+                                        style: theme
+                                            .themeData.textTheme.bodySmall
                                             ?.copyWith(
                                           color: widget.post.topicIsOfficial ==
                                                   true
@@ -475,19 +479,18 @@ class _PostCardState extends State<PostCard> {
                         ],
                       ),
                     ),
-                    if (_isOwnPost(context))
-                      GestureDetector(
-                        onTap: () => _showDeleteSheet(context),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                              horizontal: AppConstants.gap8Px.w),
-                          child: Icon(
-                            Icons.more_horiz,
-                            color: theme.subText,
-                            size: 20.d,
-                          ),
+                    GestureDetector(
+                      onTap: () => _showOptionsSheet(context),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: AppConstants.gap8Px.w),
+                        child: Icon(
+                          Icons.more_horiz,
+                          color: theme.subText,
+                          size: 20.d,
                         ),
                       ),
+                    ),
                   ],
                 ),
               ),
@@ -751,21 +754,131 @@ class _PostCardState extends State<PostCard> {
     );
   }
 
-  void _showDeleteSheet(BuildContext context) {
+  void _showOptionsSheet(BuildContext context) {
+    final parentContext = context;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) => PostOptionsSheet(
-        onDelete: () async {
-          if (widget.post.id != null) {
-            final deleted = await widget.viewModel.deletePost(widget.post.id!);
-            if (deleted) {
-              widget.onPostDeleted?.call();
-            }
-          }
-        },
+        actions: _buildPostOptions(parentContext),
       ),
     );
+  }
+
+  List<PostOptionsAction> _buildPostOptions(BuildContext context) {
+    if (_isOwnPost(context)) {
+      return [
+        PostOptionsAction(
+          title: ViewConstants.delete,
+          icon: Icons.delete_outline,
+          foregroundColor: Colors.red,
+          iconBackgroundColor: Colors.red.withAlpha(26),
+          onTap: () {
+            showNativePopup(
+              context,
+              title: ViewConstants.deletePost,
+              description: ViewConstants.deletePostDescription,
+              secondaryActionTitle: ViewConstants.cancel,
+              primaryActionTitle: ViewConstants.delete,
+              secondaryAction: () {},
+              primaryAction: () async {
+                if (widget.post.id == null) return;
+
+                final deleted =
+                    await widget.viewModel.deletePost(widget.post.id!);
+                if (deleted) {
+                  widget.onPostDeleted?.call();
+                }
+              },
+            );
+          },
+        ),
+      ];
+    }
+
+    return [
+      PostOptionsAction(
+        title: ViewConstants.hidePost,
+        icon: Icons.visibility_off_outlined,
+        onTap: () {
+          if (widget.post.id == null) return;
+          unawaited(_handleHidePost(widget.post.id!));
+        },
+      ),
+      PostOptionsAction(
+        title: ViewConstants.reportPost,
+        icon: Icons.flag_outlined,
+        onTap: () {
+          unawaited(_openReportPostScreen(context));
+        },
+      ),
+      PostOptionsAction(
+        title: ViewConstants.blockUser,
+        icon: Icons.block_outlined,
+        foregroundColor: Colors.red,
+        iconBackgroundColor: Colors.red.withAlpha(26),
+        onTap: () {
+          showNativePopup(
+            context,
+            title: ViewConstants.blockUser,
+            description: ViewConstants.blockUserDescription,
+            secondaryActionTitle: ViewConstants.cancel,
+            primaryActionTitle: ViewConstants.blockUser,
+            secondaryAction: () {},
+            primaryAction: () {
+              unawaited(_handleBlockUser());
+            },
+          );
+        },
+      ),
+    ];
+  }
+
+  Future<void> _openReportPostScreen(BuildContext context) async {
+    final postId = widget.post.id;
+    if (postId == null) return;
+
+    await AppRouter.push(
+      context,
+      ReportContentScreen(
+        title: ViewConstants.reportPost,
+        prompt: ViewConstants.reportPostPrompt,
+        successTitle: ViewConstants.postReported,
+        onSubmit: (reason, description) => widget.viewModel.reportPost(
+          ReportPostRequest(
+            postId: postId,
+            reason: reason,
+            description: description,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleHidePost(int postId) async {
+    final result = await widget.viewModel.hidePost(postId);
+    if (!mounted) return;
+
+    if (result is DataSuccess) {
+      showToast(ViewConstants.postHidden);
+      widget.onPostDeleted?.call();
+      return;
+    }
+
+    showToast(result.error ?? ViewConstants.somethingWentWrong);
+  }
+
+  Future<void> _handleBlockUser() async {
+    final result = await widget.viewModel.blockUser(widget.post.authorId);
+    if (!mounted) return;
+
+    if (result is DataSuccess) {
+      showToast(ViewConstants.userBlocked);
+      widget.onPostDeleted?.call();
+      return;
+    }
+
+    showToast(result.error ?? ViewConstants.somethingWentWrong);
   }
 
   Widget _buildLikeButton(BuildContext context, BaseTheme theme) {

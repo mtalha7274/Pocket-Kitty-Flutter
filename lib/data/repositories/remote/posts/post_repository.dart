@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:path/path.dart' as path;
 import 'package:pet_assistant/main.dart';
 import 'package:provider/provider.dart';
@@ -289,6 +290,42 @@ class PostRepository {
     return await ErrorHandler.onNetworkRequest<void>(
       fetch: () async {
         await _supabase.from(AppConstants.postsTable).delete().eq('id', postId);
+      },
+    );
+  }
+
+  Future<DataState<void>> hidePost(int postId) async {
+    final currentUserId = userId;
+    if (currentUserId == null) {
+      return DataFailed(ViewConstants.userNotFound.tr());
+    }
+
+    return await ErrorHandler.onNetworkRequest<void>(
+      fetch: () async {
+        await _supabase.from(AppConstants.hiddenPostsTable).insert({
+          'user_id': currentUserId,
+          'post_id': postId,
+        });
+      },
+    );
+  }
+
+  Future<DataState<void>> reportPost(ReportPostRequest request) async {
+    final currentUserId = userId;
+    if (currentUserId == null) {
+      return DataFailed(ViewConstants.userNotFound.tr());
+    }
+
+    return await ErrorHandler.onNetworkRequest<void>(
+      fetch: () async {
+        final payload = {
+          ...request.toJson(reporterUserId: currentUserId),
+          'created_at': DateTime.now().toUtc().toIso8601String(),
+        };
+        await _supabase.from(AppConstants.postReportsTable).upsert(
+              payload,
+              onConflict: 'reporter_user_id,post_id',
+            );
       },
     );
   }

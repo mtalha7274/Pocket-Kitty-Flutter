@@ -154,6 +154,35 @@ deleteComment,Delete Comment
 deleteCommentDescription,This comment will be permanently removed and cannot be recovered.
 deletePost,Delete Post
 deletePostDescription,Are you sure you want to delete this post? This action cannot be undone.
+hidePost,Hide Post
+reportPost,Report Post
+reportUser,Report User
+blockUser,Block User
+blockUserDescription,Are you sure you want to block this user?
+helpUsKeepAppSafe,Help us keep {} safe
+reportPostPrompt,Why are you reporting this post? Choose the option that fits best so we can review it quickly.
+reportUserPrompt,Why are you reporting this user? Choose the option that fits best so we can review it carefully.
+reportReason,Reason
+reportReasonHint,Tell us why you're reporting this
+reportReasonRequired,Reason is required
+reportDetailsOptional,Description (optional)
+reportDetailsHint,Add more details
+reportReasonSpam,Spam
+reportReasonHarassment,Harassment
+reportReasonHate,Hate
+reportReasonNudity,Nudity
+reportReasonViolence,Violence
+reportReasonMisinformation,Misinformation
+reportReasonScam,Scam
+reportReasonAnimalAbuse,Animal abuse
+reportReasonOther,Other
+submitReport,Submit
+reportSubmittedDescription,Thanks for letting us know. We'll review this report carefully and take action if needed.
+done,Done
+postHidden,Post hidden
+postReported,Post reported
+userReported,User reported
+userBlocked,User blocked
 commentAction,Post
 send,Send
 unknownTime,Unknown time

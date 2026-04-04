@@ -195,3 +195,87 @@ enum PostStatus {
     }
   }
 }
+
+enum ReportReason {
+  spam,
+  harassment,
+  hate,
+  nudity,
+  violence,
+  misinformation,
+  scam,
+  animalAbuse,
+  other;
+
+  String get value {
+    switch (this) {
+      case ReportReason.spam:
+        return 'SPAM';
+      case ReportReason.harassment:
+        return 'HARASSMENT';
+      case ReportReason.hate:
+        return 'HATE';
+      case ReportReason.nudity:
+        return 'NUDITY';
+      case ReportReason.violence:
+        return 'VIOLENCE';
+      case ReportReason.misinformation:
+        return 'MISINFORMATION';
+      case ReportReason.scam:
+        return 'SCAM';
+      case ReportReason.animalAbuse:
+        return 'ANIMAL_ABUSE';
+      case ReportReason.other:
+        return 'OTHER';
+    }
+  }
+
+  String get labelKey {
+    switch (this) {
+      case ReportReason.spam:
+        return 'reportReasonSpam';
+      case ReportReason.harassment:
+        return 'reportReasonHarassment';
+      case ReportReason.hate:
+        return 'reportReasonHate';
+      case ReportReason.nudity:
+        return 'reportReasonNudity';
+      case ReportReason.violence:
+        return 'reportReasonViolence';
+      case ReportReason.misinformation:
+        return 'reportReasonMisinformation';
+      case ReportReason.scam:
+        return 'reportReasonScam';
+      case ReportReason.animalAbuse:
+        return 'reportReasonAnimalAbuse';
+      case ReportReason.other:
+        return 'reportReasonOther';
+    }
+  }
+
+  bool get requiresDescription => this == ReportReason.other;
+
+  static ReportReason fromString(String value) {
+    switch (value.toUpperCase()) {
+      case 'SPAM':
+        return ReportReason.spam;
+      case 'HARASSMENT':
+        return ReportReason.harassment;
+      case 'HATE':
+        return ReportReason.hate;
+      case 'NUDITY':
+        return ReportReason.nudity;
+      case 'VIOLENCE':
+        return ReportReason.violence;
+      case 'MISINFORMATION':
+        return ReportReason.misinformation;
+      case 'SCAM':
+        return ReportReason.scam;
+      case 'ANIMAL_ABUSE':
+        return ReportReason.animalAbuse;
+      case 'OTHER':
+      default:
+        return ReportReason.other;
+    }
+  }
+}

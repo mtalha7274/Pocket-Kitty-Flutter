@@ -121,6 +121,7 @@ Future<void> initializeDependencies() async {
       sl<AuthRepository>(), sl<AuthRepoLocal>(), sl<StorageRepository>()));
   sl.registerFactory<CommunityFeedViewModel>(() => CommunityFeedViewModel(
       sl<PostRepository>(),
+      sl<UserRepository>(),
       sl<LocationRepoLocal>(),
       sl<TopicsLocalRepo>(),
       sl<TopicsRemoteRepo>()));

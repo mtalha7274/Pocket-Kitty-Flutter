@@ -991,10 +991,10 @@ class _PostCardState extends State<PostCard> {
     final screenHeight = MediaQuery.of(context).size.height;
     final imageSize = screenWidth;
     final halfSize = (screenWidth - 1.d) / 2;
-    final minSingleMediaHeight =
-        screenHeight * AppConstants.singleMediaMinHeightFactor;
-    final maxSingleMediaHeight =
-        screenHeight * AppConstants.singleMediaMaxHeightFactor;
+    const minSingleMediaHeightFactor = 0.30;
+    const maxSingleMediaHeightFactor = 0.60;
+    final minSingleMediaHeight = screenHeight * minSingleMediaHeightFactor;
+    final maxSingleMediaHeight = screenHeight * maxSingleMediaHeightFactor;
 
     if (mediaItems.length == 1) {
       final firstMedia = mediaItems[0];
@@ -1029,7 +1029,6 @@ class _PostCardState extends State<PostCard> {
             imageSize,
             singleMediaHeight,
             placeholderHeight: singleMediaHeight,
-            isSingleMedia: true,
           ),
         ),
       );
@@ -1190,7 +1189,7 @@ class _PostCardState extends State<PostCard> {
 
   Widget _buildMediaTile(BuildContext context, BaseTheme theme,
       List<PostMedia> mediaItems, int index, double width, double? height,
-      {double? placeholderHeight, bool isSingleMedia = false}) {
+      {double? placeholderHeight}) {
     final mediaItem = mediaItems[index];
     final isFeedAutoplayVideo =
         !widget.isDetailView && index == _feedAutoplayVideoIndex;
@@ -1218,7 +1217,6 @@ class _PostCardState extends State<PostCard> {
             width,
             height,
             placeholderHeight,
-            useContain: isSingleMedia,
           );
 
     return GestureDetector(

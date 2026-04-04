@@ -403,8 +403,8 @@ class _PostCardState extends State<PostCard> {
             children: [
               Padding(
                 padding: EdgeInsets.symmetric(
-                  horizontal: AppConstants.gap16Px.w,
-                  vertical: AppConstants.gap16Px.h,
+                  horizontal: AppConstants.gap12Px.d,
+                  vertical: AppConstants.gap16Px.d,
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -497,7 +497,7 @@ class _PostCardState extends State<PostCard> {
               if (hasTextSection)
                 Padding(
                   padding: EdgeInsets.symmetric(
-                    horizontal: AppConstants.gap16Px.w,
+                    horizontal: AppConstants.gap12Px.d,
                   ),
                   child: _buildExpandableText(
                     context,
@@ -506,13 +506,13 @@ class _PostCardState extends State<PostCard> {
                   ),
                 ),
               if (mediaItems.isNotEmpty) ...[
-                if (hasTextSection) SizedBox(height: AppConstants.gap12Px.h),
+                if (hasTextSection) SizedBox(height: AppConstants.gap12Px.d),
                 _buildImageGrid(context, theme, mediaItems),
               ],
               Padding(
                 padding: EdgeInsets.symmetric(
-                  horizontal: AppConstants.gap16Px.w,
-                  vertical: AppConstants.gap16Px.h,
+                  horizontal: AppConstants.gap12Px.d,
+                  vertical: AppConstants.gap16Px.d,
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,

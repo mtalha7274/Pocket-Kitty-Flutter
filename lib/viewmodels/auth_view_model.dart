@@ -34,6 +34,7 @@ class AuthViewModel extends ChangeNotifier {
   _SocialSignInProvider? _activeSocialSignInProvider;
 
   AuthChangeEvent? _lastProcessedEvent;
+  final List<AuthChangeEvent> _authEventHistory = [];
 
   AuthViewModel(
     this._authRepository,
@@ -69,6 +70,8 @@ class AuthViewModel extends ChangeNotifier {
     _authRepository.authStateChanges.listen((data) async {
       final AuthChangeEvent event = data.event;
       final Session? session = data.session;
+      final isFirstAuthEvent = _authEventHistory.isEmpty;
+      _authEventHistory.add(event);
       _user = session?.user;
 
       if (_lastProcessedEvent == event) return;
@@ -91,10 +94,15 @@ class AuthViewModel extends ChangeNotifier {
             _authLoadingState = LoadingState.fetched;
             _activeSocialSignInProvider = null;
             _lastProcessedEvent = null;
+            _authEventHistory.clear();
             unawaited(_authRepoLocal.deleteUser());
             notifyListeners();
             break;
           case AuthChangeEvent.tokenRefreshed:
+            if (isFirstAuthEvent) {
+              await _loadAppUser();
+            }
+            break;
           default:
             break;
         }

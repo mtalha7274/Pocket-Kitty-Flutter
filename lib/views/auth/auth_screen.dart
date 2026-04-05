@@ -312,7 +312,12 @@ class _AuthScreenState extends State<AuthScreen> {
             TextSpan(
               children: [
                 if (parts.isNotEmpty)
-                  TextSpan(text: parts[0], style: bodyStyle),
+                  TextSpan(
+                    text: parts[0],
+                    style: bodyStyle,
+                    recognizer: TapGestureRecognizer()
+                      ..onTap = _toggleAgreement,
+                  ),
                 TextSpan(
                   text: ViewConstants.termsOfUse.tr(),
                   style: linkStyle,
@@ -324,7 +329,12 @@ class _AuthScreenState extends State<AuthScreen> {
                     },
                 ),
                 if (parts.length > 1)
-                  TextSpan(text: parts[1], style: bodyStyle),
+                  TextSpan(
+                    text: parts[1],
+                    style: bodyStyle,
+                    recognizer: TapGestureRecognizer()
+                      ..onTap = _toggleAgreement,
+                  ),
                 TextSpan(
                   text: ViewConstants.privacyPolicy.tr(),
                   style: linkStyle,
@@ -349,6 +359,12 @@ class _AuthScreenState extends State<AuthScreen> {
   void _onAgreementChanged(bool? value) {
     setState(() {
       _hasAcceptedLegalTerms = value ?? false;
+    });
+  }
+
+  void _toggleAgreement() {
+    setState(() {
+      _hasAcceptedLegalTerms = !_hasAcceptedLegalTerms;
     });
   }
 

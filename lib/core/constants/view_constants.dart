@@ -37,7 +37,9 @@ class ViewConstants {
   static const String accept = 'accept';
   static const String decline = 'decline';
   static const String privacyPolicy = "privacyPolicy";
+  static const String termsOfUse = "termsOfUse";
   static const String termsAndConditions = "termsAndConditions";
+  static const String agreementCheckboxLabel = "agreementCheckboxLabel";
   static const String beforeYouContinue = "beforeYouContinue";
   static const String termsPermissionDescription = "termsPermissionDescription";
   static const String rateApp = "rateApp";

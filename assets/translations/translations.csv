@@ -15,7 +15,9 @@ cancel,Cancel
 accept,Accept
 decline,Decline
 privacyPolicy,Privacy Policy
+termsOfUse,Terms of Use
 termsAndConditions,Terms and Conditions
+agreementCheckboxLabel,I agree to the {} and {}
 beforeYouContinue,Before You Continue
 termsPermissionDescription,Please review the terms below and choose whether you want to accept or decline them.
 rateApp,Rate App

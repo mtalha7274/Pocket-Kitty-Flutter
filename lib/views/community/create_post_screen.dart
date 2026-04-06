@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:gap/gap.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
@@ -248,8 +249,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                     return SingleChildScrollView(
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
-                        onTap: () => FocusScope.of(context)
-                            .requestFocus(_contentFocusNode),
+                        onTap: _requestContentFocus,
                         child: ConstrainedBox(
                           constraints:
                               BoxConstraints(minHeight: constraints.maxHeight),
@@ -291,8 +291,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                                             if (result
                                                     is SelectTopicResultTopic &&
                                                 context.mounted) {
-                                              viewModel
-                                                  .mergeTopicFromSelection(
+                                              viewModel.mergeTopicFromSelection(
                                                 result.topic,
                                               );
                                               setState(() {
@@ -306,11 +305,11 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                                     if (_topicValidationError) ...[
                                       Gap(AppConstants.gap4Px.h),
                                       TranslatedText(
-                                        ViewConstants.selectTopicToPostValidation,
+                                        ViewConstants
+                                            .selectTopicToPostValidation,
                                         style: TextStyle(
                                           color: theme.critical,
-                                          fontSize:
-                                              AppConstants.font12Px.f,
+                                          fontSize: AppConstants.font12Px.f,
                                         ),
                                       ),
                                     ],
@@ -474,6 +473,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
           focusNode: _contentFocusNode,
           autofocus: true,
           autocorrect: false,
+          onTap: _requestContentFocus,
           maxLines: null,
           minLines: 1,
           style: AppFonts.text,
@@ -818,6 +818,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   }
 
   void _openGallery() async {
+    _dismissComposerFocus();
     await pickImageFromGallery(
       onImagePicked: (XFile image) async {
         await _handleImageSelected(image);
@@ -826,6 +827,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   }
 
   void _openVideoGallery() async {
+    _dismissComposerFocus();
     await pickVideoFromGallery(
       onVideoPicked: (XFile video) async {
         await _handleVideoSelected(video);
@@ -1023,6 +1025,27 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     setState(() {
       _selectedMedia.removeAt(index);
     });
+  }
+
+  void _requestContentFocus() {
+    if (!_contentFocusNode.canRequestFocus || !mounted) return;
+
+    if (_contentFocusNode.hasFocus) {
+      SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+      return;
+    }
+
+    FocusScope.of(context).requestFocus(_contentFocusNode);
+  }
+
+  void _dismissComposerFocus() {
+    final primaryFocus = FocusManager.instance.primaryFocus;
+    if (primaryFocus != null) {
+      primaryFocus.unfocus();
+      return;
+    }
+
+    _contentFocusNode.unfocus();
   }
 }
 

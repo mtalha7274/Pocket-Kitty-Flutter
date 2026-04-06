@@ -10,6 +10,7 @@ import '../../config/theme/base.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/extensions/double.dart';
+import '../../core/utils/enums.dart';
 import '../../core/extensions/int.dart';
 import '../../core/resources/data_state.dart';
 import '../../core/utils/ui_utils.dart';
@@ -31,12 +32,14 @@ import '../../widgets/popups/native_popup.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/skeleton_loader.dart';
 import '../../widgets/translated_text.dart';
+import '../../widgets/user_tier_badge.dart';
 
 class UserProfileScreen extends StatefulWidget {
   final int id;
   final String name;
   final String? photoUrl;
   final bool showChatButton;
+  final UserTier? authorTier;
 
   const UserProfileScreen({
     super.key,
@@ -44,6 +47,7 @@ class UserProfileScreen extends StatefulWidget {
     required this.name,
     this.photoUrl,
     this.showChatButton = true,
+    this.authorTier,
   });
 
   @override
@@ -378,14 +382,26 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             ],
           ),
           Gap(AppConstants.gap16Px.h),
-          Text(
-            widget.name,
-            style: TextStyle(
-              fontSize: AppConstants.font24Px.f,
-              fontWeight: FontWeight.w800,
-              color: theme.primaryText,
-              letterSpacing: -0.5,
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(
+                widget.name,
+                style: TextStyle(
+                  fontSize: AppConstants.font24Px.f,
+                  fontWeight: FontWeight.w800,
+                  color: theme.primaryText,
+                  letterSpacing: -0.5,
+                ),
+              ),
+              if (widget.authorTier != null) ...[
+                Gap(AppConstants.gap2Px.w),
+                UserTierBadge(
+                  tier: widget.authorTier!,
+                  iconSize: 22.d,
+                ),
+              ]
+            ],
           ),
           Gap(AppConstants.gap12Px.h),
           _buildBioSection(theme),

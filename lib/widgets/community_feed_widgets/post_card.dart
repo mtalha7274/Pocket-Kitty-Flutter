@@ -417,6 +417,7 @@ class _PostCardState extends State<PostCard> {
                           id: widget.post.authorId,
                           name: authorName,
                           photoUrl: authorPhotoUrl,
+                          authorTier: widget.post.authorTier,
                         ),
                       ),
                       behavior: HitTestBehavior.opaque,

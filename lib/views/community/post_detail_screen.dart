@@ -1147,6 +1147,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
       authorId: appUser?.id ?? 0,
       authorName: appUser?.name,
       authorPhotoUrl: appUser?.photoUrl,
+      authorTier: appUser?.tier ?? UserTier.free,
       parentId: parentId,
       content: content,
       mediaUrls: localMedia,

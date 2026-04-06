@@ -21,6 +21,7 @@ abstract class BaseTheme {
   Color get like;
   Color get link;
   Color get border;
+  Color get eliteTierBadge;
 
   // Dashboard
   Color get purpleLight;

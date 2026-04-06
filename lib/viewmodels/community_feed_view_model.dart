@@ -556,6 +556,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
     final normalizedTitle = title?.trim();
     final postToInsert = Post(
       authorId: appUser.id!,
+      authorTier: appUser.tier,
       title: (normalizedTitle == null || normalizedTitle.isEmpty)
           ? null
           : normalizedTitle,

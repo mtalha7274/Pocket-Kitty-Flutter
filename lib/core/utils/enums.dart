@@ -83,7 +83,8 @@ enum NotificationStatus {
 
 enum UserTier {
   free,
-  premium;
+  premium,
+  elite;
 
   String get value {
     switch (this) {
@@ -91,6 +92,8 @@ enum UserTier {
         return 'FREE';
       case UserTier.premium:
         return 'PREMIUM';
+      case UserTier.elite:
+        return 'ELITE';
     }
   }
 
@@ -100,6 +103,8 @@ enum UserTier {
         return UserTier.free;
       case 'PREMIUM':
         return UserTier.premium;
+      case 'ELITE':
+        return UserTier.elite;
       default:
         return UserTier.free;
     }

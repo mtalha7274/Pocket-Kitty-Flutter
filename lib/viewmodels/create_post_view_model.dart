@@ -209,6 +209,7 @@ class CreatePostViewModel extends ChangeNotifier {
     final selectedTopic = topic ?? _selectedTopic;
     final post = Post(
       authorId: appUser.id!,
+      authorTier: appUser.tier,
       title: (normalizedTitle == null || normalizedTitle.isEmpty)
           ? null
           : normalizedTitle,

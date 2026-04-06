@@ -20,6 +20,7 @@ import '../../widgets/link_rich_text.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/supabase_image.dart';
 import '../../widgets/translated_text.dart';
+import '../../widgets/user_tier_badge.dart';
 import '../../../views/community/image_viewer_screen.dart';
 import '../../../views/feed/video_viewer_screen.dart';
 
@@ -79,14 +80,24 @@ class CommentCard extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.baseline,
                             textBaseline: TextBaseline.alphabetic,
                             children: [
-                              Text(
-                                authorName,
-                                overflow: TextOverflow.ellipsis,
-                                maxLines: 1,
-                                style: TextStyle(
-                                  fontSize: AppConstants.font14Px.f,
-                                  fontWeight: FontWeight.bold,
-                                  color: theme.primaryText,
+                              Flexible(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        authorName,
+                                        overflow: TextOverflow.ellipsis,
+                                        maxLines: 1,
+                                        style: TextStyle(
+                                          fontSize: AppConstants.font14Px.f,
+                                          fontWeight: FontWeight.bold,
+                                          color: theme.primaryText,
+                                        ),
+                                      ),
+                                    ),
+                                    UserTierBadge(tier: comment.authorTier),
+                                  ],
                                 ),
                               ),
                               SizedBox(width: AppConstants.gap6Px.w),

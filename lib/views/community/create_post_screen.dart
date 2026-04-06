@@ -176,6 +176,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       authorId: appUser.id!,
       authorName: appUser.name,
       authorPhotoUrl: appUser.photoUrl,
+      authorTier: appUser.tier,
       title: title,
       content: content,
       topicId: topic?.id,

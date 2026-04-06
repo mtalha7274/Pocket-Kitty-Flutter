@@ -117,6 +117,7 @@ class Post {
   final int authorId;
   final String? authorName;
   final String? authorPhotoUrl;
+  final UserTier authorTier;
   final String? title;
   final String content;
   final List<PostMedia>? mediaUrls;
@@ -152,6 +153,7 @@ class Post {
     this.commentsCount = 0,
     this.authorName,
     this.authorPhotoUrl,
+    this.authorTier = UserTier.free,
     this.isLikedByMe = false,
     this.locationId,
     this.isUploading = false,
@@ -178,6 +180,9 @@ class Post {
       authorId: json['author_id'] as int,
       authorName: json['author_name'] as String?,
       authorPhotoUrl: json['author_avatar'] as String?,
+      authorTier: UserTier.fromString(
+        (json['author_tier'] as String?) ?? 'FREE',
+      ),
       title: json['title'] as String?,
       content: json['content'] as String,
       mediaUrls: json['media_urls'] != null
@@ -209,6 +214,7 @@ class Post {
     int? authorId,
     String? authorName,
     String? authorPhotoUrl,
+    UserTier? authorTier,
     String? title,
     String? content,
     List<PostMedia>? mediaUrls,
@@ -231,6 +237,7 @@ class Post {
       authorId: authorId ?? this.authorId,
       authorName: authorName ?? this.authorName,
       authorPhotoUrl: authorPhotoUrl ?? this.authorPhotoUrl,
+      authorTier: authorTier ?? this.authorTier,
       title: title ?? this.title,
       content: content ?? this.content,
       mediaUrls: mediaUrls ?? this.mediaUrls,
@@ -358,6 +365,7 @@ class PostComment {
   final int authorId;
   final String? authorName;
   final String? authorPhotoUrl;
+  final UserTier authorTier;
   final int? parentId;
   final String content;
   final List<PostMedia>? mediaUrls;
@@ -374,6 +382,7 @@ class PostComment {
     required this.authorId,
     this.authorName,
     this.authorPhotoUrl,
+    this.authorTier = UserTier.free,
     this.parentId,
     required this.content,
     this.mediaUrls,
@@ -404,6 +413,9 @@ class PostComment {
       authorId: json['author_id'] as int,
       authorName: json['author_name'] as String?,
       authorPhotoUrl: json['author_photo_url'] as String?,
+      authorTier: UserTier.fromString(
+        (json['author_tier'] as String?) ?? 'FREE',
+      ),
       parentId: json['parent_id'] as int?,
       content: json['content'] as String,
       mediaUrls: json['media_urls'] != null
@@ -427,6 +439,7 @@ class PostComment {
     int? authorId,
     String? authorName,
     String? authorPhotoUrl,
+    UserTier? authorTier,
     int? parentId,
     String? content,
     List<PostMedia>? mediaUrls,
@@ -443,6 +456,7 @@ class PostComment {
       authorId: authorId ?? this.authorId,
       authorName: authorName ?? this.authorName,
       authorPhotoUrl: authorPhotoUrl ?? this.authorPhotoUrl,
+      authorTier: authorTier ?? this.authorTier,
       parentId: parentId ?? this.parentId,
       content: content ?? this.content,
       mediaUrls: mediaUrls ?? this.mediaUrls,

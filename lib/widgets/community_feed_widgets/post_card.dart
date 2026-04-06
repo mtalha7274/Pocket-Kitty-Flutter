@@ -36,6 +36,7 @@ import '../popups/native_popup.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/supabase_image.dart';
 import '../../widgets/translated_text.dart';
+import '../../widgets/user_tier_badge.dart';
 
 class PostCard extends StatefulWidget {
   final Post post;
@@ -429,15 +430,21 @@ class _PostCardState extends State<PostCard> {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                authorName,
-                                overflow: TextOverflow.ellipsis,
-                                maxLines: 1,
-                                style: theme.themeData.textTheme.titleSmall
-                                    ?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: theme.primaryText,
-                                ),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    authorName,
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 1,
+                                    style: theme.themeData.textTheme.titleSmall
+                                        ?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: theme.primaryText,
+                                    ),
+                                  ),
+                                  UserTierBadge(tier: widget.post.authorTier),
+                                ],
                               ),
                               Row(
                                 children: [

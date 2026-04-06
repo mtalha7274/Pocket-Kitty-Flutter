@@ -11,15 +11,19 @@ import '../constants/view_constants.dart';
 import 'ui_utils.dart';
 
 KeyboardActionsConfig keyboardActionbuildConfig(
-    BuildContext context, List<FocusNode> nodes) {
+  BuildContext context,
+  List<FocusNode> nodes, {
+  bool showArrows = true,
+}) {
   return KeyboardActionsConfig(
     keyboardActionsPlatform: KeyboardActionsPlatform.ALL,
     nextFocus: true,
     actions: nodes
         .map((node) => KeyboardActionsItem(
-            focusNode: node,
-            displayDoneButton: true,
-            displayArrows: nodes.length > 1))
+              focusNode: node,
+              displayDoneButton: true,
+              displayArrows: showArrows && nodes.length > 1,
+            ))
         .toList(),
   );
 }

@@ -8,10 +8,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gap/gap.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:keyboard_actions/keyboard_actions.dart';
 import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
+import 'package:pet_assistant/core/utils/helpers.dart';
 import 'package:pet_assistant/models/select_topic_result.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
 import 'package:pet_assistant/views/community/select_topic_screen.dart';
@@ -45,9 +47,12 @@ class CreatePostScreen extends StatefulWidget {
 
 class _CreatePostScreenState extends State<CreatePostScreen>
     with ImagePickerMixin, ImageEditorMixin {
+  static const double _keyboardActionBarSize = 44.0;
+
   late final CreatePostViewModel _viewModel;
   final TextEditingController _controller = TextEditingController();
   final TextEditingController _titleController = TextEditingController();
+  final FocusNode _titleFocusNode = FocusNode();
   final FocusNode _contentFocusNode = FocusNode();
   final List<_ComposerMediaDraft> _selectedMedia = [];
   bool _showHeadingField = false;
@@ -70,6 +75,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   void dispose() {
     _controller.dispose();
     _titleController.dispose();
+    _titleFocusNode.dispose();
     _contentFocusNode.dispose();
     super.dispose();
   }
@@ -200,6 +206,8 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   @override
   Widget build(BuildContext context) {
     final theme = context.read<ThemeProvider>().baseTheme;
+    final isComposerFocused =
+        _titleFocusNode.hasFocus || _contentFocusNode.hasFocus;
     return ChangeNotifierProvider.value(
       value: _viewModel,
       child: Scaffold(
@@ -244,112 +252,127 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                 ),
               ),
               Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    return SingleChildScrollView(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: _requestContentFocus,
-                        child: ConstrainedBox(
-                          constraints:
-                              BoxConstraints(minHeight: constraints.maxHeight),
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: AppConstants.gap20Px.w,
-                              vertical: AppConstants.gap16Px.h,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Consumer<CreatePostViewModel>(
-                                      builder: (context, viewModel, child) {
-                                        return CommunityFeedFilterTile(
-                                          theme: theme,
-                                          isTopicsLoading:
-                                              viewModel.isTopicsLoading &&
-                                                  viewModel.topics.isEmpty,
-                                          topicLabel: _composerTopicLabel(
-                                            viewModel,
-                                          ),
-                                          topicMuted:
-                                              viewModel.selectedTopic == null,
-                                          topicChipHasError:
-                                              _topicValidationError,
-                                          showLocationChip: false,
-                                          padding: EdgeInsets.zero,
-                                          showBottomBorder: false,
-                                          onTopicTap: () async {
-                                            final result = await AppRouter.push<
-                                                SelectTopicResult?>(
-                                              context,
-                                              const SelectTopicScreen(),
-                                            );
-                                            if (result
-                                                    is SelectTopicResultTopic &&
-                                                context.mounted) {
-                                              viewModel.mergeTopicFromSelection(
-                                                result.topic,
+                child: KeyboardActions(
+                  config: keyboardActionbuildConfig(
+                    context,
+                    [_titleFocusNode, _contentFocusNode],
+                    showArrows: false,
+                  ),
+                  barSize: _keyboardActionBarSize,
+                  autoScroll: false,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      return SingleChildScrollView(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _requestContentFocus,
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                                minHeight: constraints.maxHeight),
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: AppConstants.gap20Px.w,
+                                vertical: AppConstants.gap16Px.h,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Consumer<CreatePostViewModel>(
+                                        builder: (context, viewModel, child) {
+                                          return CommunityFeedFilterTile(
+                                            theme: theme,
+                                            isTopicsLoading:
+                                                viewModel.isTopicsLoading &&
+                                                    viewModel.topics.isEmpty,
+                                            topicLabel: _composerTopicLabel(
+                                              viewModel,
+                                            ),
+                                            topicMuted:
+                                                viewModel.selectedTopic == null,
+                                            topicChipHasError:
+                                                _topicValidationError,
+                                            showLocationChip: false,
+                                            padding: EdgeInsets.zero,
+                                            showBottomBorder: false,
+                                            onTopicTap: () async {
+                                              final result = await AppRouter
+                                                  .push<SelectTopicResult?>(
+                                                context,
+                                                const SelectTopicScreen(),
                                               );
-                                              setState(() {
-                                                _topicValidationError = false;
-                                              });
-                                            }
-                                          },
-                                        );
-                                      },
-                                    ),
-                                    if (_topicValidationError) ...[
-                                      Gap(AppConstants.gap4Px.h),
-                                      TranslatedText(
-                                        ViewConstants
-                                            .selectTopicToPostValidation,
-                                        style: TextStyle(
-                                          color: theme.critical,
-                                          fontSize: AppConstants.font12Px.f,
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                                Gap(AppConstants.gap16Px.h),
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    _buildAvatar(context, theme),
-                                    SizedBox(width: AppConstants.gap12Px.w),
-                                    Expanded(
-                                      child: LayoutBuilder(
-                                        builder: (context, constraints) {
-                                          return Column(
-                                            children: [
-                                              _buildTextField(context, theme),
-                                              if (_selectedMedia.isNotEmpty)
-                                                _buildImageGrid(
-                                                  context,
-                                                  theme,
-                                                  constraints.maxWidth,
-                                                ),
-                                            ],
+                                              if (result
+                                                      is SelectTopicResultTopic &&
+                                                  context.mounted) {
+                                                viewModel
+                                                    .mergeTopicFromSelection(
+                                                  result.topic,
+                                                );
+                                                setState(() {
+                                                  _topicValidationError = false;
+                                                });
+                                              }
+                                            },
                                           );
                                         },
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              ],
+                                      if (_topicValidationError) ...[
+                                        Gap(AppConstants.gap4Px.h),
+                                        TranslatedText(
+                                          ViewConstants
+                                              .selectTopicToPostValidation,
+                                          style: TextStyle(
+                                            color: theme.critical,
+                                            fontSize: AppConstants.font12Px.f,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  Gap(AppConstants.gap16Px.h),
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      _buildAvatar(context, theme),
+                                      SizedBox(width: AppConstants.gap12Px.w),
+                                      Expanded(
+                                        child: LayoutBuilder(
+                                          builder: (context, constraints) {
+                                            return Column(
+                                              children: [
+                                                _buildTextField(context, theme),
+                                                if (_selectedMedia.isNotEmpty)
+                                                  _buildImageGrid(
+                                                    context,
+                                                    theme,
+                                                    constraints.maxWidth,
+                                                  ),
+                                              ],
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
               ),
-              _buildBottomArea(context, theme),
+              _buildBottomArea(
+                context,
+                theme,
+                hasKeyboardActionBar: isComposerFocused,
+              ),
             ],
           ),
         ),
@@ -442,6 +465,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
         if (_showHeadingField) ...[
           TextField(
             controller: _titleController,
+            focusNode: _titleFocusNode,
             textCapitalization: TextCapitalization.sentences,
             autocorrect: false,
             maxLines: null,
@@ -470,6 +494,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
         ],
         TextField(
           controller: _controller,
+          textCapitalization: TextCapitalization.sentences,
           focusNode: _contentFocusNode,
           autofocus: true,
           autocorrect: false,
@@ -749,17 +774,25 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     );
   }
 
-  Widget _buildBottomArea(BuildContext context, BaseTheme theme) {
+  Widget _buildBottomArea(
+    BuildContext context,
+    BaseTheme theme, {
+    required bool hasKeyboardActionBar,
+  }) {
     final isMediaLimitReached =
         _selectedMedia.length >= AppConstants.maxPostMediaCount;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
           width: double.infinity,
-          padding: EdgeInsets.symmetric(
-            horizontal: AppConstants.gap12Px.w,
+          padding: EdgeInsets.only(
+            left: AppConstants.gap12Px.w,
+            right: AppConstants.gap12Px.w,
+            bottom: hasKeyboardActionBar ? _keyboardActionBarSize : 0,
           ),
           decoration: BoxDecoration(
             color: theme.surface,

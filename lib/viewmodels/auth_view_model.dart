@@ -254,13 +254,19 @@ class AuthViewModel extends ChangeNotifier {
     _appUser = appUser;
     notifyListeners();
 
-    _authRepository.updateUser(appUser);
+    final result = await _authRepository.updateUser(appUser);
+    if (result is DataSuccess<AppUser> && result.data != null) {
+      _appUser = result.data;
+      unawaited(_authRepoLocal.saveUser(result.data!));
+      notifyListeners();
+    }
   }
 
   Future<DataState<AppUser>> completePersonalDetails({
     required String name,
     String? bio,
     String? photoPath,
+    AppUserLocation? location,
   }) async {
     final existingUser = _appUser;
     final userId = existingUser?.id;
@@ -305,6 +311,7 @@ class AuthViewModel extends ChangeNotifier {
       bio: (trimmedBio == null || trimmedBio.isEmpty)
           ? existingUser.bio
           : trimmedBio,
+      location: location ?? existingUser.location,
       lastActiveAt: DateTime.now(),
     );
 

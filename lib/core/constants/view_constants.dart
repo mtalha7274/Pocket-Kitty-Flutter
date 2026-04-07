@@ -281,6 +281,7 @@ class ViewConstants {
   static const String allPetStories = "allPetStories";
   static const String changeLocation = "changeLocation";
   static const String searchForNewCity = "searchForNewCity";
+  static const String selectLocation = "selectLocation";
 
   // Post Topics
   static const String funnyAndCute = "funnyAndCute";

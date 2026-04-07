@@ -14,6 +14,7 @@ import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
 import '../../core/resources/data_state.dart';
 import '../../core/utils/ui_utils.dart';
+import '../../models/auth_models.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -21,6 +22,7 @@ import '../../widgets/custom_button.dart';
 import '../../widgets/custom_field.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/translated_text.dart';
+import '../community/location_search_screen.dart';
 import '../home.dart';
 import '../mixins/image_editor.dart';
 import '../mixins/image_picker.dart';
@@ -43,6 +45,7 @@ class _PersonalDetailScreenState extends State<PersonalDetailScreen>
   final TextEditingController _bioController = TextEditingController();
   String? _selectedPhotoPath;
   String? _initialPhotoUrl;
+  AppUserLocation? _selectedLocation;
   bool _isSubmitting = false;
   String? _nameError;
 
@@ -95,6 +98,7 @@ class _PersonalDetailScreenState extends State<PersonalDetailScreen>
       name: _nameController.text,
       bio: _bioController.text,
       photoPath: _selectedPhotoPath,
+      location: _selectedLocation,
     );
 
     if (!mounted) return;
@@ -124,7 +128,7 @@ class _PersonalDetailScreenState extends State<PersonalDetailScreen>
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
-    final authViewModel = context.read<AuthViewModel>();
+    final authViewModel = context.watch<AuthViewModel>();
 
     return Scaffold(
       backgroundColor: theme.background,
@@ -150,6 +154,7 @@ class _PersonalDetailScreenState extends State<PersonalDetailScreen>
                     Gap(AppConstants.gap24Px.h),
                     TranslatedText(
                       ViewConstants.makeProfileFeelLikeYou,
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: AppConstants.font24Px.f,
                         fontWeight: FontWeight.w800,
@@ -158,20 +163,8 @@ class _PersonalDetailScreenState extends State<PersonalDetailScreen>
                       ),
                     ),
                     Gap(AppConstants.gap8Px.h),
-                    Padding(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: AppConstants.gap32Px.w),
-                      child: TranslatedText(
-                        ViewConstants.personalDetailSubtitle,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: AppConstants.font14Px.f,
-                          color: theme.subText,
-                          height: 1.5,
-                        ),
-                      ),
-                    ),
-                    Gap(40.h),
+                    _buildLocationRow(theme, authViewModel),
+                    Gap(30.h),
                     Padding(
                       padding: EdgeInsets.symmetric(
                           horizontal: AppConstants.gap24Px.w),
@@ -265,6 +258,56 @@ class _PersonalDetailScreenState extends State<PersonalDetailScreen>
     );
   }
 
+  Widget _buildLocationRow(BaseTheme theme, AuthViewModel authViewModel) {
+    final country =
+        _selectedLocation?.country ?? authViewModel.appUser?.location?.country;
+    final locationText = country?.trim().isNotEmpty == true
+        ? country!
+        : ViewConstants.selectLocation.tr();
+
+    return InkWell(
+      onTap: () async {
+        final location = await AppRouter.push<AppUserLocation>(
+          context,
+          const LocationSearchScreen(mode: LocationSearchMode.profile),
+          transition: RouteTransition.bottomUp,
+        );
+        if (location == null || !mounted) return;
+        setState(() {
+          _selectedLocation = location;
+        });
+      },
+      borderRadius: BorderRadius.circular(AppConstants.radiusMax),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: AppConstants.gap20Px.w,
+          vertical: AppConstants.gap8Px.h,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.location_on_outlined,
+              color: theme.primary,
+              size: 18.d,
+            ),
+            Gap(AppConstants.gap4Px.w),
+            Text(
+              locationText,
+              style: TextStyle(
+                color: theme.primary,
+                fontSize: AppConstants.font14Px.f,
+                fontWeight: FontWeight.w600,
+                decoration: TextDecoration.underline,
+                decorationColor: theme.primary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildAvatar(BaseTheme theme) {
     return GestureDetector(
       onTap: _pickProfilePhoto,
@@ -308,5 +351,4 @@ class _PersonalDetailScreenState extends State<PersonalDetailScreen>
       ),
     );
   }
-
 }

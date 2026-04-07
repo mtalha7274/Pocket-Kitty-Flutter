@@ -25,18 +25,17 @@ import 'package:provider/provider.dart';
 import '../../config/router/app_router.dart';
 import '../../core/resources/custom_exceptions.dart';
 import '../../core/utils/ui_utils.dart';
-import '../../models/auth_models.dart';
-import '../../viewmodels/community_feed_view_model.dart';
 import '../../config/theme/base.dart';
 import '../../config/theme/fonts.dart';
 import '../../models/post_models.dart';
 import '../../injection_container.dart';
 import '../../viewmodels/auth_view_model.dart';
+import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/create_post_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
+import '../sheets/location_type_selection_sheet.dart';
 import '../mixins/image_editor.dart';
 import '../mixins/image_picker.dart';
-import 'location_search_screen.dart';
 
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
@@ -101,6 +100,18 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     return heading;
   }
 
+  Future<void> _handleLocationTap(BuildContext context) async {
+    final feedViewModel = context.read<CommunityFeedViewModel>();
+    showModalSheet(
+      context: context,
+      content: LocationTypeSelectionSheet(
+        communityFeedViewModel: feedViewModel,
+      ),
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+    );
+  }
+
   Future<void> _handlePost(BuildContext context) async {
     final title = _composePostTitle();
     final content = _controller.text.trim();
@@ -116,31 +127,14 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     }
 
     final authViewModel = context.read<AuthViewModel>();
-    var appUser = authViewModel.appUser;
+    final appUser = authViewModel.appUser;
     if (appUser == null || appUser.id == null) return;
-
-    if (appUser.location == null) {
-      final communityFeedViewModel = context.read<CommunityFeedViewModel>();
-      final location = await AppRouter.push<AppUserLocation>(
-        context,
-        LocationSearchScreen(
-          communityFeedViewModel: communityFeedViewModel,
-        ),
-        transition: RouteTransition.bottomUp,
-      );
-      if (location == null || !context.mounted) return;
-      final updatedUser = authViewModel.appUser;
-      if (updatedUser == null ||
-          updatedUser.id == null ||
-          updatedUser.location == null) {
-        return;
-      }
-      appUser = updatedUser;
-    }
+    final feedViewModel = context.read<CommunityFeedViewModel>();
 
     final topic = _viewModel.selectedTopic;
     final localMediaItems = <PostMedia>[];
     final mediaUploads = <PostMediaUpload>[];
+    final locationId = feedViewModel.createPostLocationId;
 
     for (final draft in _selectedMedia) {
       final file = File(draft.uploadPath);
@@ -187,7 +181,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       updatedAt: DateTime.now(),
       createdAt: DateTime.now(),
       isUploading: true,
-      locationId: appUser.location?.id,
+      locationId: locationId,
     );
 
     final uploadData = {
@@ -196,7 +190,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       'content': content,
       'topic': topic,
       'mediaUploads': mediaUploads,
-      'locationId': appUser.location?.id,
+      'locationId': locationId,
     };
 
     if (!context.mounted) return;
@@ -282,8 +276,10 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
                                     children: [
-                                      Consumer<CreatePostViewModel>(
-                                        builder: (context, viewModel, child) {
+                                      Consumer2<CreatePostViewModel,
+                                          CommunityFeedViewModel>(
+                                        builder: (context, viewModel,
+                                            feedViewModel, child) {
                                           return CommunityFeedFilterTile(
                                             theme: theme,
                                             isTopicsLoading:
@@ -296,7 +292,10 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                                                 viewModel.selectedTopic == null,
                                             topicChipHasError:
                                                 _topicValidationError,
-                                            showLocationChip: false,
+                                            showLocationChip: true,
+                                            locationLabel: feedViewModel
+                                                    .locationLabel ??
+                                                ViewConstants.worldwide.tr(),
                                             padding: EdgeInsets.zero,
                                             showBottomBorder: false,
                                             onTopicTap: () async {
@@ -317,6 +316,8 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                                                 });
                                               }
                                             },
+                                            onLocationTap: () =>
+                                                _handleLocationTap(context),
                                           );
                                         },
                                       ),

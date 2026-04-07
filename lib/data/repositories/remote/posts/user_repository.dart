@@ -49,12 +49,11 @@ class UserRepository {
         final locations = json['locations'];
         String location = '';
         if (locations != null && locations is Map<String, dynamic>) {
-          final city = locations['city'] as String? ?? '';
           final countries = locations['countries'];
           final country = countries is Map<String, dynamic>
               ? (countries['country'] as String? ?? '')
               : '';
-          location = [city, country].where((s) => s.isNotEmpty).join(', ');
+          location = country;
         }
         return UserProfileData(
           bio: bio,

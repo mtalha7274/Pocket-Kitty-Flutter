@@ -39,6 +39,8 @@ class CommunityFeedViewModel extends ChangeNotifier {
   Future<void>? _topicsLoadFuture;
   bool _hasTriggeredSilentTopicsRefresh = false;
   bool _isDisposed = false;
+  LocationType _locationType = LocationType.worldwide;
+  AppUserLocation? _selectedCommunityLocation;
 
   CommunityFeedViewModel(
     this._postRepository,
@@ -48,6 +50,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
     this._topicsRemoteRepo, {
     bool hydrateTopicsOnInit = true,
   }) : _hydrateTopicsOnInit = hydrateTopicsOnInit {
+    _hydrateLocationFilterFromCache();
     if (_hydrateTopicsOnInit) {
       _hydrateTopicsFromCache();
     }
@@ -66,6 +69,28 @@ class CommunityFeedViewModel extends ChangeNotifier {
   bool get isAuthorFeed => _activeAuthorId != null;
   DateTime? get currentCursor =>
       _posts.isNotEmpty ? _posts.last.createdAt : null;
+  LocationType get locationType => _locationType;
+  AppUserLocation? get selectedCommunityLocation => _selectedCommunityLocation;
+  String? get locationLabel {
+    final location = _selectedCommunityLocation;
+    if (location == null || _locationType == LocationType.worldwide) {
+      return null;
+    }
+    if (_locationType == LocationType.country) {
+      return location.country;
+    }
+    return "${location.city}, ${location.country}";
+  }
+
+  int? get activeCityFilterId => _locationType == LocationType.city
+      ? _selectedCommunityLocation?.id
+      : null;
+  int? get activeCountryFilterId => _locationType == LocationType.country
+      ? _selectedCommunityLocation?.countryId
+      : null;
+  int? get createPostLocationId => _locationType == LocationType.worldwide
+      ? null
+      : _selectedCommunityLocation?.id;
 
   AppUser? get appUser =>
       navigatorKey.currentContext?.read<AuthViewModel>().appUser;
@@ -94,12 +119,36 @@ class CommunityFeedViewModel extends ChangeNotifier {
     );
   }
 
-  LocationType? _locationType;
-  LocationType? get locationType =>
-      _locationType ?? _locationRepoLocal.getLocationType();
+  void _hydrateLocationFilterFromCache() {
+    _selectedCommunityLocation = _locationRepoLocal.getCommunityLocation();
+    _locationType = _selectedCommunityLocation == null
+        ? LocationType.worldwide
+        : _locationRepoLocal.getLocationType() ?? LocationType.worldwide;
+  }
+
   void setLocationType(LocationType locationType) {
+    if (locationType != LocationType.worldwide &&
+        _selectedCommunityLocation == null) {
+      return;
+    }
+
+    if (_locationType == locationType) {
+      return;
+    }
+
     _locationRepoLocal.saveLocationType(locationType);
     _locationType = locationType;
+    _notifySafely();
+    if (_activeAuthorId == null) {
+      unawaited(loadPosts(refresh: true, topic: _selectedTopic));
+    }
+  }
+
+  void setCommunityLocation(AppUserLocation location) {
+    _selectedCommunityLocation = location;
+    _locationType = LocationType.city;
+    unawaited(_locationRepoLocal.saveCommunityLocation(location));
+    unawaited(_locationRepoLocal.saveLocationType(LocationType.city));
     _notifySafely();
     if (_activeAuthorId == null) {
       unawaited(loadPosts(refresh: true, topic: _selectedTopic));
@@ -218,16 +267,8 @@ class CommunityFeedViewModel extends ChangeNotifier {
       topicId: topic?.id,
       topicSlug: topic?.slug,
       authorId: authorId,
-      cityId: authorId != null
-          ? null
-          : locationType == LocationType.city
-              ? appUser?.location?.id
-              : null,
-      countryId: authorId != null
-          ? null
-          : locationType == LocationType.country
-              ? appUser?.location?.countryId
-              : null,
+      cityId: authorId != null ? null : activeCityFilterId,
+      countryId: authorId != null ? null : activeCountryFilterId,
     );
   }
 

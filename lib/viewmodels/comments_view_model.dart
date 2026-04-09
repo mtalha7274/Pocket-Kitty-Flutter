@@ -381,9 +381,17 @@ class CommentsViewModel extends ChangeNotifier {
 
           if (uploadResult is DataSuccess) {
             if (finalMediaUrls != null && finalMediaUrls.isNotEmpty) {
-              finalMediaUrls[0] = finalMediaUrls[0].copyWith(url: filePath);
+              finalMediaUrls[0] = finalMediaUrls[0].copyWith(
+                url: filePath,
+                storage: AppConstants.mediaStorageR2,
+              );
             } else {
-              finalMediaUrls = [PostMedia(url: filePath)];
+              finalMediaUrls = [
+                PostMedia(
+                  url: filePath,
+                  storage: AppConstants.mediaStorageR2,
+                )
+              ];
             }
 
             await _postRepository.updateComment(

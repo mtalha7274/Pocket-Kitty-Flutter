@@ -69,6 +69,16 @@ class AppConstants {
   static final String? supabasePublishableKeyDev =
       dotenv.env['SUPABASE_PUBLISHABLE_KEY_DEV'];
 
+  static final String? cloudflareS3Api = dotenv.env['CLOUDFLARE_S3_API'];
+  static final String? cloudflareAccessKeyIdCommunity =
+      dotenv.env['CLOUDFLARE_ACCESS_KEY_ID_COMMUNITY'];
+  static final String? cloudflareSecretAccessKeyCommunity =
+      dotenv.env['CLOUDFLARE_SECRET_ACCESS_KEY_COMMUNITY'];
+  static final String? cloudflareAccessKeyIdChats =
+      dotenv.env['CLOUDFLARE_ACCESS_KEY_ID_CHATS'];
+  static final String? cloudflareSecretAccessKeyChats =
+      dotenv.env['CLOUDFLARE_SECRET_ACCESS_KEY_CHATS'];
+
   static String? get supabaseUrl => debug ? supabaseUrlDev : supabaseUrlProd;
   static String? get supabasePublishableKey =>
       debug ? supabasePublishableKeyDev : supabasePublishableKeyProd;
@@ -122,6 +132,7 @@ class AppConstants {
   // Other Constants
   static const String mediaTypeImage = 'image';
   static const String mediaTypeVideo = 'video';
+  static const String mediaStorageR2 = 'r2';
   static const int maxPostMediaCount = 4;
   static const int maxVideoDurationMs = 31000;
   static const double videoAutoplayVisibilityThreshold = 0.7;

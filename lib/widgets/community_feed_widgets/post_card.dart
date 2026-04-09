@@ -34,7 +34,7 @@ import '../../views/sheets/post_options_sheet.dart';
 import '../../widgets/link_rich_text.dart';
 import '../popups/native_popup.dart';
 import '../../widgets/profile_avatar.dart';
-import '../../widgets/supabase_image.dart';
+import '../../widgets/s3_cached_image.dart';
 import '../../widgets/translated_text.dart';
 import '../../widgets/user_tier_badge.dart';
 
@@ -76,7 +76,7 @@ class _PostCardState extends State<PostCard> {
   bool _isFeedAutoplayVideoMuted = true;
   late final FeedVideoController _feedVideoCoordinator;
   final Map<int, VideoPlayerController> _feedVideoControllers = {};
-  final Map<int, String> _feedVideoControllerPaths = {};
+  final Map<int, PostMedia> _feedVideoControllerPaths = {};
   final Map<int, Future<VideoPlayerController>> _feedVideoLoadFutures = {};
   String? _registeredFeedPostId;
   String? _feedVideoSignature;
@@ -173,7 +173,10 @@ class _PostCardState extends State<PostCard> {
     List<MapEntry<int, PostMedia>> videoEntries,
   ) {
     final videoSignature = videoEntries
-        .map((entry) => '${entry.key}:${entry.value.type}:${entry.value.url}')
+        .map(
+          (entry) =>
+              '${entry.key}:${entry.value.type}:${entry.value.storage ?? ''}:${entry.value.url}',
+        )
         .join('|');
     return '$postId:$videoSignature';
   }
@@ -265,7 +268,7 @@ class _PostCardState extends State<PostCard> {
     final future = _videoCache
         .acquireConfigured(
       bucket: bucket,
-      storagePath: entry.value.url,
+      mediaItem: entry.value,
       looping: isAutoplay,
       volume: isAutoplay ? 0 : 1,
     )
@@ -277,18 +280,19 @@ class _PostCardState extends State<PostCard> {
       )) {
         _videoCache.release(
           bucket: bucket,
-          storagePath: entry.value.url,
+          mediaItem: entry.value,
         );
         throw StateError('Stale feed video request.');
       }
 
       if (_feedVideoControllers[entry.key] != controller ||
-          _feedVideoControllerPaths[entry.key] != entry.value.url ||
+          _feedVideoControllerPaths[entry.key]?.url != entry.value.url ||
+          _feedVideoControllerPaths[entry.key]?.storage != entry.value.storage ||
           _feedVideoSignature != signature ||
           (isAutoplay && _registeredFeedPostId != postId)) {
         setState(() {
           _feedVideoControllers[entry.key] = controller;
-          _feedVideoControllerPaths[entry.key] = entry.value.url;
+          _feedVideoControllerPaths[entry.key] = entry.value;
           _feedVideoSignature = signature;
           if (isAutoplay) {
             _registeredFeedPostId = postId;
@@ -345,7 +349,7 @@ class _PostCardState extends State<PostCard> {
 
     _videoCache.releaseAll(
       bucket: AppConstants.communityStorageBucket,
-      storagePaths: _feedVideoControllerPaths.values,
+      mediaItems: _feedVideoControllerPaths.values,
     );
 
     _feedVideoControllers.clear();
@@ -1259,7 +1263,7 @@ class _PostCardState extends State<PostCard> {
     AppRouter.push(
       context,
       ImageViewerScreen(
-        imageReferences: imageMediaItems.map((media) => media.url).toList(),
+        mediaItems: imageMediaItems,
         initialIndex: imageIndex,
         heroTagPrefix: heroTagPrefix,
       ),
@@ -1326,9 +1330,7 @@ class _PostCardState extends State<PostCard> {
         VideoViewerScreen(
           controller: controller,
           ownsController: false,
-          thumbnailUrl: _normalizedThumbnailUrl(mediaItem),
-          thumbnailWidth: mediaItem.thumbnailWidth,
-          thumbnailHeight: mediaItem.thumbnailHeight,
+          mediaItem: mediaItem,
         ),
         transition: RouteTransition.fade,
       );
@@ -1385,9 +1387,9 @@ class _PostCardState extends State<PostCard> {
       );
     }
 
-    final image = SupabaseImage(
+    final image = S3CachedImage(
       key: Key(imageReference),
-      imageReference: imageReference,
+      media: mediaItem,
       bucket: AppConstants.communityStorageBucket,
       fit: fit,
       width: width,
@@ -1453,7 +1455,7 @@ class _PostCardState extends State<PostCard> {
 
     return _videoCache.peek(
       bucket: AppConstants.communityStorageBucket,
-      storagePath: mediaItem.url,
+      mediaItem: mediaItem,
     );
   }
 
@@ -1464,13 +1466,14 @@ class _PostCardState extends State<PostCard> {
     BoxFit fit = BoxFit.cover,
   }) {
     final thumbnailReference = _normalizedThumbnailUrl(mediaItem);
+    final thumbnailMedia = mediaItem.thumbnailMedia;
     final fallback = Container(
       width: width,
       height: height,
       color: Colors.black,
     );
 
-    if (thumbnailReference == null) {
+    if (thumbnailReference == null || thumbnailMedia == null) {
       return fallback;
     }
 
@@ -1484,9 +1487,9 @@ class _PostCardState extends State<PostCard> {
       );
     }
 
-    return SupabaseImage(
+    return S3CachedImage(
       key: Key(thumbnailReference),
-      imageReference: thumbnailReference,
+      media: thumbnailMedia,
       bucket: AppConstants.communityStorageBucket,
       fit: fit,
       width: width,

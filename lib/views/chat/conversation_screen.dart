@@ -16,6 +16,7 @@ import 'package:pet_assistant/core/utils/ui_utils.dart';
 import 'package:pet_assistant/injection_container.dart';
 import 'package:pet_assistant/models/conversation_model.dart';
 import 'package:pet_assistant/models/message_model.dart';
+import 'package:pet_assistant/services/cloudflare_storage_service.dart';
 import 'package:pet_assistant/viewmodels/auth_view_model.dart';
 import 'package:pet_assistant/viewmodels/conversations_view_model.dart';
 import 'package:pet_assistant/viewmodels/messages_view_model.dart';
@@ -25,7 +26,7 @@ import 'package:pet_assistant/widgets/action_input_tile.dart';
 import 'package:pet_assistant/widgets/custom_app_bar.dart';
 import 'package:pet_assistant/widgets/link_rich_text.dart';
 import 'package:pet_assistant/widgets/profile_avatar.dart';
-import 'package:pet_assistant/widgets/supabase_image.dart';
+import 'package:pet_assistant/widgets/s3_cached_image.dart';
 import 'package:pet_assistant/views/community/image_viewer_screen.dart';
 
 class ConversationScreen extends StatefulWidget {
@@ -542,7 +543,7 @@ class _ChatScreenState extends State<ConversationScreen> {
   }
 
   bool _isRemotePath(String path) {
-    return path.startsWith('http://') || path.startsWith('https://');
+    return CloudflareStorageService.isRemoteUrl(path);
   }
 
   String _formatMessageTime(DateTime timestamp) {
@@ -808,7 +809,6 @@ class _ChatScreenState extends State<ConversationScreen> {
       builder: (context, constraints) {
         final normalizedUrl = media.url.trim();
         final borderRadius = BorderRadius.circular(12.d);
-        final imageReference = _extractStorageReference(normalizedUrl);
         final storageBucket = _resolveStorageBucket(normalizedUrl);
         final localPreviewPath = media.localPreviewPath;
         final displayHeight = _resolveMessageMediaHeight(
@@ -855,73 +855,51 @@ class _ChatScreenState extends State<ConversationScreen> {
           }
         }
 
-        Widget imageWidget;
-        if (imageReference != null) {
-          imageWidget = buildFrame(
-            SupabaseImage(
-              key: Key(imageReference),
-              imageReference: imageReference,
-              bucket: storageBucket,
+        final imageWidget = buildFrame(
+          S3CachedImage(
+            key: Key(normalizedUrl),
+            media: media,
+            bucket: storageBucket,
+            width: double.infinity,
+            height: displayHeight,
+            fit: BoxFit.cover,
+            placeholder: previewFile != null && previewFile.existsSync()
+                ? Image.file(
+                    previewFile,
+                    width: double.infinity,
+                    height: displayHeight,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return _MessageImagePlaceholder(
+                        width: double.infinity,
+                        height: placeholderHeight,
+                      );
+                    },
+                  )
+                : _MessageImagePlaceholder(
+                    width: double.infinity,
+                    height: placeholderHeight,
+                  ),
+            errorWidget: _MessageImagePlaceholder(
               width: double.infinity,
-              height: displayHeight,
-              fit: BoxFit.cover,
-              placeholder: previewFile != null && previewFile.existsSync()
-                  ? Image.file(
-                      previewFile,
-                      width: double.infinity,
-                      height: displayHeight,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return _MessageImagePlaceholder(
-                          width: double.infinity,
-                          height: placeholderHeight,
-                        );
-                      },
-                    )
-                  : _MessageImagePlaceholder(
-                      width: double.infinity,
-                      height: placeholderHeight,
-                    ),
-              errorWidget: _MessageImagePlaceholder(
-                width: double.infinity,
-                height: placeholderHeight,
-              ),
+              height: placeholderHeight,
             ),
-          );
-        } else {
-          imageWidget = buildFrame(
-            Image.network(
-              normalizedUrl,
-              width: double.infinity,
-              height: displayHeight,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return _MessageImagePlaceholder(
-                  width: double.infinity,
-                  height: placeholderHeight,
-                );
-              },
-            ),
-          );
-        }
-
-        if (imageReference == null) {
-          return imageWidget;
-        }
+          ),
+        );
 
         return GestureDetector(
           onTap: () {
             AppRouter.push(
               context,
               ImageViewerScreen(
-                imageReference: imageReference,
+                mediaItem: media,
                 bucket: storageBucket,
               ),
               transition: RouteTransition.fade,
             );
           },
           child: Hero(
-            tag: 'image_$imageReference',
+            tag: 'image_${media.url}',
             child: imageWidget,
           ),
         );
@@ -950,54 +928,8 @@ class _ChatScreenState extends State<ConversationScreen> {
     return height > 300.h ? 300.h : height;
   }
 
-  String? _extractStorageReference(String mediaUrl) {
-    if (mediaUrl.isEmpty) {
-      return null;
-    }
-
-    if (!_isRemotePath(mediaUrl)) {
-      return mediaUrl;
-    }
-
-    final uri = Uri.tryParse(mediaUrl);
-    if (uri == null) {
-      return null;
-    }
-
-    final pathSegments = uri.pathSegments;
-    for (final bucket in [
-      AppConstants.chatStorageBucket,
-      AppConstants.communityStorageBucket,
-    ]) {
-      final bucketIndex = pathSegments.indexOf(bucket);
-      if (bucketIndex == -1 || bucketIndex >= pathSegments.length - 1) {
-        continue;
-      }
-
-      return Uri.decodeComponent(
-        pathSegments.skip(bucketIndex + 1).join('/'),
-      );
-    }
-
-    return null;
-  }
-
   String _resolveStorageBucket(String mediaUrl) {
-    if (!_isRemotePath(mediaUrl)) {
-      return RegExp(r'^\d+/').hasMatch(mediaUrl) ||
-              mediaUrl.startsWith('${AppConstants.chatStorageBucket}/')
-          ? AppConstants.chatStorageBucket
-          : AppConstants.communityStorageBucket;
-    }
-
-    final uri = Uri.tryParse(mediaUrl);
-    if (uri == null) {
-      return AppConstants.communityStorageBucket;
-    }
-
-    return uri.pathSegments.contains(AppConstants.chatStorageBucket)
-        ? AppConstants.chatStorageBucket
-        : AppConstants.communityStorageBucket;
+    return CloudflareStorageService.resolveLogicalBucketFromReference(mediaUrl);
   }
 }
 

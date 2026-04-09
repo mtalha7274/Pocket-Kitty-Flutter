@@ -109,6 +109,7 @@ class PostRepository {
           width: mediaUpload.width,
           height: mediaUpload.height,
           type: mediaUpload.type,
+          storage: AppConstants.mediaStorageR2,
           thumbnailUrl: thumbnailPath,
           thumbnailHeight: mediaUpload.thumbnailHeight,
           thumbnailWidth: mediaUpload.thumbnailWidth,

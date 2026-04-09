@@ -1,15 +1,17 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:provider/provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../config/theme/base.dart';
-import '../core/constants/app_constants.dart';
 import '../core/extensions/int.dart';
+import '../models/storage_aware_media.dart';
+import '../services/media_url_resolver.dart';
 import '../viewmodels/providers/theme_provider.dart';
 
-class SupabaseImage extends StatefulWidget {
-  final String imageReference;
+class S3CachedImage extends StatefulWidget {
+  final StorageAwareMedia media;
   final String bucket;
   final BoxFit fit;
   final double? width;
@@ -17,9 +19,9 @@ class SupabaseImage extends StatefulWidget {
   final Widget? placeholder;
   final Widget? errorWidget;
 
-  const SupabaseImage({
+  const S3CachedImage({
     super.key,
-    required this.imageReference,
+    required this.media,
     required this.bucket,
     this.fit = BoxFit.cover,
     this.width,
@@ -28,16 +30,7 @@ class SupabaseImage extends StatefulWidget {
     this.errorWidget,
   });
 
-  @override
-  State<SupabaseImage> createState() => _SupabaseImageState();
-}
-
-class _SupabaseImageState extends State<SupabaseImage> {
-  String? _signedUrl;
-  bool _isLoading = true;
-  bool _hasError = false;
-
-  static final CacheManager _cacheManager = CacheManager(
+  static final CacheManager cacheManager = CacheManager(
     Config(
       'supabase_images',
       stalePeriod: const Duration(days: 30),
@@ -45,7 +38,37 @@ class _SupabaseImageState extends State<SupabaseImage> {
     ),
   );
 
+  static String cacheIdentity({
+    required String bucket,
+    required StorageAwareMedia media,
+  }) {
+    final storageKey = media.storage?.trim().toLowerCase() ?? 'legacy';
+    return '$bucket|$storageKey|${media.url.trim()}';
+  }
+
+  static String cacheKey({
+    required String bucket,
+    required StorageAwareMedia media,
+  }) {
+    return 'supabase_${cacheIdentity(bucket: bucket, media: media)}';
+  }
+
+  @override
+  State<S3CachedImage> createState() => _S3CachedImageState();
+}
+
+class _S3CachedImageState extends State<S3CachedImage> {
+  String? _signedUrl;
+  bool _isLoading = true;
+  bool _hasError = false;
+
   static final Map<String, String> _pathCache = {};
+
+  String get _cacheIdentity =>
+      S3CachedImage.cacheIdentity(bucket: widget.bucket, media: widget.media);
+
+  String get _cacheKey =>
+      S3CachedImage.cacheKey(bucket: widget.bucket, media: widget.media);
 
   @override
   void initState() {
@@ -54,18 +77,16 @@ class _SupabaseImageState extends State<SupabaseImage> {
   }
 
   void _loadImageSync() {
-    final cachedPath = _pathCache[widget.imageReference];
+    final cachedPath = _pathCache[_cacheIdentity];
     if (cachedPath != null && File(cachedPath).existsSync()) {
       _signedUrl = cachedPath;
       _isLoading = false;
       return;
     }
 
-    _cacheManager
-        .getFileFromCache('supabase_${widget.imageReference}')
-        .then((cachedFile) {
+    S3CachedImage.cacheManager.getFileFromCache(_cacheKey).then((cachedFile) {
       if (cachedFile != null && cachedFile.file.existsSync()) {
-        _pathCache[widget.imageReference] = cachedFile.file.path;
+        _pathCache[_cacheIdentity] = cachedFile.file.path;
         if (mounted) {
           setState(() {
             _signedUrl = cachedFile.file.path;
@@ -82,33 +103,24 @@ class _SupabaseImageState extends State<SupabaseImage> {
 
   Future<void> _loadImage() async {
     try {
-      final supabase = Supabase.instance.client;
-      final String imageUrl;
-
-      if (widget.bucket == AppConstants.communityStorageBucket) {
-        imageUrl = supabase.storage
-            .from(widget.bucket)
-            .getPublicUrl(widget.imageReference);
-      } else {
-        imageUrl = await supabase.storage.from(widget.bucket).createSignedUrl(
-              widget.imageReference,
-              2592000,
-            );
-      }
-
-      final fileInfo = await _cacheManager.downloadFile(
-        imageUrl,
-        key: 'supabase_${widget.imageReference}',
+      final imageUrl = await MediaUrlResolver.resolveUrl(
+        media: widget.media,
+        bucket: widget.bucket,
       );
 
-      _pathCache[widget.imageReference] = fileInfo.file.path;
+      final fileInfo = await S3CachedImage.cacheManager.downloadFile(
+        imageUrl,
+        key: _cacheKey,
+      );
+
+      _pathCache[_cacheIdentity] = fileInfo.file.path;
       if (mounted) {
         setState(() {
           _signedUrl = fileInfo.file.path;
           _isLoading = false;
         });
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
           _hasError = true;

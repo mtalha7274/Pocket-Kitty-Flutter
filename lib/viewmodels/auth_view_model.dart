@@ -15,6 +15,7 @@ import '../data/repositories/local/auth/auth_repo_local.dart';
 import '../data/repositories/remote/auth/auth_repository.dart';
 import '../data/repositories/remote/storage/storage_repository.dart';
 import '../models/auth_models.dart';
+import '../services/cloudflare_storage_service.dart';
 
 enum _SocialSignInProvider {
   google,
@@ -297,9 +298,10 @@ class AuthViewModel extends ChangeNotifier {
       }
 
       if (uploadResult is DataSuccess) {
-        photoUrl = Supabase.instance.client.storage
-            .from(AppConstants.communityStorageBucket)
-            .getPublicUrl(uploadResult.data!);
+        photoUrl = CloudflareStorageService.buildPublicUrl(
+          bucket: AppConstants.communityStorageBucket,
+          relativePath: uploadResult.data!,
+        );
         photoUrl = '$photoUrl?v=$cacheBuster';
       }
     }

@@ -30,6 +30,7 @@ import 'data/repositories/remote/post_topic/post_topics_repo.dart';
 import 'data/repositories/remote/posts/user_repository.dart';
 import 'data/repositories/remote/storage/storage_repository.dart';
 import 'services/chat_polling_service.dart';
+import 'services/cloudflare_storage_service.dart';
 import 'services/notification_polling_service.dart';
 import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/community_feed_view_model.dart';
@@ -97,10 +98,13 @@ Future<void> initializeDependencies() async {
       () => ChatRepositoryRemote(sl()));
   sl.registerLazySingleton<ChatPollingService>(
       () => ChatPollingService(sl<ChatRepositoryRemote>()));
+  sl.registerLazySingleton<CloudflareStorageService>(
+      () => CloudflareStorageService());
   sl.registerLazySingleton<PostRepository>(() => PostRepository(sl(), sl()));
   sl.registerLazySingleton<TopicsRemoteRepo>(() => TopicsRemoteRepo(sl()));
   sl.registerLazySingleton<UserRepository>(() => UserRepository(sl()));
-  sl.registerLazySingleton<StorageRepository>(() => StorageRepository(sl()));
+  sl.registerLazySingleton<StorageRepository>(
+      () => StorageRepository(sl<CloudflareStorageService>()));
   sl.registerLazySingleton<LocationRepository>(() => LocationRepository(sl()));
   sl.registerLazySingleton<NotificationRepository>(
       () => NotificationRepository(sl()));

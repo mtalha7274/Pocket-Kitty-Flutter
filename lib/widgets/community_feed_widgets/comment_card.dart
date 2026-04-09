@@ -19,7 +19,7 @@ import '../../viewmodels/providers/theme_provider.dart';
 import '../../views/community/user_profile_screen.dart';
 import '../../widgets/link_rich_text.dart';
 import '../../widgets/profile_avatar.dart';
-import '../../widgets/supabase_image.dart';
+import '../../widgets/s3_cached_image.dart';
 import '../../widgets/translated_text.dart';
 import '../../widgets/user_tier_badge.dart';
 import '../../../views/community/image_viewer_screen.dart';
@@ -255,7 +255,7 @@ class CommentCard extends StatelessWidget {
         AppRouter.push(
           context,
           ImageViewerScreen(
-            imageReferences: imageMediaItems.map((m) => m.url).toList(),
+            mediaItems: imageMediaItems,
             initialIndex: imageIndex,
           ),
           transition: RouteTransition.fade,
@@ -272,9 +272,9 @@ class CommentCard extends StatelessWidget {
                   height: displayHeight,
                   fit: BoxFit.cover,
                 )
-              : SupabaseImage(
+              : S3CachedImage(
                   key: Key(imageUrl),
-                  imageReference: imageUrl,
+                  media: mediaItem,
                   bucket: AppConstants.communityStorageBucket,
                   width: double.infinity,
                   height: displayHeight,
@@ -296,6 +296,7 @@ class CommentCard extends StatelessWidget {
     PostMedia mediaItem,
   ) {
     final thumbnailReference = mediaItem.thumbnailUrl;
+    final thumbnailMedia = mediaItem.thumbnailMedia;
     double? displayHeight;
     if (mediaItem.height != null && mediaItem.width != null) {
       final aspect = mediaItem.width! / mediaItem.height!;
@@ -327,10 +328,10 @@ class CommentCard extends StatelessWidget {
                 errorBuilder: (context, error, stackTrace) => placeholder,
               )
             : placeholder)
-        : (thumbnailReference != null
-            ? SupabaseImage(
+        : (thumbnailReference != null && thumbnailMedia != null
+            ? S3CachedImage(
                 key: Key(thumbnailReference),
-                imageReference: thumbnailReference,
+                media: thumbnailMedia,
                 bucket: AppConstants.communityStorageBucket,
                 width: double.infinity,
                 height: displayHeight,
@@ -388,7 +389,7 @@ class CommentCard extends StatelessWidget {
       controller =
           await CommunityVideoControllerCache.instance.acquireConfigured(
         bucket: AppConstants.communityStorageBucket,
-        storagePath: mediaItem.url,
+        mediaItem: mediaItem,
         volume: 1,
       );
       if (isLoadingDialogVisible) {
@@ -405,9 +406,7 @@ class CommentCard extends StatelessWidget {
         VideoViewerScreen(
           controller: controller,
           ownsController: false,
-          thumbnailUrl: mediaItem.thumbnailUrl,
-          thumbnailWidth: mediaItem.thumbnailWidth,
-          thumbnailHeight: mediaItem.thumbnailHeight,
+          mediaItem: mediaItem,
         ),
         transition: RouteTransition.fade,
       );
@@ -421,7 +420,7 @@ class CommentCard extends StatelessWidget {
       if (controller != null) {
         CommunityVideoControllerCache.instance.release(
           bucket: AppConstants.communityStorageBucket,
-          storagePath: mediaItem.url,
+          mediaItem: mediaItem,
         );
       }
     }

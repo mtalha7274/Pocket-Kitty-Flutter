@@ -178,7 +178,7 @@ class ChatRepositoryRemote {
           params: {
             'p_conversation_id': conversationId,
             'p_content': normalizedContent,
-            'p_media_url': normalizedMedia?.toJson(),
+            'p_media_url': normalizedMedia?.toDatabaseValue(),
           },
         );
 

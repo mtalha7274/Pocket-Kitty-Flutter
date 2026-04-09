@@ -228,7 +228,10 @@ class MessagesViewModel extends ChangeNotifier {
       optimisticMessage: optimisticMessage,
       conversationId: activeConversationId,
       senderId: senderId,
-      media: optimisticMedia.copyWith(url: uploadResult.data!),
+      media: optimisticMedia.copyWith(
+        url: uploadResult.data!,
+        storage: AppConstants.mediaStorageR2,
+      ),
       uploadedFilePath: uploadResult.data,
       resetUploadingMedia: true,
     );

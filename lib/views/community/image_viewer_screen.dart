@@ -13,29 +13,29 @@ import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
 import '../../core/utils/helpers.dart';
 import '../../core/utils/ui_utils.dart';
+import '../../models/storage_aware_media.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/custom_app_bar.dart';
-import '../../widgets/supabase_image.dart';
+import '../../widgets/s3_cached_image.dart';
 
 class ImageViewerScreen extends StatefulWidget {
-  final List<String> imageReferences;
+  final List<StorageAwareMedia> mediaItems;
   final int initialIndex;
   final String heroTagPrefix;
   final String bucket;
 
   ImageViewerScreen({
     super.key,
-    String? imageReference,
-    List<String>? imageReferences,
+    StorageAwareMedia? mediaItem,
+    List<StorageAwareMedia>? mediaItems,
     this.initialIndex = 0,
     this.heroTagPrefix = 'image_',
     this.bucket = AppConstants.communityStorageBucket,
   })  : assert(
-          imageReference != null ||
-              (imageReferences != null && imageReferences.isNotEmpty),
+          mediaItem != null || (mediaItems != null && mediaItems.isNotEmpty),
         ),
-        imageReferences = imageReferences ??
-            (imageReference != null ? <String>[imageReference] : const []);
+        mediaItems =
+            mediaItems ?? (mediaItem != null ? <StorageAwareMedia>[mediaItem] : const []);
 
   @override
   State<ImageViewerScreen> createState() => _ImageViewerScreenState();
@@ -62,13 +62,13 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
 
   static const double _dismissDragThreshold = 48.0;
 
-  String get _currentImageReference => widget.imageReferences[_currentIndex];
+  StorageAwareMedia get _currentMedia => widget.mediaItems[_currentIndex];
 
   @override
   void initState() {
     super.initState();
 
-    final maxIndex = widget.imageReferences.length - 1;
+    final maxIndex = widget.mediaItems.length - 1;
     _currentIndex = widget.initialIndex.clamp(0, maxIndex);
     _displayIndex = _currentIndex;
     _pageController = PageController(initialPage: _currentIndex);
@@ -175,7 +175,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
 
     final settledIndex = page.round().clamp(
           0,
-          widget.imageReferences.length - 1,
+          widget.mediaItems.length - 1,
         );
     final isSettled = (page - settledIndex).abs() < 0.0001;
 
@@ -287,7 +287,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
               onLeftTap: () => AppRouter.pop(context),
               rightAction: _buildMoreMenu(context, theme),
               showBottomBorder: false,
-              title: '${_displayIndex + 1}/${widget.imageReferences.length}',
+              title: '${_displayIndex + 1}/${widget.mediaItems.length}',
               titleColor: Colors.white,
             ),
             Expanded(
@@ -308,14 +308,14 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
                     onNotification: _onPageScrollNotification,
                     child: PageView.builder(
                       controller: _pageController,
-                      itemCount: widget.imageReferences.length,
+                      itemCount: widget.mediaItems.length,
                       onPageChanged: _onPageChanged,
                       itemBuilder: (context, index) {
-                        final imageReference = widget.imageReferences[index];
+                        final mediaItem = widget.mediaItems[index];
                         final isCurrentPage = index == _currentIndex;
 
                         if (!isCurrentPage) {
-                          return _buildStaticImagePage(imageReference);
+                          return _buildStaticImagePage(mediaItem);
                         }
 
                         return InteractiveViewer(
@@ -328,7 +328,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
                           onInteractionEnd: _onInteractionEnd,
                           child: GestureDetector(
                             onDoubleTapDown: _handleDoubleTap,
-                            child: _buildStaticImagePage(imageReference),
+                            child: _buildStaticImagePage(mediaItem),
                           ),
                         );
                       },
@@ -343,13 +343,13 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
     );
   }
 
-  Widget _buildStaticImagePage(String imageReference) {
+  Widget _buildStaticImagePage(StorageAwareMedia mediaItem) {
     return Center(
       child: Hero(
-        tag: '${widget.heroTagPrefix}$imageReference',
-        child: SupabaseImage(
-          key: Key(imageReference),
-          imageReference: imageReference,
+        tag: '${widget.heroTagPrefix}${mediaItem.url}',
+        child: S3CachedImage(
+          key: Key(mediaItem.url),
+          media: mediaItem,
           bucket: widget.bucket,
         ),
       ),
@@ -396,15 +396,21 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
         ),
       );
 
-      final imageReference = _currentImageReference;
+      final currentMedia = _currentMedia;
 
       final cachedFile = await cacheManager.getFileFromCache(
-        'supabase_$imageReference',
+        S3CachedImage.cacheKey(
+          bucket: widget.bucket,
+          media: currentMedia,
+        ),
       );
 
       if (cachedFile != null && cachedFile.file.existsSync()) {
         final imageBytes = await cachedFile.file.readAsBytes();
-        final fileName = imageReference.split('/').last;
+        final uri = Uri.tryParse(currentMedia.url);
+        final fileName = uri != null && uri.pathSegments.isNotEmpty
+            ? uri.pathSegments.last
+            : currentMedia.url.split('/').last;
         final result = await ImageGallerySaverPlus.saveImage(
           imageBytes,
           quality: 100,

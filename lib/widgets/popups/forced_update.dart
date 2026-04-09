@@ -7,14 +7,14 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/utils/helpers.dart';
 
-import '../../config/config.dart';
+import '../../config/app_config.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/services/firebase_remote_config.dart';
 import '../../core/services/force_update.dart';
 import '../../injection_container.dart';
 import '../../viewmodels/providers/info_provider.dart';
-import '../../viewmodels/theme_provider.dart';
+import '../../viewmodels/providers/theme_provider.dart';
 import '../translated_text.dart';
 
 class ForcedUpdate extends StatefulWidget {
@@ -130,8 +130,9 @@ class _ForcedUpdateState extends State<ForcedUpdate> {
   }
 
   void onUpdate() async {
-    final url =
-        Platform.isAndroid ? Config.appPlaystoreUrl : Config.appAppstoreUrl;
+    final url = Platform.isAndroid
+        ? AppConfig.appPlaystoreUrl
+        : AppConfig.appAppstoreUrl;
     try {
       await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     } catch (e) {

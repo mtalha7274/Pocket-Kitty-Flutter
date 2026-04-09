@@ -1,2 +1,8 @@
-Do not add comments in code unless explicitly requested by the user.
-
+- Do not add comments in code unless explicitly requested by the user.
+- Use padding, gap, and font size constants from `lib/core/constants/app_constants.dart`
+- Use `.h`, `.w`, `.f`, `.r` extensions from `lib/core/extensions/double.dart` and `lib/core/extensions/int.dart` for all sizing, gaps, and paddings
+- Use `lib/config/router/app_router.dart` for navigation (use `AppRouter.pop()` for back navigation)
+- Add all user-facing texts to `assets/translations/translations.csv` and `lib/core/constants/view_constants.dart`, then use `lib/widgets/translated_text.dart` widget
+- Do not use `fontFamily` in TextStyle as it's already set in the theme
+- Use theme colors via `context.theme` extension from `lib/core/extensions/context.dart` and if opacity required, dont use withOpacity, instead use withAlpha
+- Add new strings in `assets/translations/translations.csv` and `lib/core/constants/view_constants.dart` and colors in `lib/config/theme` folder

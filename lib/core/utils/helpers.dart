@@ -3,23 +3,29 @@ import 'package:keyboard_actions/keyboard_actions.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../config/config.dart';
+import '../../config/app_config.dart';
 import '../../main.dart';
 import '../../viewmodels/providers/info_provider.dart';
 import '../constants/app_constants.dart';
 import '../constants/view_constants.dart';
-import 'ui.dart';
+import 'ui_utils.dart';
 
 KeyboardActionsConfig keyboardActionbuildConfig(
-    BuildContext context, List<FocusNode> nodes) {
+  BuildContext context,
+  List<FocusNode> nodes, {
+  bool showArrows = true,
+}) {
   return KeyboardActionsConfig(
-      keyboardActionsPlatform: KeyboardActionsPlatform.ALL,
-      keyboardBarColor: Colors.grey[200],
-      nextFocus: true,
-      actions: nodes
-          .map((node) => KeyboardActionsItem(
-              focusNode: node, displayDoneButton: true, displayArrows: false))
-          .toList());
+    keyboardActionsPlatform: KeyboardActionsPlatform.ALL,
+    nextFocus: true,
+    actions: nodes
+        .map((node) => KeyboardActionsItem(
+              focusNode: node,
+              displayDoneButton: true,
+              displayArrows: showArrows && nodes.length > 1,
+            ))
+        .toList(),
+  );
 }
 
 String? encodeQueryParameters(Map<String, String> params) {
@@ -42,7 +48,7 @@ void contactUs() async {
                   'Device: ${deviceInfo.deviceName}\n App Version: ${deviceInfo.appVersion}\n Build Number: ${deviceInfo.buildNumber}\n OS Version: ${deviceInfo.osVersion}\n Country: ${deviceInfo.country}\n\n',
             }),
       scheme: AppConstants.emailScheme,
-      path: Config.contactUsEmail);
+      path: AppConfig.contactUsEmail);
 
   try {
     await launchUrl(emailLaunchUri, mode: LaunchMode.externalApplication);
@@ -52,8 +58,22 @@ void contactUs() async {
   }
 }
 
-void printLog(Object? message, {String prefix = Config.logPrefix}) {
+void printLog(Object? message, {String prefix = AppConfig.logPrefix}) {
   debugPrint('$prefix ${message ?? ''}');
+}
+
+Future<void> openUrl(String url) async {
+  final uri = Uri.tryParse(url);
+  if (uri == null) {
+    printLog('Invalid URL: $url');
+    return;
+  }
+
+  try {
+    await launchUrl(uri, mode: LaunchMode.platformDefault);
+  } catch (e) {
+    printLog('Error launching url: $e');
+  }
 }
 
 String getCallerFunctionName() {
@@ -61,4 +81,12 @@ String getCallerFunctionName() {
   final callerLine = traceLines.length > 2 ? traceLines[2] : '';
   final match = RegExp(r'#\d+\s+([^\s]+)').firstMatch(callerLine);
   return match?.group(1) ?? 'unknown_function';
+}
+
+double? jsonToDouble(dynamic value) {
+  if (value == null) return null;
+  if (value is double) return value;
+  if (value is int) return value.toDouble();
+  if (value is num) return value.toDouble();
+  return null;
 }

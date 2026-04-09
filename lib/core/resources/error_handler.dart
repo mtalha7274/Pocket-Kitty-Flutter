@@ -1,93 +1,90 @@
 import 'dart:async';
 
+import 'package:easy_localization/easy_localization.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../constants/view_constants.dart';
 import '../utils/helpers.dart';
 import 'custom_exceptions.dart';
 import 'data_state.dart';
 
 class ErrorHandler {
-  /// Handles network requests and catches common API-related exceptions gracefully.
-  ///
-  /// This method wraps your API calls in a consistent error-handling flow that:
-  /// - Catches and classifies known exception types.
-  /// - Returns a [DataState] to indicate success or failure.
-  /// - Logs errors to the console for debugging.
-  ///
-  /// ---
-  ///
-  /// Parameters:
-  ///
-  /// [caller]
-  /// - *(Optional)* A string representing the function or location that initiated the request.
-  /// - Used for logging and debugging context.
-  ///
-  /// [fetch]
-  /// - *(Required)* A function that returns a `Future` of the desired data.
-  /// - Should represent the actual network/API call.
-  ///
-  /// ---
-  ///
-  /// Handles the following exceptions:
-  ///
-  /// - [RestfulRequestException]:
-  ///   Thrown when a network request fails unexpectedly—e.g., no internet,
-  ///   timeout, or non-200 HTTP status code with no valid error body.
-  ///
-  /// - [InvalidServerResponseException]:
-  ///   Triggered when the server responds with a format that cannot be parsed correctly
-  ///   (e.g., HTML page instead of JSON).
-  ///
-  /// - [ErrorMessageFromServer]:
-  ///   A custom error thrown when the server intentionally returns a known failure
-  ///   along with an informative error message (e.g., validation error).
-  ///
-  /// - [catch-all Exception]:
-  ///   Catches any unanticipated exceptions and converts them into a generic failure message.
-  ///
-  /// ---
-  ///
-  /// Returns:
-  /// - A [DataSuccess<T>] containing the parsed result on success.
-  /// - A [DataFailed] with an error message on failure.
-  ///
-  /// [timeout]
-  /// - *(Optional)* The maximum duration to wait for the request to complete.
-  /// - Defaults to 30 seconds.
-  /// - If the request exceeds this duration, a timeout error will be returned.
+  static String get defaultCatchPhrase => ViewConstants.somethingWentWrong.tr();
+
+  static String resolveErrorMessage(String? errorMessage) {
+    final trimmedMessage = errorMessage?.trim();
+    if (trimmedMessage == null || trimmedMessage.isEmpty) {
+      return defaultCatchPhrase;
+    }
+
+    final translatedMessage = trimmedMessage.tr();
+    if (_isUnclearErrorMessage(trimmedMessage) ||
+        _isUnclearErrorMessage(translatedMessage)) {
+      return defaultCatchPhrase;
+    }
+
+    return translatedMessage;
+  }
+
   static Future<DataState<T>> onNetworkRequest<T>({
     required Future<dynamic> Function() fetch,
-    Duration timeout = const Duration(seconds: 30),
+    Duration? timeout = const Duration(seconds: 60),
   }) async {
     try {
-      final response = await fetch().timeout(
-        timeout,
-        onTimeout: () => throw TimeoutException(ViewConstants.requestTimeout),
-      ) as T;
+      final future = fetch();
+      final response = (timeout == null
+              ? await future
+              : await future.timeout(
+                  timeout,
+                  onTimeout: () =>
+                      throw TimeoutException(ViewConstants.requestTimeout),
+                ))
+          as T;
       return DataSuccess<T>(response);
     } on TimeoutException catch (e, s) {
-      final errorMessage = e.message!;
+      final errorMessage = resolveErrorMessage(e.message);
       _showErrorInConsole(error: errorMessage, stackTrace: s);
       return DataFailed(errorMessage);
-    } on RestfulRequestException catch (e, s) {
-      final errorMessage = e.message;
-      _showErrorInConsole(error: e.error, stackTrace: s);
+    } on CustomException catch (e, s) {
+      final errorMessage = resolveErrorMessage(e.message);
+      final errorToLog = e.error ?? e.message;
+      _showErrorInConsole(error: errorToLog, stackTrace: e.stackTrace ?? s);
       return DataFailed(errorMessage);
-    } on InvalidServerResponseException catch (e, s) {
-      final errorMessage = e.message;
-      _showErrorInConsole(error: e.error, stackTrace: s);
-      return DataFailed(errorMessage);
-    } on ErrorMessageFromServer catch (e, s) {
-      final errorMessage = e.message;
-      _showErrorInConsole(error: errorMessage, stackTrace: s);
-      return DataFailed(errorMessage);
+    } on PostgrestException catch (e, s) {
+      _showErrorInConsole(
+        error: 'PostgrestException: ${e.message}'
+            '\nCode: ${e.code}'
+            '\nDetails: ${e.details}'
+            '\nHint: ${e.hint}',
+        stackTrace: s,
+      );
+      return DataFailed(defaultCatchPhrase);
+    } on StorageException catch (e, s) {
+      _showErrorInConsole(
+        error: 'StorageException: ${e.message}'
+            '\nError: ${e.error}'
+            '\nStatusCode: ${e.statusCode}',
+        stackTrace: s,
+      );
+      return DataFailed(defaultCatchPhrase);
     } catch (e, s) {
-      final error = e.toString();
-      _showErrorInConsole(error: error, stackTrace: s);
-      return DataFailed(error);
+      final rawError = e.toString();
+      final errorMessage = resolveErrorMessage(rawError);
+      _showErrorInConsole(error: rawError, stackTrace: s);
+      return DataFailed(errorMessage);
     }
   }
 
-  /// Logs errors to the console with function context, error message, and stack trace.
+  static bool _isUnclearErrorMessage(String errorMessage) {
+    return errorMessage.startsWith('{') ||
+        errorMessage.startsWith('[') ||
+        errorMessage.contains('FormatException') ||
+        errorMessage.contains("type '") ||
+        errorMessage.contains('Exception:') ||
+        errorMessage.startsWith('Instance of ') ||
+        errorMessage.startsWith('Unhandled exception');
+  }
+
   static void _showErrorInConsole<T>({
     error,
     stackTrace,

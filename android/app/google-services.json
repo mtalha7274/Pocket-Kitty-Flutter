@@ -1,0 +1,62 @@
+{
+  "project_info": {
+    "project_number": "867369831732",
+    "project_id": "pocket-kitty",
+    "storage_bucket": "pocket-kitty.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:867369831732:android:54aa7f5c85eb78c5ff6961",
+        "android_client_info": {
+          "package_name": "com.thepocketkitty.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "867369831732-9ikbr8qqabm3nqvu6vbp7vah1ihjchke.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.thepocketkitty.app",
+            "certificate_hash": "3aa8349cf65c100b1730196b6c0e009bca1b1d35"
+          }
+        },
+        {
+          "client_id": "867369831732-e6r92a94rae11tq4s7o9o9vnf5u6sc61.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.thepocketkitty.app",
+            "certificate_hash": "90d65f9f12287950950036d9a86dd4a9cf62e4ef"
+          }
+        },
+        {
+          "client_id": "867369831732-ri4kk1ntfj3c9vanbhu3kv3cb9h932ec.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCi8uc9hyhZHhyELI7eLAQAEyGcSMpL85s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "867369831732-ri4kk1ntfj3c9vanbhu3kv3cb9h932ec.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "867369831732-ihtmrgo9knu54u4gn8iv24r3mmm1j4s7.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.thepocketkitty.app"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -18,6 +18,7 @@ import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
 import '../../core/utils/enums.dart';
 import '../../data/repositories/remote/posts/post_repository.dart';
+import '../../data/repositories/remote/posts/user_repository.dart';
 import '../../data/repositories/remote/storage/storage_repository.dart';
 import '../../injection_container.dart';
 import '../../models/post_models.dart';
@@ -96,6 +97,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
       locationRepoLocal: sl(),
       topicsLocalRepo: sl(),
       topicsRemoteRepo: sl(),
+      userRepository: sl<UserRepository>(),
       postId: widget.postId,
       notificationType: widget.notificationType,
       targetCommentId: widget.targetCommentId,
@@ -1145,6 +1147,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
       authorId: appUser?.id ?? 0,
       authorName: appUser?.name,
       authorPhotoUrl: appUser?.photoUrl,
+      authorTier: appUser?.tier ?? UserTier.free,
       parentId: parentId,
       content: content,
       mediaUrls: localMedia,

@@ -7,10 +7,8 @@ import '../../core/constants/app_constants.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
-import '../../core/utils/enums.dart';
 import '../../injection_container.dart';
 import '../../models/auth_models.dart';
-import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/location_search_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
@@ -20,12 +18,19 @@ import '../../widgets/translated_text.dart';
 import 'package:pet_assistant/views/mixins/search_debounce_mixin.dart';
 import 'package:provider/provider.dart';
 
+enum LocationSearchMode {
+  profile,
+  filter,
+}
+
 class LocationSearchScreen extends StatefulWidget {
   final CommunityFeedViewModel? communityFeedViewModel;
+  final LocationSearchMode mode;
 
   const LocationSearchScreen({
     super.key,
     this.communityFeedViewModel,
+    this.mode = LocationSearchMode.profile,
   });
 
   @override
@@ -37,16 +42,11 @@ class _LocationSearchScreenState extends State<LocationSearchScreen>
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   late final LocationSearchViewModel _viewModel;
-  late final AuthViewModel authViewModel;
-  late final CommunityFeedViewModel communityFeedViewModel;
 
   @override
   void initState() {
     super.initState();
     _viewModel = sl<LocationSearchViewModel>();
-    authViewModel = context.read<AuthViewModel>();
-    communityFeedViewModel =
-        widget.communityFeedViewModel ?? context.read<CommunityFeedViewModel>();
     _searchController.addListener(_onSearchChanged);
   }
 
@@ -74,9 +74,14 @@ class _LocationSearchScreenState extends State<LocationSearchScreen>
 
   void _selectLocation(AppUserLocation location) {
     _viewModel.addToRecentSearches(location);
-    authViewModel
-        .updateAppUser(authViewModel.appUser!.copyWith(location: location));
-    communityFeedViewModel.setLocationType(LocationType.city);
+    if (widget.mode == LocationSearchMode.filter) {
+      final communityFeedViewModel = widget.communityFeedViewModel ??
+          context.read<CommunityFeedViewModel>();
+      communityFeedViewModel.setCommunityLocation(location);
+      AppRouter.pop(context, location);
+      return;
+    }
+
     AppRouter.pop(context, location);
   }
 
@@ -96,9 +101,7 @@ class _LocationSearchScreenState extends State<LocationSearchScreen>
           bottom: false,
           child: Column(
             children: [
-              CustomAppBar(
-                title: ViewConstants.searchLocation,
-              ),
+              CustomAppBar(title: ViewConstants.selectLocation),
               Padding(
                 padding: EdgeInsets.only(
                   left: AppConstants.gap16Px.w,

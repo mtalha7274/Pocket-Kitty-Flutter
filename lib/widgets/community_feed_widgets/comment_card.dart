@@ -16,10 +16,12 @@ import '../../core/utils/time_utils.dart';
 import '../../core/utils/ui_utils.dart';
 import '../../models/post_models.dart';
 import '../../viewmodels/providers/theme_provider.dart';
+import '../../views/community/user_profile_screen.dart';
 import '../../widgets/link_rich_text.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/supabase_image.dart';
 import '../../widgets/translated_text.dart';
+import '../../widgets/user_tier_badge.dart';
 import '../../../views/community/image_viewer_screen.dart';
 import '../../../views/feed/video_viewer_screen.dart';
 
@@ -40,6 +42,18 @@ class CommentCard extends StatelessWidget {
     this.onReplyTap,
     this.onMoreTap,
   });
+
+  void _openAuthorProfile(BuildContext context) {
+    AppRouter.push(
+      context,
+      UserProfileScreen(
+        id: comment.authorId,
+        name: authorName,
+        photoUrl: authorPhotoUrl,
+        authorTier: comment.authorTier,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -63,9 +77,12 @@ class CommentCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ProfileAvatar(
-                url: authorPhotoUrl,
-                size: 36.d,
+              GestureDetector(
+                onTap: () => _openAuthorProfile(context),
+                child: ProfileAvatar(
+                  url: authorPhotoUrl,
+                  size: 36.d,
+                ),
               ),
               SizedBox(width: AppConstants.gap12Px.w),
               Expanded(
@@ -75,29 +92,42 @@ class CommentCard extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
-                            children: [
-                              Text(
-                                authorName,
-                                overflow: TextOverflow.ellipsis,
-                                maxLines: 1,
-                                style: TextStyle(
-                                  fontSize: AppConstants.font14Px.f,
-                                  fontWeight: FontWeight.bold,
-                                  color: theme.primaryText,
+                          child: GestureDetector(
+                            onTap: () => _openAuthorProfile(context),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                Flexible(
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          authorName,
+                                          overflow: TextOverflow.ellipsis,
+                                          maxLines: 1,
+                                          style: TextStyle(
+                                            fontSize: AppConstants.font14Px.f,
+                                            fontWeight: FontWeight.bold,
+                                            color: theme.primaryText,
+                                          ),
+                                        ),
+                                      ),
+                                      UserTierBadge(tier: comment.authorTier),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              SizedBox(width: AppConstants.gap6Px.w),
-                              Text(
-                                "• $timeAgo",
-                                style: TextStyle(
-                                  fontSize: AppConstants.font12Px.f,
-                                  color: theme.subText,
+                                SizedBox(width: AppConstants.gap6Px.w),
+                                Text(
+                                  "• $timeAgo",
+                                  style: TextStyle(
+                                    fontSize: AppConstants.font12Px.f,
+                                    color: theme.subText,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                         if (onMoreTap != null && !comment.isUploading)
@@ -162,7 +192,7 @@ class CommentCard extends StatelessWidget {
                                   child: ColorFiltered(
                                     key: ValueKey<bool>(isLiked),
                                     colorFilter: ColorFilter.mode(
-                                      isLiked ? theme.primary : theme.subText,
+                                      isLiked ? theme.like : theme.subText,
                                       BlendMode.srcIn,
                                     ),
                                     child: Image.asset(
@@ -179,7 +209,7 @@ class CommentCard extends StatelessWidget {
                                   likesCount.toString(),
                                   style: TextStyle(
                                     fontSize: AppConstants.font12Px.f,
-                                    fontWeight: FontWeight.w500,
+                                    fontWeight: FontWeight.bold,
                                     color: theme.subText,
                                   ),
                                 ),

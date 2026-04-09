@@ -21,6 +21,7 @@ class TopicsLocalRepo {
       key: _topicsLastUpdatedKey,
       value: DateTime.now().toUtc().toIso8601String(),
     );
+    await _syncRecentSelectionsWithTopics(topics);
   }
 
   List<PostTopicModel>? getTopics() {
@@ -129,5 +130,98 @@ class TopicsLocalRepo {
     }
 
     return lhs.slug == rhs.slug;
+  }
+
+  Future<void> _syncRecentSelectionsWithTopics(
+    List<PostTopicModel> topics,
+  ) async {
+    final recentSelections = getRecentSelections();
+    if (recentSelections.isEmpty) {
+      return;
+    }
+
+    final topicsById = <int, PostTopicModel>{};
+    final topicsBySlug = <String, PostTopicModel>{};
+
+    for (final topic in topics) {
+      final id = topic.id;
+      if (id != null) {
+        topicsById[id] = topic;
+      }
+      topicsBySlug[topic.slug] = topic;
+    }
+
+    final syncedSelections = <PostTopicModel>[];
+    for (final selection in recentSelections) {
+      final matchedTopic = _findTopicMatch(
+        selection,
+        topicsById: topicsById,
+        topicsBySlug: topicsBySlug,
+      );
+      if (matchedTopic != null) {
+        syncedSelections.add(matchedTopic);
+      }
+    }
+
+    if (_topicListsMatch(recentSelections, syncedSelections)) {
+      return;
+    }
+
+    await _saveTopicList(
+      key: AppConstants.recentTopicSelections,
+      topics: syncedSelections,
+    );
+  }
+
+  PostTopicModel? _findTopicMatch(
+    PostTopicModel selection, {
+    required Map<int, PostTopicModel> topicsById,
+    required Map<String, PostTopicModel> topicsBySlug,
+  }) {
+    final id = selection.id;
+    if (id != null) {
+      final topicById = topicsById[id];
+      if (topicById != null) {
+        return topicById;
+      }
+    }
+
+    return topicsBySlug[selection.slug];
+  }
+
+  bool _topicListsMatch(
+    List<PostTopicModel> lhs,
+    List<PostTopicModel> rhs,
+  ) {
+    if (lhs.length != rhs.length) {
+      return false;
+    }
+
+    for (var index = 0; index < lhs.length; index++) {
+      if (!_topicsMatchExactly(lhs[index], rhs[index])) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  bool _topicsMatchExactly(PostTopicModel lhs, PostTopicModel rhs) {
+    return lhs.id == rhs.id &&
+        lhs.name == rhs.name &&
+        lhs.slug == rhs.slug &&
+        lhs.description == rhs.description &&
+        lhs.postCount == rhs.postCount &&
+        lhs.isOfficial == rhs.isOfficial &&
+        lhs.createdBy == rhs.createdBy &&
+        _datesMatch(lhs.createdAt, rhs.createdAt);
+  }
+
+  bool _datesMatch(DateTime? lhs, DateTime? rhs) {
+    if (lhs == null || rhs == null) {
+      return lhs == rhs;
+    }
+
+    return lhs.isAtSameMomentAs(rhs);
   }
 }

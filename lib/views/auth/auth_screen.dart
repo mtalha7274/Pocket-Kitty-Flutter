@@ -31,6 +31,7 @@ class AuthScreen extends StatefulWidget {
 class _AuthScreenState extends State<AuthScreen> {
   late final theme = context.read<ThemeProvider>().baseTheme;
   late final AuthViewModel _authViewModel;
+  bool _hasAcceptedLegalTerms = false;
 
   @override
   void initState() {
@@ -129,11 +130,11 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               Column(
                 children: [
+                  _buildAgreementRow(),
+                  Gap(AppConstants.gap24Px.h),
                   _buildGoogleButton(authViewModel),
                   Gap(AppConstants.gap16Px.h),
                   _buildAppleButton(authViewModel),
-                  Gap(AppConstants.gap32Px.h),
-                  _buildTermsText(),
                   Gap(AppConstants.gap16Px.h),
                 ],
               ),
@@ -145,19 +146,19 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Widget _buildGoogleButton(AuthViewModel authViewModel) {
-    final isBusy = authViewModel.isLoading;
+    final isEnabled = _isSignInEnabled(authViewModel);
     final isLoading = authViewModel.isGoogleSignInLoading;
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: isBusy ? null : () => _onGoogleButtonTap(authViewModel),
+        onTap: isEnabled ? () => _onGoogleButtonTap(authViewModel) : null,
         borderRadius: BorderRadius.circular(12.0),
         child: Container(
           width: double.infinity,
           height: 56.h,
           padding: EdgeInsets.symmetric(horizontal: AppConstants.gap24Px.w),
           decoration: BoxDecoration(
-            color: isBusy ? theme.surface.withAlpha(128) : theme.surface,
+            color: isEnabled ? theme.surface : theme.surface.withAlpha(170),
             borderRadius: BorderRadius.circular(12.0),
             border: Border.all(
               color: theme.inputBorder,
@@ -191,9 +192,9 @@ class _AuthScreenState extends State<AuthScreen> {
                 style: TextStyle(
                   fontSize: AppConstants.font16Px.f,
                   fontWeight: FontWeight.w600,
-                  color: isBusy
-                      ? theme.primaryText.withAlpha(128)
-                      : theme.primaryText,
+                  color: isEnabled
+                      ? theme.primaryText
+                      : theme.primaryText.withAlpha(150),
                 ),
               ),
             ],
@@ -204,19 +205,19 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Widget _buildAppleButton(AuthViewModel authViewModel) {
-    final isBusy = authViewModel.isLoading;
+    final isEnabled = _isSignInEnabled(authViewModel);
     final isLoading = authViewModel.isAppleSignInLoading;
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: isBusy ? null : () => _onAppleButtonTap(authViewModel),
+        onTap: isEnabled ? () => _onAppleButtonTap(authViewModel) : null,
         borderRadius: BorderRadius.circular(12.0),
         child: Container(
           width: double.infinity,
           height: 56.h,
           padding: EdgeInsets.symmetric(horizontal: 24.w),
           decoration: BoxDecoration(
-            color: isBusy ? Colors.black.withAlpha(180) : Colors.black,
+            color: isEnabled ? Colors.black : Colors.black.withAlpha(150),
             borderRadius: BorderRadius.circular(12.0),
             boxShadow: [
               BoxShadow(
@@ -246,8 +247,9 @@ class _AuthScreenState extends State<AuthScreen> {
                 style: TextStyle(
                   fontSize: AppConstants.font16Px.f,
                   fontWeight: FontWeight.w600,
-                  color:
-                      isBusy ? theme.onPrimary.withAlpha(180) : theme.onPrimary,
+                  color: isEnabled
+                      ? theme.onPrimary
+                      : theme.onPrimary.withAlpha(170),
                 ),
               ),
             ],
@@ -273,73 +275,97 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  Widget _buildTermsText() {
-    final youAgreeText = ViewConstants.youAgreeToOur.tr();
-    final parts = youAgreeText.split('{}');
-
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 16.w),
-      child: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(
-              text: "${ViewConstants.termsAgreement.tr()} ",
-              style: TextStyle(
-                fontSize: AppConstants.font12Px.f,
-                color: theme.subText,
-              ),
-            ),
-            if (parts.isNotEmpty)
-              TextSpan(
-                text: parts[0],
-                style: TextStyle(
-                  fontSize: AppConstants.font12Px.f,
-                  color: theme.subText,
-                ),
-              ),
-            TextSpan(
-              text: ViewConstants.termsAndConditions.tr(),
-              style: TextStyle(
-                fontSize: AppConstants.font12Px.f,
-                color: theme.primaryText,
-                decoration: TextDecoration.underline,
-                fontWeight: FontWeight.w500,
-              ),
-              recognizer: TapGestureRecognizer()
-                ..onTap = () {
-                  if (AppConfig.termsOfUseUrl.isNotEmpty) {
-                    openUrl(AppConfig.termsOfUseUrl);
-                  }
-                },
-            ),
-            if (parts.length > 1)
-              TextSpan(
-                text: " ${parts[1]}",
-                style: TextStyle(
-                  fontSize: AppConstants.font12Px.f,
-                  color: theme.subText,
-                ),
-              ),
-            TextSpan(
-              text: " ${ViewConstants.privacyPolicy.tr()}",
-              style: TextStyle(
-                fontSize: AppConstants.font12Px.f,
-                color: theme.primaryText,
-                decoration: TextDecoration.underline,
-                fontWeight: FontWeight.w500,
-              ),
-              recognizer: TapGestureRecognizer()
-                ..onTap = () {
-                  if (AppConfig.privacyPolicyUrl.isNotEmpty) {
-                    openUrl(AppConfig.privacyPolicyUrl);
-                  }
-                },
-            ),
-          ],
-        ),
-        textAlign: TextAlign.center,
-      ),
+  Widget _buildAgreementRow() {
+    final agreementText = ViewConstants.agreementCheckboxLabel.tr();
+    final parts = agreementText.split('{}');
+    final linkStyle = TextStyle(
+      fontSize: AppConstants.font14Px.f,
+      color: theme.primaryText,
+      decoration: TextDecoration.underline,
+      fontWeight: FontWeight.w600,
     );
+    final bodyStyle = TextStyle(
+      fontSize: AppConstants.font14Px.f,
+      color: theme.primaryText,
+      height: 1.4,
+    );
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        SizedBox(
+          width: 20.d,
+          height: 20.d,
+          child: Checkbox(
+            value: _hasAcceptedLegalTerms,
+            activeColor: theme.primary,
+            side: BorderSide(color: theme.inputBorder),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(4),
+            ),
+            onChanged: _onAgreementChanged,
+          ),
+        ),
+        Gap(AppConstants.gap8Px.w),
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                if (parts.isNotEmpty)
+                  TextSpan(
+                    text: parts[0],
+                    style: bodyStyle,
+                    recognizer: TapGestureRecognizer()
+                      ..onTap = _toggleAgreement,
+                  ),
+                TextSpan(
+                  text: ViewConstants.termsOfUse.tr(),
+                  style: linkStyle,
+                  recognizer: TapGestureRecognizer()
+                    ..onTap = () {
+                      if (AppConfig.termsOfUseUrl.isNotEmpty) {
+                        openUrl(AppConfig.termsOfUseUrl);
+                      }
+                    },
+                ),
+                if (parts.length > 1)
+                  TextSpan(
+                    text: parts[1],
+                    style: bodyStyle,
+                    recognizer: TapGestureRecognizer()
+                      ..onTap = _toggleAgreement,
+                  ),
+                TextSpan(
+                  text: ViewConstants.privacyPolicy.tr(),
+                  style: linkStyle,
+                  recognizer: TapGestureRecognizer()
+                    ..onTap = () {
+                      if (AppConfig.privacyPolicyUrl.isNotEmpty) {
+                        openUrl(AppConfig.privacyPolicyUrl);
+                      }
+                    },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  bool _isSignInEnabled(AuthViewModel authViewModel) =>
+      _hasAcceptedLegalTerms && !authViewModel.isLoading;
+
+  void _onAgreementChanged(bool? value) {
+    setState(() {
+      _hasAcceptedLegalTerms = value ?? false;
+    });
+  }
+
+  void _toggleAgreement() {
+    setState(() {
+      _hasAcceptedLegalTerms = !_hasAcceptedLegalTerms;
+    });
   }
 
   void _onGoogleButtonTap(AuthViewModel authViewModel) async {

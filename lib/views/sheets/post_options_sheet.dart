@@ -2,21 +2,35 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:pet_assistant/widgets/custom_drag_handle.dart';
 import 'package:provider/provider.dart';
-import '../../config/router/app_router.dart';
+
 import '../../core/constants/app_constants.dart';
-import '../../core/constants/view_constants.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
 import '../../viewmodels/providers/theme_provider.dart';
-import '../../widgets/popups/native_popup.dart';
 import '../../widgets/translated_text.dart';
 
+class PostOptionsAction {
+  final String title;
+  final IconData icon;
+  final Color? foregroundColor;
+  final Color? iconBackgroundColor;
+  final VoidCallback onTap;
+
+  const PostOptionsAction({
+    required this.title,
+    required this.icon,
+    required this.onTap,
+    this.foregroundColor,
+    this.iconBackgroundColor,
+  });
+}
+
 class PostOptionsSheet extends StatelessWidget {
-  final VoidCallback onDelete;
+  final List<PostOptionsAction> actions;
 
   const PostOptionsSheet({
     super.key,
-    required this.onDelete,
+    required this.actions,
   });
 
   @override
@@ -38,27 +52,33 @@ class PostOptionsSheet extends StatelessWidget {
             CustomDragHandle(),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: AppConstants.gap8Px.w),
-              child: _buildDeleteOption(context),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var index = 0; index < actions.length; index++) ...[
+                    _buildAction(context, actions[index]),
+                    if (index < actions.length - 1) Gap(AppConstants.gap4Px.h),
+                  ],
+                ],
+              ),
             ),
+            Gap(AppConstants.gap8Px.h),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildDeleteOption(BuildContext context) {
+  Widget _buildAction(BuildContext context, PostOptionsAction action) {
+    final theme = context.read<ThemeProvider>().baseTheme;
+    final foregroundColor = action.foregroundColor ?? theme.primaryText;
+    final iconBackgroundColor =
+        action.iconBackgroundColor ?? theme.dividerColor.withAlpha(120);
+
     return InkWell(
       onTap: () {
-        AppRouter.pop(context);
-        showNativePopup(
-          context,
-          title: ViewConstants.deletePost,
-          description: ViewConstants.deletePostDescription,
-          secondaryActionTitle: ViewConstants.cancel,
-          primaryActionTitle: ViewConstants.delete,
-          secondaryAction: () {},
-          primaryAction: onDelete,
-        );
+        Navigator.pop(context);
+        action.onTap();
       },
       borderRadius: BorderRadius.circular(AppConstants.radius16Px),
       child: Container(
@@ -72,23 +92,23 @@ class PostOptionsSheet extends StatelessWidget {
               width: 40.w,
               height: 40.h,
               decoration: BoxDecoration(
-                color: Colors.red.withAlpha(26),
+                color: iconBackgroundColor,
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Icons.delete_outline,
-                color: Colors.red,
+                action.icon,
+                color: foregroundColor,
                 size: 20.d,
               ),
             ),
             Gap(AppConstants.gap16Px.w),
             Expanded(
               child: TranslatedText(
-                ViewConstants.delete,
+                action.title,
                 style: TextStyle(
                   fontSize: AppConstants.font14Px.f,
                   fontWeight: FontWeight.w600,
-                  color: Colors.red,
+                  color: foregroundColor,
                 ),
               ),
             ),
@@ -98,4 +118,3 @@ class PostOptionsSheet extends StatelessWidget {
     );
   }
 }
-

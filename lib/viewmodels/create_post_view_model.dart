@@ -16,6 +16,8 @@ import '../models/post_models.dart';
 import 'auth_view_model.dart';
 
 class CreatePostViewModel extends ChangeNotifier {
+  static const Object _unspecifiedLocationId = Object();
+
   final PostRepository _postRepository;
   final TopicsLocalRepo _topicsLocalRepo;
   final TopicsRemoteRepo _topicsRemoteRepo;
@@ -187,6 +189,7 @@ class CreatePostViewModel extends ChangeNotifier {
     required String content,
     required List<PostMediaUpload> mediaUploads,
     PostTopicModel? topic,
+    Object? locationId = _unspecifiedLocationId,
   }) async {
     _isCreating = true;
     _progress = 0.0;
@@ -207,8 +210,12 @@ class CreatePostViewModel extends ChangeNotifier {
     final now = DateTime.now();
     final normalizedTitle = title?.trim();
     final selectedTopic = topic ?? _selectedTopic;
+    final resolvedLocationId = identical(locationId, _unspecifiedLocationId)
+        ? appUser.location?.id
+        : locationId as int?;
     final post = Post(
       authorId: appUser.id!,
+      authorTier: appUser.tier,
       title: (normalizedTitle == null || normalizedTitle.isEmpty)
           ? null
           : normalizedTitle,
@@ -220,7 +227,7 @@ class CreatePostViewModel extends ChangeNotifier {
       mediaUrls: null,
       status: AppConfig.debug ? PostStatus.approved : PostStatus.pendingAi,
       updatedAt: now,
-      locationId: appUser.location?.id,
+      locationId: resolvedLocationId,
     );
 
     _progress = 0.3;

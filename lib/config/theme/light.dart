@@ -39,9 +39,13 @@ class LightTheme implements BaseTheme {
   @override
   final Color critical = const Color(0xFFDC2626);
   @override
+  final Color like = Color(0xFFEF3242);
+  @override
   final Color link = Colors.blue;
   @override
   final Color border = const Color(0xFFDBDBDB);
+  @override
+  final Color eliteTierBadge = const Color(0xFFD4AF37);
 
   @override
   final Color purpleLight = const Color(0xFFE9D5FF); // purple-100/200ish

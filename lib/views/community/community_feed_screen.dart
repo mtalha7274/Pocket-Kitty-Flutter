@@ -149,19 +149,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
         _hasRefreshedWithAuthContext) {
       return;
     }
-
-    final viewModel = context.read<CommunityFeedViewModel>();
-    final locationType = viewModel.locationType;
-    final needsUserLocation = locationType == LocationType.city ||
-        locationType == LocationType.country;
     _hasRefreshedWithAuthContext = true;
-
-    if (!needsUserLocation) return;
-
-    viewModel.loadPosts(
-      topic: viewModel.selectedTopic,
-      refresh: true,
-    );
   }
 
   void _onScroll() {
@@ -227,8 +215,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                                   right: 9.w,
                                   top: 12.h,
                                   child: IgnorePointer(
-                                    // Keep the unread badge visually on top
-                                    // without blocking taps on the icon below.
                                     child: Container(
                                       width: 10.d,
                                       height: 10.d,
@@ -327,11 +313,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                   ),
                   Consumer<CommunityFeedViewModel>(
                     builder: (context, feedVm, child) {
-                      final authVm = context.watch<AuthViewModel>();
-                      final locationLabel = authVm.formattedLocation(
-                            feedVm.locationType,
-                          ) ??
-                          ViewConstants.worldwide.tr();
+                      final locationLabel =
+                          feedVm.locationLabel ?? ViewConstants.worldwide.tr();
                       final selectedName = feedVm.selectedTopic?.name;
                       return CommunityFeedFilterTile(
                         theme: theme,

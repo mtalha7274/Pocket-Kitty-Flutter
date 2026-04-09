@@ -12,6 +12,7 @@ import '../../config/theme/fonts.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/view_constants.dart';
+import '../../core/resources/data_state.dart';
 import '../../core/utils/community_video_controller_cache.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
@@ -25,14 +26,17 @@ import '../../viewmodels/feed_video_controller.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../views/community/image_viewer_screen.dart';
 import '../../views/community/post_detail_screen.dart';
+import '../../views/community/report_content_screen.dart';
 import '../../views/community/select_topic_screen.dart';
 import '../../views/community/user_profile_screen.dart';
 import '../../views/feed/video_viewer_screen.dart';
 import '../../views/sheets/post_options_sheet.dart';
 import '../../widgets/link_rich_text.dart';
+import '../popups/native_popup.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/supabase_image.dart';
 import '../../widgets/translated_text.dart';
+import '../../widgets/user_tier_badge.dart';
 
 class PostCard extends StatefulWidget {
   final Post post;
@@ -400,8 +404,8 @@ class _PostCardState extends State<PostCard> {
             children: [
               Padding(
                 padding: EdgeInsets.symmetric(
-                  horizontal: AppConstants.gap16Px.w,
-                  vertical: AppConstants.gap16Px.h,
+                  horizontal: AppConstants.gap12Px.d,
+                  vertical: AppConstants.gap16Px.d,
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -413,6 +417,7 @@ class _PostCardState extends State<PostCard> {
                           id: widget.post.authorId,
                           name: authorName,
                           photoUrl: authorPhotoUrl,
+                          authorTier: widget.post.authorTier,
                         ),
                       ),
                       behavior: HitTestBehavior.opaque,
@@ -426,15 +431,21 @@ class _PostCardState extends State<PostCard> {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                authorName,
-                                overflow: TextOverflow.ellipsis,
-                                maxLines: 1,
-                                style: theme.themeData.textTheme.titleSmall
-                                    ?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: theme.primaryText,
-                                ),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    authorName,
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 1,
+                                    style: theme.themeData.textTheme.titleSmall
+                                        ?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: theme.primaryText,
+                                    ),
+                                  ),
+                                  UserTierBadge(tier: widget.post.authorTier),
+                                ],
                               ),
                               Row(
                                 children: [
@@ -457,7 +468,8 @@ class _PostCardState extends State<PostCard> {
                                       behavior: HitTestBehavior.opaque,
                                       child: Text(
                                         topicName,
-                                        style: theme.themeData.textTheme.bodySmall
+                                        style: theme
+                                            .themeData.textTheme.bodySmall
                                             ?.copyWith(
                                           color: widget.post.topicIsOfficial ==
                                                   true
@@ -475,26 +487,25 @@ class _PostCardState extends State<PostCard> {
                         ],
                       ),
                     ),
-                    if (_isOwnPost(context))
-                      GestureDetector(
-                        onTap: () => _showDeleteSheet(context),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                              horizontal: AppConstants.gap8Px.w),
-                          child: Icon(
-                            Icons.more_horiz,
-                            color: theme.subText,
-                            size: 20.d,
-                          ),
+                    GestureDetector(
+                      onTap: () => _showOptionsSheet(context),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: AppConstants.gap8Px.w),
+                        child: Icon(
+                          Icons.more_horiz,
+                          color: theme.subText,
+                          size: 20.d,
                         ),
                       ),
+                    ),
                   ],
                 ),
               ),
               if (hasTextSection)
                 Padding(
                   padding: EdgeInsets.symmetric(
-                    horizontal: AppConstants.gap16Px.w,
+                    horizontal: AppConstants.gap12Px.d,
                   ),
                   child: _buildExpandableText(
                     context,
@@ -503,13 +514,13 @@ class _PostCardState extends State<PostCard> {
                   ),
                 ),
               if (mediaItems.isNotEmpty) ...[
-                if (hasTextSection) SizedBox(height: AppConstants.gap12Px.h),
+                if (hasTextSection) SizedBox(height: AppConstants.gap12Px.d),
                 _buildImageGrid(context, theme, mediaItems),
               ],
               Padding(
                 padding: EdgeInsets.symmetric(
-                  horizontal: AppConstants.gap16Px.w,
-                  vertical: AppConstants.gap16Px.h,
+                  horizontal: AppConstants.gap12Px.d,
+                  vertical: AppConstants.gap16Px.d,
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -751,21 +762,131 @@ class _PostCardState extends State<PostCard> {
     );
   }
 
-  void _showDeleteSheet(BuildContext context) {
+  void _showOptionsSheet(BuildContext context) {
+    final parentContext = context;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) => PostOptionsSheet(
-        onDelete: () async {
-          if (widget.post.id != null) {
-            final deleted = await widget.viewModel.deletePost(widget.post.id!);
-            if (deleted) {
-              widget.onPostDeleted?.call();
-            }
-          }
-        },
+        actions: _buildPostOptions(parentContext),
       ),
     );
+  }
+
+  List<PostOptionsAction> _buildPostOptions(BuildContext context) {
+    if (_isOwnPost(context)) {
+      return [
+        PostOptionsAction(
+          title: ViewConstants.delete,
+          icon: Icons.delete_outline,
+          foregroundColor: Colors.red,
+          iconBackgroundColor: Colors.red.withAlpha(26),
+          onTap: () {
+            showNativePopup(
+              context,
+              title: ViewConstants.deletePost,
+              description: ViewConstants.deletePostDescription,
+              secondaryActionTitle: ViewConstants.cancel,
+              primaryActionTitle: ViewConstants.delete,
+              secondaryAction: () {},
+              primaryAction: () async {
+                if (widget.post.id == null) return;
+
+                final deleted =
+                    await widget.viewModel.deletePost(widget.post.id!);
+                if (deleted) {
+                  widget.onPostDeleted?.call();
+                }
+              },
+            );
+          },
+        ),
+      ];
+    }
+
+    return [
+      PostOptionsAction(
+        title: ViewConstants.hidePost,
+        icon: Icons.visibility_off_outlined,
+        onTap: () {
+          if (widget.post.id == null) return;
+          unawaited(_handleHidePost(widget.post.id!));
+        },
+      ),
+      PostOptionsAction(
+        title: ViewConstants.reportPost,
+        icon: Icons.flag_outlined,
+        onTap: () {
+          unawaited(_openReportPostScreen(context));
+        },
+      ),
+      PostOptionsAction(
+        title: ViewConstants.blockUser,
+        icon: Icons.block_outlined,
+        foregroundColor: Colors.red,
+        iconBackgroundColor: Colors.red.withAlpha(26),
+        onTap: () {
+          showNativePopup(
+            context,
+            title: ViewConstants.blockUser,
+            description: ViewConstants.blockUserDescription,
+            secondaryActionTitle: ViewConstants.cancel,
+            primaryActionTitle: ViewConstants.blockUser,
+            secondaryAction: () {},
+            primaryAction: () {
+              unawaited(_handleBlockUser());
+            },
+          );
+        },
+      ),
+    ];
+  }
+
+  Future<void> _openReportPostScreen(BuildContext context) async {
+    final postId = widget.post.id;
+    if (postId == null) return;
+
+    await AppRouter.push(
+      context,
+      ReportContentScreen(
+        title: ViewConstants.reportPost,
+        prompt: ViewConstants.reportPostPrompt,
+        successTitle: ViewConstants.postReported,
+        onSubmit: (reason, description) => widget.viewModel.reportPost(
+          ReportPostRequest(
+            postId: postId,
+            reason: reason,
+            description: description,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleHidePost(int postId) async {
+    final result = await widget.viewModel.hidePost(postId);
+    if (!mounted) return;
+
+    if (result is DataSuccess) {
+      showToast(ViewConstants.postHidden);
+      widget.onPostDeleted?.call();
+      return;
+    }
+
+    showToast(result.error ?? ViewConstants.somethingWentWrong);
+  }
+
+  Future<void> _handleBlockUser() async {
+    final result = await widget.viewModel.blockUser(widget.post.authorId);
+    if (!mounted) return;
+
+    if (result is DataSuccess) {
+      showToast(ViewConstants.userBlocked);
+      widget.onPostDeleted?.call();
+      return;
+    }
+
+    showToast(result.error ?? ViewConstants.somethingWentWrong);
   }
 
   Widget _buildLikeButton(BuildContext context, BaseTheme theme) {
@@ -795,7 +916,7 @@ class _PostCardState extends State<PostCard> {
               child: ColorFiltered(
                 key: ValueKey<bool>(isLiked),
                 colorFilter: ColorFilter.mode(
-                  isLiked ? theme.primary : theme.subText,
+                  isLiked ? theme.like : theme.subText,
                   BlendMode.srcIn,
                 ),
                 child: Image.asset(
@@ -878,10 +999,10 @@ class _PostCardState extends State<PostCard> {
     final screenHeight = MediaQuery.of(context).size.height;
     final imageSize = screenWidth;
     final halfSize = (screenWidth - 1.d) / 2;
-    final minSingleMediaHeight =
-        screenHeight * AppConstants.singleMediaMinHeightFactor;
-    final maxSingleMediaHeight =
-        screenHeight * AppConstants.singleMediaMaxHeightFactor;
+    const minSingleMediaHeightFactor = 0.30;
+    const maxSingleMediaHeightFactor = 0.60;
+    final minSingleMediaHeight = screenHeight * minSingleMediaHeightFactor;
+    final maxSingleMediaHeight = screenHeight * maxSingleMediaHeightFactor;
 
     if (mediaItems.length == 1) {
       final firstMedia = mediaItems[0];
@@ -916,7 +1037,6 @@ class _PostCardState extends State<PostCard> {
             imageSize,
             singleMediaHeight,
             placeholderHeight: singleMediaHeight,
-            isSingleMedia: true,
           ),
         ),
       );
@@ -1077,7 +1197,7 @@ class _PostCardState extends State<PostCard> {
 
   Widget _buildMediaTile(BuildContext context, BaseTheme theme,
       List<PostMedia> mediaItems, int index, double width, double? height,
-      {double? placeholderHeight, bool isSingleMedia = false}) {
+      {double? placeholderHeight}) {
     final mediaItem = mediaItems[index];
     final isFeedAutoplayVideo =
         !widget.isDetailView && index == _feedAutoplayVideoIndex;
@@ -1099,12 +1219,12 @@ class _PostCardState extends State<PostCard> {
                 isLoading: _loadingFeedVideoIndex == index,
               ))
         : _buildImageTile(
+            context,
             theme,
             mediaItem,
             width,
             height,
             placeholderHeight,
-            useContain: isSingleMedia,
           );
 
     return GestureDetector(
@@ -1134,13 +1254,14 @@ class _PostCardState extends State<PostCard> {
     final imageMediaItems = mediaItems.where((media) => media.isImage).toList();
     final imageIndex =
         mediaItems.take(index).where((media) => media.isImage).length;
+    final heroTagPrefix = _heroTagPrefixForRoute(context);
 
     AppRouter.push(
       context,
       ImageViewerScreen(
         imageReferences: imageMediaItems.map((media) => media.url).toList(),
         initialIndex: imageIndex,
-        heroTagPrefix: widget.heroTagPrefix,
+        heroTagPrefix: heroTagPrefix,
       ),
       transition: RouteTransition.fade,
     );
@@ -1228,8 +1349,24 @@ class _PostCardState extends State<PostCard> {
     }
   }
 
-  Widget _buildImageTile(BaseTheme theme, PostMedia mediaItem, double width,
-      double? height, double? placeholderHeight,
+  String _heroTagPrefixForRoute(BuildContext context) {
+    final route = ModalRoute.of(context);
+    if (route == null) {
+      return widget.heroTagPrefix;
+    }
+
+    // Scope post-image Hero tags to the current route so they only pair with
+    // the image viewer opened from this route, not unrelated route pops.
+    return '${widget.heroTagPrefix}${route.hashCode}_';
+  }
+
+  Widget _buildImageTile(
+      BuildContext context,
+      BaseTheme theme,
+      PostMedia mediaItem,
+      double width,
+      double? height,
+      double? placeholderHeight,
       {bool useContain = false}) {
     final imageReference = mediaItem.url;
     final fit = useContain ? BoxFit.contain : BoxFit.cover;
@@ -1262,7 +1399,7 @@ class _PostCardState extends State<PostCard> {
       ),
     );
 
-    final heroTag = '${widget.heroTagPrefix}$imageReference';
+    final heroTag = '${_heroTagPrefixForRoute(context)}$imageReference';
     return Hero(
       tag: heroTag,
       child: image,

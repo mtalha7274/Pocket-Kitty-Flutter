@@ -90,6 +90,10 @@ class AppConstants {
   static const String postCommentsTable = 'post_comments';
   static const String postLikesTable = 'post_likes';
   static const String commentLikesTable = 'comment_likes';
+  static const String hiddenPostsTable = 'hidden_posts';
+  static const String blockedUsersTable = 'blocked_users';
+  static const String postReportsTable = 'post_reports';
+  static const String userReportsTable = 'user_reports';
   static const String locationsTable = 'locations';
   static const String notificationsTable = 'notifications';
   static const String devicesTable = 'devices';

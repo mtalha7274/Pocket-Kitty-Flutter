@@ -34,6 +34,7 @@ class AuthViewModel extends ChangeNotifier {
   _SocialSignInProvider? _activeSocialSignInProvider;
 
   AuthChangeEvent? _lastProcessedEvent;
+  final List<AuthChangeEvent> _authEventHistory = [];
 
   AuthViewModel(
     this._authRepository,
@@ -69,6 +70,8 @@ class AuthViewModel extends ChangeNotifier {
     _authRepository.authStateChanges.listen((data) async {
       final AuthChangeEvent event = data.event;
       final Session? session = data.session;
+      final isFirstAuthEvent = _authEventHistory.isEmpty;
+      _authEventHistory.add(event);
       _user = session?.user;
 
       if (_lastProcessedEvent == event) return;
@@ -91,10 +94,15 @@ class AuthViewModel extends ChangeNotifier {
             _authLoadingState = LoadingState.fetched;
             _activeSocialSignInProvider = null;
             _lastProcessedEvent = null;
+            _authEventHistory.clear();
             unawaited(_authRepoLocal.deleteUser());
             notifyListeners();
             break;
           case AuthChangeEvent.tokenRefreshed:
+            if (isFirstAuthEvent) {
+              await _loadAppUser();
+            }
+            break;
           default:
             break;
         }
@@ -246,13 +254,19 @@ class AuthViewModel extends ChangeNotifier {
     _appUser = appUser;
     notifyListeners();
 
-    _authRepository.updateUser(appUser);
+    final result = await _authRepository.updateUser(appUser);
+    if (result is DataSuccess<AppUser> && result.data != null) {
+      _appUser = result.data;
+      unawaited(_authRepoLocal.saveUser(result.data!));
+      notifyListeners();
+    }
   }
 
   Future<DataState<AppUser>> completePersonalDetails({
     required String name,
     String? bio,
     String? photoPath,
+    AppUserLocation? location,
   }) async {
     final existingUser = _appUser;
     final userId = existingUser?.id;
@@ -297,6 +311,7 @@ class AuthViewModel extends ChangeNotifier {
       bio: (trimmedBio == null || trimmedBio.isEmpty)
           ? existingUser.bio
           : trimmedBio,
+      location: location ?? existingUser.location,
       lastActiveAt: DateTime.now(),
     );
 

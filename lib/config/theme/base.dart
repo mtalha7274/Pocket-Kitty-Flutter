@@ -18,8 +18,10 @@ abstract class BaseTheme {
   Color get dividerColor;
   Color get buttonShadow;
   Color get critical;
+  Color get like;
   Color get link;
   Color get border;
+  Color get eliteTierBadge;
 
   // Dashboard
   Color get purpleLight;

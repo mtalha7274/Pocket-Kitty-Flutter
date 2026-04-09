@@ -34,8 +34,14 @@ class ViewConstants {
   static const String watchAdDescription2 = 'watchAdDescription2';
   static const String continueButton = 'continueButton';
   static const String cancel = 'cancel';
+  static const String accept = 'accept';
+  static const String decline = 'decline';
   static const String privacyPolicy = "privacyPolicy";
+  static const String termsOfUse = "termsOfUse";
   static const String termsAndConditions = "termsAndConditions";
+  static const String agreementCheckboxLabel = "agreementCheckboxLabel";
+  static const String beforeYouContinue = "beforeYouContinue";
+  static const String termsPermissionDescription = "termsPermissionDescription";
   static const String rateApp = "rateApp";
   static const String shareApp = "shareApp";
   static const String contactUs = "contactUs";
@@ -168,7 +174,8 @@ class ViewConstants {
   static const String communityTopicLabel = "communityTopicLabel";
   static const String tapToChooseOrCreateTopic = "tapToChooseOrCreateTopic";
   static const String selectTopicChipPlaceholder = "selectTopicChipPlaceholder";
-  static const String selectTopicToPostValidation = "selectTopicToPostValidation";
+  static const String selectTopicToPostValidation =
+      "selectTopicToPostValidation";
   static const String searchTopicsHint = "searchTopicsHint";
   static const String createNewTopicSection = "createNewTopicSection";
   static const String topicNameHint = "topicNameHint";
@@ -219,6 +226,35 @@ class ViewConstants {
   static const String deleteCommentDescription = "deleteCommentDescription";
   static const String deletePost = "deletePost";
   static const String deletePostDescription = "deletePostDescription";
+  static const String hidePost = "hidePost";
+  static const String reportPost = "reportPost";
+  static const String reportUser = "reportUser";
+  static const String blockUser = "blockUser";
+  static const String blockUserDescription = "blockUserDescription";
+  static const String helpUsKeepAppSafe = "helpUsKeepAppSafe";
+  static const String reportPostPrompt = "reportPostPrompt";
+  static const String reportUserPrompt = "reportUserPrompt";
+  static const String reportReason = "reportReason";
+  static const String reportReasonHint = "reportReasonHint";
+  static const String reportReasonRequired = "reportReasonRequired";
+  static const String reportDetailsOptional = "reportDetailsOptional";
+  static const String reportDetailsHint = "reportDetailsHint";
+  static const String reportReasonSpam = "reportReasonSpam";
+  static const String reportReasonHarassment = "reportReasonHarassment";
+  static const String reportReasonHate = "reportReasonHate";
+  static const String reportReasonNudity = "reportReasonNudity";
+  static const String reportReasonViolence = "reportReasonViolence";
+  static const String reportReasonMisinformation = "reportReasonMisinformation";
+  static const String reportReasonScam = "reportReasonScam";
+  static const String reportReasonAnimalAbuse = "reportReasonAnimalAbuse";
+  static const String reportReasonOther = "reportReasonOther";
+  static const String submitReport = "submitReport";
+  static const String reportSubmittedDescription = "reportSubmittedDescription";
+  static const String done = "done";
+  static const String postHidden = "postHidden";
+  static const String postReported = "postReported";
+  static const String userReported = "userReported";
+  static const String userBlocked = "userBlocked";
   static const String unknownTime = "unknownTime";
   static const String unknown = "unknown";
   static const String searchConversations = "searchConversations";
@@ -231,6 +267,7 @@ class ViewConstants {
   static const String imageSaved = "imageSaved";
   static const String errorSavingImage = "errorSavingImage";
   static const String worldwide = "worldwide";
+  static const String searchCity = "searchCity";
   static const String searchLocation = "searchLocation";
   static const String searchLocationHint = "searchLocationHint";
   static const String noLocationsFound = "noLocationsFound";
@@ -244,6 +281,7 @@ class ViewConstants {
   static const String allPetStories = "allPetStories";
   static const String changeLocation = "changeLocation";
   static const String searchForNewCity = "searchForNewCity";
+  static const String selectLocation = "selectLocation";
 
   // Post Topics
   static const String funnyAndCute = "funnyAndCute";
@@ -274,4 +312,5 @@ class ViewConstants {
   static const String deleteNotification = "deleteNotification";
   static const String deleteNotificationDescription =
       "deleteNotificationDescription";
+  static const String selectCity = "selectCity";
 }

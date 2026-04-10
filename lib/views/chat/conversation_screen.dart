@@ -28,6 +28,7 @@ import 'package:pet_assistant/widgets/link_rich_text.dart';
 import 'package:pet_assistant/widgets/profile_avatar.dart';
 import 'package:pet_assistant/widgets/s3_cached_image.dart';
 import 'package:pet_assistant/views/community/image_viewer_screen.dart';
+import 'package:pet_assistant/views/mixins/image_editor.dart';
 
 class ConversationScreen extends StatefulWidget {
   const ConversationScreen({
@@ -43,7 +44,7 @@ class ConversationScreen extends StatefulWidget {
   State<ConversationScreen> createState() => _ChatScreenState();
 }
 
-class _ChatScreenState extends State<ConversationScreen> {
+class _ChatScreenState extends State<ConversationScreen> with ImageEditorMixin {
   static const Color _primaryColor = Color(0xFF48D1CC);
 
   final ImagePicker _imagePicker = ImagePicker();
@@ -55,6 +56,7 @@ class _ChatScreenState extends State<ConversationScreen> {
 
   Future<ConversationModel?>? _resolveConversationFuture;
   bool _isPreparingConversation = false;
+  bool _isCompressingAttachment = false;
   String? _conversationSetupError;
   String? _lastTailKey;
   String? _lastErrorMessage;
@@ -272,7 +274,9 @@ class _ChatScreenState extends State<ConversationScreen> {
   }
 
   Future<void> _handleAttachmentTap() async {
-    if (_messagesViewModel.isUploadingMedia || _isPreparingConversation) {
+    if (_messagesViewModel.isUploadingMedia ||
+        _isPreparingConversation ||
+        _isCompressingAttachment) {
       return;
     }
 
@@ -295,15 +299,33 @@ class _ChatScreenState extends State<ConversationScreen> {
 
     final pickedFile = await _imagePicker.pickImage(
       source: ImageSource.gallery,
-      imageQuality: 85,
     );
     if (pickedFile == null || !mounted) {
       return;
     }
 
+    File preparedFile = File(pickedFile.path);
+    setState(() {
+      _isCompressingAttachment = true;
+    });
+
+    try {
+      preparedFile = await compressImage(preparedFile);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isCompressingAttachment = false;
+        });
+      }
+    }
+
+    if (!mounted) {
+      return;
+    }
+
     final sentMessage = await _messagesViewModel.sendImageMessage(
       senderId: currentUserId,
-      filePath: pickedFile.path,
+      filePath: preparedFile.path,
     );
     if (!mounted || sentMessage == null) {
       return;
@@ -767,10 +789,11 @@ class _ChatScreenState extends State<ConversationScreen> {
                   hintText: ViewConstants.typeAMessage.tr(),
                   actionText: ViewConstants.send,
                   onActionPressed: canSend ? _handleSendPressed : null,
-                  onAttachmentPressed:
-                      vm.isUploadingMedia || _isPreparingConversation
-                          ? null
-                          : _handleAttachmentTap,
+                  onAttachmentPressed: vm.isUploadingMedia ||
+                          _isPreparingConversation ||
+                          _isCompressingAttachment
+                      ? null
+                      : _handleAttachmentTap,
                 ),
               ],
             ),

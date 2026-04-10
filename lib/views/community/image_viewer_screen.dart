@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:image_gallery_saver_plus/image_gallery_saver_plus.dart';
 import 'package:provider/provider.dart';
 
@@ -17,6 +16,7 @@ import '../../models/storage_aware_media.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/s3_cached_image.dart';
+import '../../widgets/translated_text.dart';
 
 class ImageViewerScreen extends StatefulWidget {
   final List<StorageAwareMedia> mediaItems;
@@ -358,10 +358,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
 
   Widget _buildMoreMenu(BuildContext context, BaseTheme theme) {
     return PopupMenuButton<String>(
-      icon: Padding(
-        padding: EdgeInsets.only(right: AppConstants.gap8Px.w),
-        child: Icon(Icons.more_vert, color: Colors.white, size: 26.d),
-      ),
+      icon: Icon(Icons.more_vert, color: Colors.white, size: 26.d),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppConstants.radius10Px),
       ),
@@ -369,7 +366,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
       itemBuilder: (context) => [
         PopupMenuItem<String>(
           value: 'save',
-          child: Text(
+          child: TranslatedText(
             ViewConstants.saveImage,
             style: TextStyle(
               color: theme.primaryText,
@@ -388,17 +385,9 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
 
   Future<void> _saveImage(BuildContext context) async {
     try {
-      final cacheManager = CacheManager(
-        Config(
-          'supabase_images',
-          stalePeriod: const Duration(days: 30),
-          maxNrOfCacheObjects: 200,
-        ),
-      );
-
       final currentMedia = _currentMedia;
 
-      final cachedFile = await cacheManager.getFileFromCache(
+      final cachedFile = await S3CachedImage.cacheManager.getFileFromCache(
         S3CachedImage.cacheKey(
           bucket: widget.bucket,
           media: currentMedia,

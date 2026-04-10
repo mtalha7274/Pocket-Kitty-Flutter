@@ -32,7 +32,7 @@ class S3CachedImage extends StatefulWidget {
 
   static final CacheManager cacheManager = CacheManager(
     Config(
-      'supabase_images',
+      'remote_media',
       stalePeriod: const Duration(days: 30),
       maxNrOfCacheObjects: 200,
     ),
@@ -50,7 +50,7 @@ class S3CachedImage extends StatefulWidget {
     required String bucket,
     required StorageAwareMedia media,
   }) {
-    return 'supabase_${cacheIdentity(bucket: bucket, media: media)}';
+    return 'media_${cacheIdentity(bucket: bucket, media: media)}';
   }
 
   @override

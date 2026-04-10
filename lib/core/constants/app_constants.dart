@@ -105,6 +105,7 @@ class AppConstants {
   static const String postReportsTable = 'post_reports';
   static const String userReportsTable = 'user_reports';
   static const String locationsTable = 'locations';
+  static const String countriesTable = 'countries';
   static const String notificationsTable = 'notifications';
   static const String devicesTable = 'devices';
   static const String conversationsTable = 'conversations';

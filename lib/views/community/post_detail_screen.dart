@@ -262,14 +262,6 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     await _playAutoplayVideoIfReady(firstVideoIndex);
   }
 
-  String? _normalizedThumbnailUrl(PostMedia mediaItem) {
-    final thumbnailUrl = mediaItem.thumbnailUrl?.trim();
-    if (thumbnailUrl == null || thumbnailUrl.isEmpty) {
-      return null;
-    }
-    return thumbnailUrl;
-  }
-
   Future<void> _playAutoplayVideoIfReady(int? autoplayIndex) async {
     if (autoplayIndex == null) return;
 

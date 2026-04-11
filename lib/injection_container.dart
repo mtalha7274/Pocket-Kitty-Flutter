@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/constants/app_constants.dart';
 import 'core/services/firebase_remote_config.dart';
+import 'core/services/auth_session_store.dart';
 import 'data/managers/local/local_storage.dart';
 import 'data/managers/local/shared_preference.dart';
 import 'data/managers/remote/api_manager.dart';
@@ -90,6 +91,7 @@ Future<void> initializeDependencies() async {
 
   // Supabase & Auth
   sl.registerLazySingleton(() => Supabase.instance.client);
+  sl.registerLazySingleton<AuthSessionStore>(() => AuthSessionStore());
 
   sl.registerLazySingleton<SupabaseAuthService>(
       () => SupabaseAuthService(sl()));
@@ -99,7 +101,9 @@ Future<void> initializeDependencies() async {
   sl.registerLazySingleton<ChatPollingService>(
       () => ChatPollingService(sl<ChatRepositoryRemote>()));
   sl.registerLazySingleton<CloudflareStorageService>(
-      () => CloudflareStorageService());
+      () => CloudflareStorageService(
+            authSessionStore: sl<AuthSessionStore>(),
+          ));
   sl.registerLazySingleton<PostRepository>(() => PostRepository(sl(), sl()));
   sl.registerLazySingleton<TopicsRemoteRepo>(() => TopicsRemoteRepo(sl()));
   sl.registerLazySingleton<UserRepository>(() => UserRepository(sl()));
@@ -121,8 +125,8 @@ Future<void> initializeDependencies() async {
       () => LanguageProvider(sl<LanguageRepo>()));
   sl.registerFactory<InfoProvider>(
       () => InfoProvider(sl<CountryRepo>(), sl<LocalStorageManager>()));
-  sl.registerFactory<AuthViewModel>(() => AuthViewModel(
-      sl<AuthRepository>(), sl<AuthRepoLocal>(), sl<StorageRepository>()));
+  sl.registerFactory<AuthViewModel>(() => AuthViewModel(sl<AuthRepository>(),
+      sl<AuthRepoLocal>(), sl<StorageRepository>(), sl<AuthSessionStore>()));
   sl.registerFactory<CommunityFeedViewModel>(() => CommunityFeedViewModel(
       sl<PostRepository>(),
       sl<UserRepository>(),

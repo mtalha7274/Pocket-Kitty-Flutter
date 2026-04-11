@@ -8,19 +8,23 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide Headers;
 import '../config/app_config.dart';
 import '../core/constants/app_constants.dart';
 import '../core/constants/view_constants.dart';
+import '../core/services/auth_session_store.dart';
 import '../core/resources/custom_exceptions.dart';
 
 class CloudflareStorageService {
   CloudflareStorageService({
     Dio? dio,
     FirebaseFunctions? functions,
+    AuthSessionStore? authSessionStore,
     SupabaseClient? supabaseClient,
   })  : _dio = dio ?? Dio(),
         _functions = functions ?? FirebaseFunctions.instance,
+        _authSessionStore = authSessionStore ?? AuthSessionStore(),
         _supabaseClient = supabaseClient ?? Supabase.instance.client;
 
   final Dio _dio;
   final FirebaseFunctions _functions;
+  final AuthSessionStore _authSessionStore;
   final SupabaseClient _supabaseClient;
 
   Future<String> uploadFile({
@@ -287,7 +291,8 @@ class CloudflareStorageService {
   Future<String> _requireSupabaseAccessToken({
     bool forceRefresh = false,
   }) async {
-    var session = _supabaseClient.auth.currentSession;
+    var session =
+        _authSessionStore.session ?? _supabaseClient.auth.currentSession;
     if (session == null) {
       throw _storageException('Missing active Supabase session.');
     }
@@ -296,6 +301,7 @@ class CloudflareStorageService {
       try {
         final refreshedAuth = await _supabaseClient.auth.refreshSession();
         session = refreshedAuth.session ?? _supabaseClient.auth.currentSession;
+        _authSessionStore.updateSession(session);
       } catch (error, stackTrace) {
         throw _storageException(
           'Failed to refresh Supabase session.',

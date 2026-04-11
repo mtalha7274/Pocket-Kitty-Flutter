@@ -17,6 +17,8 @@ const isDev = process.env.FUNCTIONS_EMULATOR === "true";
 const supabaseSecrets = [
   SUPABASE_SECRET_KEY_DEV,
   SUPABASE_SECRET_KEY_PROD,
+  "SUPABASE_URL_DEV",
+  "SUPABASE_URL_PROD",
 ];
 
 const storageSecrets = [
@@ -77,7 +79,10 @@ function resolveR2BucketName(logicalBucket) {
 function readRequiredEnvValue(envKey) {
   const value = process.env[envKey]?.trim();
   if (!value) {
-    throw new Error(`Missing ${envKey} in functions/.env.`);
+    throw new Error(
+        `Missing ${envKey}. Use functions/.secret.local locally or ` +
+        `firebase functions:secrets:set in production.`,
+    );
   }
 
   return value;

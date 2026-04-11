@@ -5,6 +5,7 @@
 - `notificationWorker`: scheduled job that groups pending Supabase notifications and sends push notifications through FCM.
 - `createR2UploadUrl`: callable function that verifies the caller's Supabase session and returns a signed Cloudflare R2 `PUT` URL.
 - `deleteR2Object`: callable function that verifies the caller's Supabase session and deletes an object from Cloudflare R2.
+- `generateR2SignedUrl`: callable function that verifies the caller's Supabase session and returns a time-limited signed Cloudflare R2 `GET` URL for reading an object. Only the `chat` bucket is supported; community media must use another access path.
 
 ## Runtime Config
 
@@ -30,7 +31,9 @@ Otherwise Functions use:
 
 ## Secret Manager Keys
 
-Set these with Firebase Secret Manager:
+All values below are Firebase secrets (Secret Manager in production). They are bound to each function that needs them and appear as `process.env` at runtime.
+
+Set them in production with `firebase functions:secrets:set` (see [Set Secrets](#set-secrets)).
 
 - `CLOUDFLARE_ACCESS_KEY_ID`
   Cloudflare R2 S3 access key ID. Get it from Cloudflare Dashboard -> R2 -> API / S3 credentials.
@@ -44,31 +47,24 @@ Set these with Firebase Secret Manager:
   Supabase dev service role key. Get it from Supabase Dashboard -> Project Settings -> API.
 - `SUPABASE_SECRET_KEY_PROD`
   Supabase prod service role key. Get it from Supabase Dashboard -> Project Settings -> API.
-
-For the local emulator, put the same secret names and values in `functions/.env.local` so you can run with dev credentials without changing deployed secrets.
-
-## `functions/.env.local`
-
-Create `functions/.env.local` (gitignored via `*.local` in `firebase.json`). It holds non-secret URLs and local values for the keys above.
-
 - `SUPABASE_URL_DEV`
   Supabase dev project URL from Supabase Dashboard -> Project Settings -> API.
 - `SUPABASE_URL_PROD`
   Supabase prod project URL from Supabase Dashboard -> Project Settings -> API.
-- `CLOUDFLARE_ACCESS_KEY_ID`
-- `CLOUDFLARE_SECRET_ACCESS_KEY`
-- `CLOUDFLARE_S3_API`
-- `CLOUDFLARE_ACCOUNT_API_TOKEN`
-- `SUPABASE_SECRET_KEY_DEV`
-- `SUPABASE_SECRET_KEY_PROD`
 
-You can start from the checked-in URL template:
+## Local development: `functions/.secret.local`
+
+The Firebase Functions emulator loads `functions/.secret.local` automatically and exposes the same names as environment variables, so local runs match production secret names without touching deployed secrets.
+
+Create the file from the example:
 
 ```bash
-cp .env.example .env.local
+cp .secret.local.example .secret.local
 ```
 
-Then add the remaining keys (same names as in Secret Manager).
+Fill every key. Use dev Supabase URL and service role key together: if `SUPABASE_URL_DEV` and `SUPABASE_SECRET_KEY_DEV` are from different projects, Supabase returns `Invalid API key`.
+
+`functions/.secret.local` is gitignored (see `functions/.gitignore`). Do not commit real values.
 
 ## Set Secrets
 
@@ -87,15 +83,16 @@ firebase functions:secrets:set CLOUDFLARE_S3_API
 firebase functions:secrets:set CLOUDFLARE_ACCOUNT_API_TOKEN
 firebase functions:secrets:set SUPABASE_SECRET_KEY_DEV
 firebase functions:secrets:set SUPABASE_SECRET_KEY_PROD
+firebase functions:secrets:set SUPABASE_URL_DEV
+firebase functions:secrets:set SUPABASE_URL_PROD
 ```
 
 ## Local Run
 
 1. `cd functions && npm install`
-2. Create `functions/.env.local` from `.env.example`, add the Secret Manager keys listed above, and fill every value.
+2. Create `functions/.secret.local` from `.secret.local.example` and fill every value.
 3. Make sure `SUPABASE_URL_DEV` and `SUPABASE_SECRET_KEY_DEV` belong to the same Supabase project. If they do not match, Supabase returns `Invalid API key`.
-4. If you prefer not to use `.env.local`, make sure the emulator can access the same Secret Manager keys through Firebase credentials.
-5. Start the emulator from the repo root:
+4. Start the emulator from the repo root:
 
 ```bash
 npm --prefix functions run serve
@@ -109,4 +106,4 @@ Deploy from the repo root:
 npm --prefix functions run deploy
 ```
 
-This setup replaces the old `firebase functions:config:set ...` flow. All secrets come from Secret Manager in production; `functions/.env.local` is only for local emulator configuration.
+This setup replaces the old `firebase functions:config:set ...` flow. All sensitive configuration comes from Secret Manager in production; `functions/.secret.local` is only for the local emulator.

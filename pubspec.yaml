@@ -9,6 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  cloud_functions: ^6.0.0
   easy_localization: ^3.0.7
   easy_localization_loader: ^2.0.2
   get_it: ^9.2.1

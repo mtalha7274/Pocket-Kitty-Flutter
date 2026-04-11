@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -47,7 +48,10 @@ Future<void> initializeFirebase() async {
     await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform);
 
-    if (AppConfig.debug) return;
+    if (AppConfig.debug) {
+      FirebaseFunctions.instance.useFunctionsEmulator('localhost', 5001);
+      return;
+    }
 
     FlutterError.onError = (errorDetails) {
       FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);

@@ -1,10 +1,20 @@
-const { onSchedule } = require("firebase-functions/v2/scheduler");
+const {onSchedule} = require("firebase-functions/v2/scheduler");
 const admin = require("firebase-admin");
-const { processNotifications } = require("./src/notificationWorker");
+const {processNotifications} = require("./src/notificationWorker");
 const config = require("./src/config");
+const {supabaseSecrets} = require("./src/runtimeConfig");
+const storage = require("./src/storage");
 
 admin.initializeApp();
 
-exports.notificationWorker = onSchedule(config.workerSchedule, async () => {
-  await processNotifications();
-});
+exports.notificationWorker = onSchedule(
+    {
+      schedule: config.workerSchedule,
+      secrets: supabaseSecrets,
+    },
+    async () => {
+      await processNotifications();
+    },
+);
+exports.createR2UploadUrl = storage.createR2UploadUrl;
+exports.deleteR2Object = storage.deleteR2Object;

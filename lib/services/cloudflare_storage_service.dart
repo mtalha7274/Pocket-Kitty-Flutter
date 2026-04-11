@@ -1,10 +1,9 @@
-import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide Headers;
 
 import '../config/app_config.dart';
 import '../core/constants/app_constants.dart';
@@ -12,13 +11,17 @@ import '../core/constants/view_constants.dart';
 import '../core/resources/custom_exceptions.dart';
 
 class CloudflareStorageService {
-  CloudflareStorageService({Dio? dio}) : _dio = dio ?? Dio();
-
-  static const String _awsAlgorithm = 'AWS4-HMAC-SHA256';
-  static const String _awsRegion = 'auto';
-  static const String _awsService = 's3';
+  CloudflareStorageService({
+    Dio? dio,
+    FirebaseFunctions? functions,
+    SupabaseClient? supabaseClient,
+  })  : _dio = dio ?? Dio(),
+        _functions = functions ?? FirebaseFunctions.instance,
+        _supabaseClient = supabaseClient ?? Supabase.instance.client;
 
   final Dio _dio;
+  final FirebaseFunctions _functions;
+  final SupabaseClient _supabaseClient;
 
   Future<String> uploadFile({
     required String bucket,
@@ -28,22 +31,28 @@ class CloudflareStorageService {
     bool upsert = false,
   }) async {
     final normalizedPath = _normalizeRelativePath(filePath);
+    if (normalizedPath.isEmpty) {
+      throw _storageException('Missing storage path for upload.');
+    }
+
     final fileLength = await file.length();
-    final request = _buildSignedRequest(
-      logicalBucket: bucket,
-      objectPath: normalizedPath,
-      method: 'PUT',
+    final uploadPayload = await _createUploadUrl(
+      bucket: bucket,
+      filePath: normalizedPath,
       contentType: contentType,
-      payloadHash: 'UNSIGNED-PAYLOAD',
+      upsert: upsert,
     );
 
     final response = await _dio.putUri(
-      request.uri,
+      Uri.parse(uploadPayload.uploadUrl),
       data: file.openRead(),
       options: Options(
         headers: {
-          ...request.headers,
+          ...uploadPayload.headers,
           Headers.contentLengthHeader: fileLength,
+          if (!uploadPayload.headers.containsKey(Headers.contentTypeHeader) &&
+              contentType.isNotEmpty)
+            Headers.contentTypeHeader: contentType,
         },
         responseType: ResponseType.plain,
         validateStatus: (_) => true,
@@ -57,35 +66,36 @@ class CloudflareStorageService {
       objectPath: normalizedPath,
     );
 
-    return normalizedPath;
+    return uploadPayload.filePath;
   }
 
   Future<void> deleteFile({
     required String bucket,
     required String filePath,
   }) async {
-    final normalizedPath = _normalizeRelativePath(filePath);
-    final request = _buildSignedRequest(
-      logicalBucket: bucket,
-      objectPath: normalizedPath,
-      method: 'DELETE',
-    );
+    final extractedPath = extractRelativePathFromUrl(filePath, bucket: bucket);
+    final normalizedPath = extractedPath ?? _normalizeRelativePath(filePath);
 
-    final response = await _dio.deleteUri(
-      request.uri,
-      options: Options(
-        headers: request.headers,
-        responseType: ResponseType.plain,
-        validateStatus: (_) => true,
-      ),
-    );
+    if (isRemoteUrl(filePath) && extractedPath == null) {
+      throw _storageException('Unable to resolve relative storage path.');
+    }
 
-    _throwIfRequestFailed(
-      response: response,
-      method: 'DELETE',
-      logicalBucket: bucket,
-      objectPath: normalizedPath,
-    );
+    if (normalizedPath.isEmpty) {
+      throw _storageException('Missing storage path for delete.');
+    }
+
+    try {
+      await _callStorageFunction('deleteR2Object', {
+        'bucket': bucket,
+        'filePath': normalizedPath,
+      });
+    } on FirebaseFunctionsException catch (error, stackTrace) {
+      throw _storageException(
+        error.message ?? 'Failed to delete file from Cloudflare storage.',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 
   static String buildPublicUrl({
@@ -212,94 +222,107 @@ class CloudflareStorageService {
     return AppConstants.communityStorageBucket;
   }
 
-  _SignedRequest _buildSignedRequest({
-    required String logicalBucket,
-    required String objectPath,
-    required String method,
-    String? contentType,
-    String? payloadHash,
-  }) {
-    final apiBaseUrl = AppConfig.cloudflareS3Api;
-    final accessKeyId = AppConfig.resolveCloudflareAccessKeyId(logicalBucket);
-    final secretAccessKey =
-        AppConfig.resolveCloudflareSecretAccessKey(logicalBucket);
+  Future<_SignedUploadPayload> _createUploadUrl({
+    required String bucket,
+    required String filePath,
+    required String contentType,
+    required bool upsert,
+  }) async {
+    try {
+      final result = await _callStorageFunction('createR2UploadUrl', {
+        'bucket': bucket,
+        'contentType': contentType,
+        'filePath': filePath,
+        'upsert': upsert,
+      });
 
-    if (apiBaseUrl == null ||
-        accessKeyId == null ||
-        secretAccessKey == null ||
-        accessKeyId.isEmpty ||
-        secretAccessKey.isEmpty) {
-      throw CustomException(
-        type: CustomExceptionType.restfulRequest,
-        message: ViewConstants.somethingWentWrong.tr(),
-        error: 'Missing Cloudflare R2 configuration for bucket $logicalBucket.',
+      final payload = _coerceMap(result.data);
+      return _SignedUploadPayload(
+        filePath: _readRequiredString(
+          payload,
+          'filePath',
+          errorContext: 'Missing file path from createR2UploadUrl.',
+        ),
+        headers: _coerceHeaders(payload['headers']),
+        uploadUrl: _readRequiredString(
+          payload,
+          'uploadUrl',
+          errorContext: 'Missing upload URL from createR2UploadUrl.',
+        ),
+      );
+    } on FirebaseFunctionsException catch (error, stackTrace) {
+      throw _storageException(
+        error.message ?? 'Failed to prepare Cloudflare upload.',
+        error: error,
+        stackTrace: stackTrace,
       );
     }
+  }
 
-    final actualBucketName = AppConfig.resolveStorageBucketName(logicalBucket);
-    final baseUri = Uri.parse(apiBaseUrl);
-    final now = DateTime.now().toUtc();
-    final amzDate = _formatAmzDate(now);
-    final dateStamp = _formatDateStamp(now);
-    final requestPath = _buildRequestPath(
-      baseUri: baseUri,
-      bucketName: actualBucketName,
-      objectPath: objectPath,
-    );
-    final requestUri = baseUri.replace(
-      path: requestPath,
-      query: null,
-      fragment: null,
-    );
+  Future<HttpsCallableResult<dynamic>> _callStorageFunction(
+    String functionName,
+    Map<String, dynamic> payload,
+  ) async {
+    final callable = _functions.httpsCallable(functionName);
 
-    final effectivePayloadHash =
-        payloadHash ?? sha256.convert(Uint8List(0)).toString();
-    final canonicalHeaders = <String, String>{
-      'host': _hostHeaderValue(requestUri),
-      'x-amz-content-sha256': effectivePayloadHash,
-      'x-amz-date': amzDate,
-      if (contentType != null && contentType.isNotEmpty)
-        'content-type': contentType,
-    };
-    final signedHeaders = canonicalHeaders.keys.toList()..sort();
-    final canonicalRequest = [
-      method,
-      requestPath,
-      '',
-      signedHeaders
-          .map((header) => '$header:${canonicalHeaders[header]!.trim()}\n')
-          .join(),
-      signedHeaders.join(';'),
-      effectivePayloadHash,
-    ].join('\n');
+    try {
+      return await callable.call({
+        ...payload,
+        'supabaseAccessToken': await _requireSupabaseAccessToken(),
+      });
+    } on FirebaseFunctionsException catch (error) {
+      if (error.code != 'unauthenticated') {
+        rethrow;
+      }
 
-    final credentialScope = '$dateStamp/$_awsRegion/$_awsService/aws4_request';
-    final stringToSign = [
-      _awsAlgorithm,
-      amzDate,
-      credentialScope,
-      sha256.convert(utf8.encode(canonicalRequest)).toString(),
-    ].join('\n');
+      return callable.call({
+        ...payload,
+        'supabaseAccessToken': await _requireSupabaseAccessToken(
+          forceRefresh: true,
+        ),
+      });
+    }
+  }
 
-    final signingKey = _buildSigningKey(
-      secretAccessKey: secretAccessKey,
-      dateStamp: dateStamp,
-    );
-    final signature = Hmac(
-      sha256,
-      signingKey,
-    ).convert(utf8.encode(stringToSign)).toString();
+  Future<String> _requireSupabaseAccessToken({
+    bool forceRefresh = false,
+  }) async {
+    var session = _supabaseClient.auth.currentSession;
+    if (session == null) {
+      throw _storageException('Missing active Supabase session.');
+    }
 
-    final headers = <String, String>{
-      ...canonicalHeaders,
-      'authorization':
-          '$_awsAlgorithm Credential=$accessKeyId/$credentialScope, '
-              'SignedHeaders=${signedHeaders.join(';')}, Signature=$signature',
-    };
+    if (forceRefresh || session.isExpired) {
+      try {
+        final refreshedAuth = await _supabaseClient.auth.refreshSession();
+        session = refreshedAuth.session ?? _supabaseClient.auth.currentSession;
+      } catch (error, stackTrace) {
+        throw _storageException(
+          'Failed to refresh Supabase session.',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      }
+    }
 
-    return _SignedRequest(
-      uri: requestUri,
-      headers: headers,
+    final accessToken = session?.accessToken.trim();
+    if (accessToken == null || accessToken.isEmpty) {
+      throw _storageException('Missing active Supabase session.');
+    }
+
+    return accessToken;
+  }
+
+  CustomException _storageException(
+    String errorMessage, {
+    Object? error,
+    StackTrace? stackTrace,
+  }) {
+    return CustomException(
+      type: CustomExceptionType.restfulRequest,
+      message: ViewConstants.somethingWentWrong.tr(),
+      error: error ?? errorMessage,
+      stackTrace: stackTrace,
     );
   }
 
@@ -323,46 +346,54 @@ class CloudflareStorageService {
     );
   }
 
-  static List<int> _buildSigningKey({
-    required String secretAccessKey,
-    required String dateStamp,
-  }) {
-    final dateKey = Hmac(
-      sha256,
-      utf8.encode('AWS4$secretAccessKey'),
-    ).convert(utf8.encode(dateStamp)).bytes;
-    final dateRegionKey = Hmac(
-      sha256,
-      dateKey,
-    ).convert(utf8.encode(_awsRegion)).bytes;
-    final dateRegionServiceKey = Hmac(
-      sha256,
-      dateRegionKey,
-    ).convert(utf8.encode(_awsService)).bytes;
-    return Hmac(
-      sha256,
-      dateRegionServiceKey,
-    ).convert(utf8.encode('aws4_request')).bytes;
-  }
-
-  static String _buildRequestPath({
-    required Uri baseUri,
-    required String bucketName,
-    required String objectPath,
-  }) {
-    final segments = <String>[
-      ...baseUri.pathSegments.where((segment) => segment.isNotEmpty),
-      bucketName,
-      ..._normalizeRelativePath(objectPath)
-          .split('/')
-          .where((segment) => segment.isNotEmpty),
-    ];
-
-    if (segments.isEmpty) {
-      return '/';
+  Map<String, dynamic> _coerceMap(dynamic value) {
+    if (value is Map) {
+      return Map<String, dynamic>.from(value);
     }
 
-    return '/${segments.map(_encodePathSegment).join('/')}';
+    throw CustomException(
+      type: CustomExceptionType.invalidServerResponse,
+      message: ViewConstants.somethingWentWrong.tr(),
+      error: 'Unexpected callable response payload: $value',
+    );
+  }
+
+  Map<String, String> _coerceHeaders(dynamic value) {
+    if (value == null) {
+      return const {};
+    }
+
+    if (value is! Map) {
+      throw CustomException(
+        type: CustomExceptionType.invalidServerResponse,
+        message: ViewConstants.somethingWentWrong.tr(),
+        error: 'Unexpected storage headers payload: $value',
+      );
+    }
+
+    return value.map(
+      (key, headerValue) => MapEntry(
+        key.toString(),
+        headerValue.toString(),
+      ),
+    );
+  }
+
+  String _readRequiredString(
+    Map<String, dynamic> payload,
+    String key, {
+    required String errorContext,
+  }) {
+    final value = payload[key]?.toString().trim();
+    if (value == null || value.isEmpty) {
+      throw CustomException(
+        type: CustomExceptionType.invalidServerResponse,
+        message: ViewConstants.somethingWentWrong.tr(),
+        error: errorContext,
+      );
+    }
+
+    return value;
   }
 
   static String _normalizeBaseUrl(String value) {
@@ -402,31 +433,7 @@ class CloudflareStorageService {
       }
     }
 
-    final apiBaseUrl = AppConfig.cloudflareS3Api;
-    if (apiBaseUrl == null || apiBaseUrl.trim().isEmpty) return null;
-
-    final apiUri = Uri.tryParse(apiBaseUrl.trim());
-    if (apiUri == null || uri.host != apiUri.host) return null;
-
-    final prefixSegments = apiUri.pathSegments
-        .where((segment) => segment.isNotEmpty)
-        .toList(growable: false);
-    final pathSegments = uri.pathSegments;
-    if (pathSegments.length <= prefixSegments.length) return null;
-
-    for (var index = 0; index < prefixSegments.length; index++) {
-      if (pathSegments[index] != prefixSegments[index]) return null;
-    }
-
-    final bucketIndex = prefixSegments.length;
-    final bucketSegment = pathSegments[bucketIndex];
-    if (!_knownBucketNamesForLogicalBucket(logicalBucket)
-            .contains(bucketSegment) ||
-        pathSegments.length <= bucketIndex + 1) {
-      return null;
-    }
-
-    return pathSegments.skip(bucketIndex + 1).join('/');
+    return null;
   }
 
   static String? _extractRelativeFromBase({
@@ -436,9 +443,8 @@ class CloudflareStorageService {
     final baseUri = Uri.tryParse(baseUrl.trim());
     if (baseUri == null || uri.host != baseUri.host) return null;
 
-    final baseSegments = baseUri.pathSegments
-        .where((s) => s.isNotEmpty)
-        .toList(growable: false);
+    final baseSegments =
+        baseUri.pathSegments.where((s) => s.isNotEmpty).toList(growable: false);
     final pathSegments = uri.pathSegments;
 
     if (pathSegments.length <= baseSegments.length) return null;
@@ -466,7 +472,8 @@ class CloudflareStorageService {
     }
 
     final bucketSegment = uri.pathSegments[bucketIndex];
-    if (!_knownBucketNamesForLogicalBucket(logicalBucket).contains(bucketSegment)) {
+    if (!_knownBucketNamesForLogicalBucket(logicalBucket)
+        .contains(bucketSegment)) {
       return null;
     }
 
@@ -493,42 +500,16 @@ class CloudflareStorageService {
 
     return -1;
   }
-
-  static String _encodePathSegment(String value) {
-    return Uri.encodeComponent(value)
-        .replaceAll('+', '%20')
-        .replaceAll('%7E', '~');
-  }
-
-  static String _hostHeaderValue(Uri uri) {
-    final hasExplicitPort = uri.hasPort && uri.port != 80 && uri.port != 443;
-    return hasExplicitPort ? '${uri.host}:${uri.port}' : uri.host;
-  }
-
-  static String _formatAmzDate(DateTime value) {
-    final year = value.year.toString().padLeft(4, '0');
-    final month = value.month.toString().padLeft(2, '0');
-    final day = value.day.toString().padLeft(2, '0');
-    final hour = value.hour.toString().padLeft(2, '0');
-    final minute = value.minute.toString().padLeft(2, '0');
-    final second = value.second.toString().padLeft(2, '0');
-    return '$year$month${day}T$hour$minute${second}Z';
-  }
-
-  static String _formatDateStamp(DateTime value) {
-    final year = value.year.toString().padLeft(4, '0');
-    final month = value.month.toString().padLeft(2, '0');
-    final day = value.day.toString().padLeft(2, '0');
-    return '$year$month$day';
-  }
 }
 
-class _SignedRequest {
-  const _SignedRequest({
-    required this.uri,
+class _SignedUploadPayload {
+  const _SignedUploadPayload({
+    required this.uploadUrl,
+    required this.filePath,
     required this.headers,
   });
 
-  final Uri uri;
+  final String uploadUrl;
+  final String filePath;
   final Map<String, String> headers;
 }

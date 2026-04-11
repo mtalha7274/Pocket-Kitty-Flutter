@@ -1,3 +1,5 @@
+/* eslint-disable require-jsdoc */
+
 function groupKey(notification) {
   const postId = notification.metadata?.post_id;
   return `${notification.recipient_id}:${notification.type}:${postId}`;
@@ -16,19 +18,21 @@ function buildPayload(group) {
   if (type === "COMMENT") {
     title = "New Comment";
     body =
-      othersCount > 0
-        ? `${firstName} and ${othersCount} other${othersCount > 1 ? "s" : ""} commented on ${postTitle}`
-        : `${firstName} commented on ${postTitle}`;
+      othersCount > 0 ?
+        `${firstName} and ${othersCount} other` +
+          `${othersCount > 1 ? "s" : ""} commented on ${postTitle}` :
+        `${firstName} commented on ${postTitle}`;
   } else if (type === "COMMENT_REPLY") {
     title = "New Reply";
     body =
-      othersCount > 0
-        ? `${firstName} and ${othersCount} other${othersCount > 1 ? "s" : ""} replied to your comment`
-        : `${firstName} replied to your comment`;
+      othersCount > 0 ?
+        `${firstName} and ${othersCount} other` +
+          `${othersCount > 1 ? "s" : ""} replied to your comment` :
+        `${firstName} replied to your comment`;
   }
 
   return {
-    notification: { title, body },
+    notification: {title, body},
     data: {
       type,
       post_id: String(group[0].metadata?.post_id || ""),
@@ -37,5 +41,4 @@ function buildPayload(group) {
   };
 }
 
-module.exports = { groupKey, buildPayload };
-
+module.exports = {groupKey, buildPayload};

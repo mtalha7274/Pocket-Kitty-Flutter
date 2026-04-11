@@ -5,7 +5,7 @@ const NOTIFICATION_STATUS = {
 };
 
 module.exports = {
-  workerSchedule: "every 2 minutes",
+  workerSchedule: "every 5 minutes",
   maxDeviceTokens: 1,
   supportedPushStatuses: [NOTIFICATION_STATUS.PENDING],
   NOTIFICATION_STATUS,

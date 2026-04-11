@@ -7,8 +7,9 @@ const NOTIFICATION_STATUS = {
 module.exports = {
   // 10 minutes
   r2UploadUrlTtlSeconds: 10 * 60,
-  // 1 month (30 days)
-  r2ReadSignedUrlTtlSeconds: 30 * 24 * 60 * 60,
+  // 1 hour
+  // Cloudflare R2 presigned read URLs must stay under 7 days.
+  r2ReadSignedUrlTtlSeconds: 60 * 60,
   workerSchedule: "every 5 minutes",
   maxDeviceTokens: 1,
   supportedPushStatuses: [NOTIFICATION_STATUS.PENDING],

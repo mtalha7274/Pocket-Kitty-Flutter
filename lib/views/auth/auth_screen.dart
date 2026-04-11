@@ -151,7 +151,15 @@ class _AuthScreenState extends State<AuthScreen> {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: isEnabled ? () => _onGoogleButtonTap(authViewModel) : null,
+        onTap: authViewModel.isLoading
+            ? null
+            : () {
+                if (!_hasAcceptedLegalTerms) {
+                  setState(() => _hasAcceptedLegalTerms = true);
+                  return;
+                }
+                _onGoogleButtonTap(authViewModel);
+              },
         borderRadius: BorderRadius.circular(12.0),
         child: Container(
           width: double.infinity,
@@ -210,7 +218,15 @@ class _AuthScreenState extends State<AuthScreen> {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: isEnabled ? () => _onAppleButtonTap(authViewModel) : null,
+        onTap: authViewModel.isLoading
+            ? null
+            : () {
+                if (!_hasAcceptedLegalTerms) {
+                  setState(() => _hasAcceptedLegalTerms = true);
+                  return;
+                }
+                _onAppleButtonTap(authViewModel);
+              },
         borderRadius: BorderRadius.circular(12.0),
         child: Container(
           width: double.infinity,

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:cloud_functions/cloud_functions.dart';
@@ -49,7 +50,13 @@ Future<void> initializeFirebase() async {
         options: DefaultFirebaseOptions.currentPlatform);
 
     if (AppConfig.debug) {
-      FirebaseFunctions.instance.useFunctionsEmulator('localhost', 5001);
+      final String address;
+      if (Platform.isAndroid) {
+        address = '10.0.2.2';
+      } else {
+        address = 'localhost';
+      }
+      FirebaseFunctions.instance.useFunctionsEmulator(address, 5001);
       return;
     }
 

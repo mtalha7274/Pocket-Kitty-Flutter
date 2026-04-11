@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../config/theme/base.dart';
 import '../core/extensions/int.dart';
+import '../core/utils/helpers.dart';
 import '../models/storage_aware_media.dart';
 import '../services/media_url_resolver.dart';
 import '../viewmodels/providers/theme_provider.dart';
@@ -120,7 +121,8 @@ class _S3CachedImageState extends State<S3CachedImage> {
           _isLoading = false;
         });
       }
-    } catch (_) {
+    } catch (e) {
+      printLog('[S3CachedImage] Error loading image: $e');
       if (mounted) {
         setState(() {
           _hasError = true;

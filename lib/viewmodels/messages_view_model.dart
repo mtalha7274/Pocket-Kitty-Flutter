@@ -274,8 +274,7 @@ class MessagesViewModel extends ChangeNotifier {
     }
 
     if (optimisticIndex != -1) {
-      _messages[optimisticIndex] =
-          optimisticMessage.copyWith(sendFailed: true);
+      _messages[optimisticIndex] = optimisticMessage.copyWith(sendFailed: true);
     }
     if (uploadedFilePath != null) {
       await _storageRepository.deleteImage(

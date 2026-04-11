@@ -287,7 +287,8 @@ class _PostCardState extends State<PostCard> {
 
       if (_feedVideoControllers[entry.key] != controller ||
           _feedVideoControllerPaths[entry.key]?.url != entry.value.url ||
-          _feedVideoControllerPaths[entry.key]?.storage != entry.value.storage ||
+          _feedVideoControllerPaths[entry.key]?.storage !=
+              entry.value.storage ||
           _feedVideoSignature != signature ||
           (isAutoplay && _registeredFeedPostId != postId)) {
         setState(() {

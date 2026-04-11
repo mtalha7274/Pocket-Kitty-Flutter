@@ -18,3 +18,4 @@ exports.notificationWorker = onSchedule(
 );
 exports.createR2UploadUrl = storage.createR2UploadUrl;
 exports.deleteR2Object = storage.deleteR2Object;
+exports.generateR2SignedUrl = storage.generateR2SignedUrl;

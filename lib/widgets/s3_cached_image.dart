@@ -51,7 +51,7 @@ class S3CachedImage extends StatefulWidget {
     required String bucket,
     required StorageAwareMedia media,
   }) {
-    return 'media_${cacheIdentity(bucket: bucket, media: media)}';
+    return 'media_${bucket}_${media.storage ?? 'legacy'}_${media.url.trim()}';
   }
 
   @override

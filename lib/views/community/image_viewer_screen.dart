@@ -34,8 +34,8 @@ class ImageViewerScreen extends StatefulWidget {
   })  : assert(
           mediaItem != null || (mediaItems != null && mediaItems.isNotEmpty),
         ),
-        mediaItems =
-            mediaItems ?? (mediaItem != null ? <StorageAwareMedia>[mediaItem] : const []);
+        mediaItems = mediaItems ??
+            (mediaItem != null ? <StorageAwareMedia>[mediaItem] : const []);
 
   @override
   State<ImageViewerScreen> createState() => _ImageViewerScreenState();

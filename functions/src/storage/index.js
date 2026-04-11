@@ -5,6 +5,7 @@ const https = require("node:https");
 const logger = require("firebase-functions/logger");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 
+const config = require("../config");
 const {getSupabaseClient} = require("../supabase");
 const {
   getCloudflareAccessKeyId,
@@ -22,7 +23,6 @@ const AWS_REGION = "auto";
 const AWS_SERVICE = "s3";
 const COMMUNITY_BUCKET = "community";
 const CHAT_BUCKET = "chat";
-const PUT_URL_TTL_SECONDS = 10 * 60;
 const EMPTY_PAYLOAD_HASH = crypto
     .createHash("sha256")
     .update("")
@@ -58,7 +58,7 @@ const createR2UploadUrl = onCall(
         accessKeyId: bucketConfig.accessKeyId,
         secretAccessKey: bucketConfig.secretAccessKey,
         contentType,
-        expiresInSeconds: PUT_URL_TTL_SECONDS,
+        expiresInSeconds: config.r2UploadUrlTtlSeconds,
       });
 
       return {
@@ -101,6 +101,54 @@ const deleteR2Object = onCall(
 
       return {
         success: true,
+      };
+    },
+);
+
+const generateR2SignedUrl = onCall(
+    {secrets: storageSecrets},
+    async (request) => {
+      const data = normalizeRequestData(request.data);
+      const logicalBucket = normalizeLogicalBucket(data.bucket);
+      if (logicalBucket !== CHAT_BUCKET) {
+        throw new HttpsError(
+            "invalid-argument",
+            "Signed URL generation is only supported for chat media.",
+        );
+      }
+
+      const objectPath = normalizeRequiredRelativePath(
+          data.filePath,
+          "filePath",
+      );
+      const accessToken = normalizeRequiredString(
+          data.supabaseAccessToken,
+          "supabaseAccessToken",
+      );
+
+      const authContext = await authenticateSupabaseUser(accessToken);
+      await authorizeObjectPath({
+        logicalBucket,
+        objectPath,
+        appUserId: authContext.appUserId,
+      });
+
+      const bucketConfig = resolveBucketConfig(logicalBucket);
+      const expiresAt = new Date(
+          Date.now() + config.r2ReadSignedUrlTtlSeconds * 1000,
+      );
+      const presignedRequest = buildPresignedGetRequest({
+        endpoint: bucketConfig.endpoint,
+        bucketName: bucketConfig.bucketName,
+        objectPath,
+        accessKeyId: bucketConfig.accessKeyId,
+        secretAccessKey: bucketConfig.secretAccessKey,
+        expiresInSeconds: config.r2ReadSignedUrlTtlSeconds,
+      });
+
+      return {
+        expiresAt: expiresAt.toISOString(),
+        signedUrl: presignedRequest.url,
       };
     },
 );
@@ -322,6 +370,69 @@ function buildPresignedPutRequest({
 
   return {
     headers: signedHeaders,
+    url: requestUrl.toString(),
+  };
+}
+
+function buildPresignedGetRequest({
+  endpoint,
+  bucketName,
+  objectPath,
+  accessKeyId,
+  secretAccessKey,
+  expiresInSeconds,
+}) {
+  const now = new Date();
+  const baseUri = new URL(endpoint);
+  const amzDate = formatAmzDate(now);
+  const dateStamp = formatDateStamp(now);
+  const requestPath = buildRequestPath({
+    baseUri,
+    bucketName,
+    objectPath,
+  });
+  const requestUrl = new URL(endpoint);
+  requestUrl.pathname = requestPath;
+  requestUrl.search = "";
+  requestUrl.hash = "";
+
+  const signedHeaders = {
+    "host": hostHeaderValue(requestUrl),
+  };
+  const sortedHeaderNames = Object.keys(signedHeaders).sort();
+  const canonicalHeaders = sortedHeaderNames
+      .map((headerName) => `${headerName}:${signedHeaders[headerName]}\n`)
+      .join("");
+  const credentialScope =
+    `${dateStamp}/${AWS_REGION}/${AWS_SERVICE}/aws4_request`;
+  const queryParams = [
+    ["X-Amz-Algorithm", AWS_ALGORITHM],
+    ["X-Amz-Credential", `${accessKeyId}/${credentialScope}`],
+    ["X-Amz-Date", amzDate],
+    ["X-Amz-Expires", String(expiresInSeconds)],
+    ["X-Amz-SignedHeaders", sortedHeaderNames.join(";")],
+  ];
+  const canonicalQueryString = toCanonicalQueryString(queryParams);
+  const canonicalRequest = [
+    "GET",
+    requestPath,
+    canonicalQueryString,
+    canonicalHeaders,
+    sortedHeaderNames.join(";"),
+    "UNSIGNED-PAYLOAD",
+  ].join("\n");
+  const stringToSign = [
+    AWS_ALGORITHM,
+    amzDate,
+    credentialScope,
+    sha256Hex(canonicalRequest),
+  ].join("\n");
+  const signingKey = buildSigningKey(secretAccessKey, dateStamp);
+  const signature = hmacHex(signingKey, stringToSign);
+
+  requestUrl.search = `${canonicalQueryString}&X-Amz-Signature=${signature}`;
+
+  return {
     url: requestUrl.toString(),
   };
 }
@@ -583,4 +694,5 @@ function parsePositiveInt(value) {
 module.exports = {
   createR2UploadUrl,
   deleteR2Object,
+  generateR2SignedUrl,
 };

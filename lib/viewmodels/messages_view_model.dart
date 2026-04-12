@@ -167,9 +167,36 @@ class MessagesViewModel extends ChangeNotifier {
     );
   }
 
+  MessageModel? createPendingImageMessage({
+    required int senderId,
+    required String previewFilePath,
+  }) {
+    final activeConversationId = _conversationId;
+    final normalizedPreviewPath = previewFilePath.trim();
+
+    if (activeConversationId == null || normalizedPreviewPath.isEmpty) {
+      _errorMessage = ViewConstants.somethingWentWrong;
+      notifyListeners();
+      return null;
+    }
+
+    _errorMessage = null;
+    final optimisticMessage = _createOptimisticImageMessage(
+      conversationId: activeConversationId,
+      senderId: senderId,
+      previewFilePath: normalizedPreviewPath,
+    );
+
+    _messages.add(optimisticMessage);
+    notifyListeners();
+    return optimisticMessage;
+  }
+
   Future<MessageModel?> sendImageMessage({
     required int senderId,
     required String filePath,
+    int? optimisticMessageId,
+    String? previewFilePath,
   }) async {
     final activeConversationId = _conversationId;
     if (activeConversationId == null) {
@@ -180,6 +207,9 @@ class MessagesViewModel extends ChangeNotifier {
 
     final file = File(filePath);
     if (!await file.exists()) {
+      if (optimisticMessageId != null) {
+        _markMessageSendFailed(optimisticMessageId);
+      }
       _errorMessage = ViewConstants.somethingWentWrong;
       notifyListeners();
       return null;
@@ -187,19 +217,16 @@ class MessagesViewModel extends ChangeNotifier {
 
     _errorMessage = null;
     _isUploadingMedia = true;
-    final optimisticMedia = await _buildMessageMedia(filePath);
-    final optimisticMessage = MessageModel(
-      id: _temporaryMessageId--,
+    final optimisticMessage = _resolveOptimisticImageMessage(
       conversationId: activeConversationId,
       senderId: senderId,
-      media: optimisticMedia,
-      messageStatus: MessageStatus.unread.value,
-      createdAt: DateTime.now(),
-      uiId: 'local_media_${DateTime.now().microsecondsSinceEpoch}',
+      uploadFilePath: filePath,
+      optimisticMessageId: optimisticMessageId,
+      previewFilePath: previewFilePath,
     );
-
-    _messages.add(optimisticMessage);
     notifyListeners();
+
+    final preparedMedia = await _buildMessageMedia(filePath);
 
     final storagePath = _buildStoragePath(
       conversationId: activeConversationId,
@@ -228,7 +255,7 @@ class MessagesViewModel extends ChangeNotifier {
       optimisticMessage: optimisticMessage,
       conversationId: activeConversationId,
       senderId: senderId,
-      media: optimisticMedia.copyWith(
+      media: preparedMedia.copyWith(
         url: uploadResult.data!,
         storage: AppConstants.mediaStorageR2,
       ),
@@ -426,6 +453,18 @@ class MessagesViewModel extends ChangeNotifier {
     return trimmed;
   }
 
+  void _markMessageSendFailed(int messageId) {
+    final messageIndex =
+        _messages.indexWhere((message) => message.id == messageId);
+    if (messageIndex == -1) {
+      return;
+    }
+
+    _messages[messageIndex] = _messages[messageIndex].copyWith(
+      sendFailed: true,
+    );
+  }
+
   void _removeOptimisticMessage(int messageId) {
     _messages.removeWhere((message) => message.id == messageId);
   }
@@ -521,6 +560,58 @@ class MessagesViewModel extends ChangeNotifier {
         localPreviewPath: filePath,
       );
     }
+  }
+
+  MessageModel _createOptimisticImageMessage({
+    required int conversationId,
+    required int senderId,
+    required String previewFilePath,
+  }) {
+    return MessageModel(
+      id: _temporaryMessageId--,
+      conversationId: conversationId,
+      senderId: senderId,
+      media: MessageMedia(
+        url: previewFilePath,
+        localPreviewPath: previewFilePath,
+      ),
+      messageStatus: MessageStatus.unread.value,
+      createdAt: DateTime.now(),
+      uiId: 'local_media_${DateTime.now().microsecondsSinceEpoch}',
+    );
+  }
+
+  MessageModel _resolveOptimisticImageMessage({
+    required int conversationId,
+    required int senderId,
+    required String uploadFilePath,
+    int? optimisticMessageId,
+    String? previewFilePath,
+  }) {
+    if (optimisticMessageId != null) {
+      final existingIndex = _messages.indexWhere(
+        (message) => message.id == optimisticMessageId,
+      );
+      if (existingIndex != -1) {
+        final existingMessage = _messages[existingIndex].copyWith(
+          sendFailed: false,
+        );
+        _messages[existingIndex] = existingMessage;
+        return existingMessage;
+      }
+    }
+
+    final normalizedPreviewPath = previewFilePath?.trim();
+    final optimisticMessage = _createOptimisticImageMessage(
+      conversationId: conversationId,
+      senderId: senderId,
+      previewFilePath:
+          normalizedPreviewPath != null && normalizedPreviewPath.isNotEmpty
+              ? normalizedPreviewPath
+              : uploadFilePath,
+    );
+    _messages.add(optimisticMessage);
+    return optimisticMessage;
   }
 
   MessageModel _preserveOptimisticUiState({

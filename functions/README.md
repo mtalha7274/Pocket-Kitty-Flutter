@@ -98,18 +98,12 @@ firebase functions:secrets:set SUPABASE_URL_PROD
 firebase emulators:start --only functions
 ```
 
-Equivalent:
-
-```bash
-npm --prefix functions run serve
-```
-
 ## Deploy
 
 Deploy from the repo root:
 
 ```bash
-npm --prefix functions run deploy
+firebase deploy --only functions:createR2UploadUrl,functions:generateR2SignedUrl
 ```
 
 This setup replaces the old `firebase functions:config:set ...` flow. All sensitive configuration comes from Secret Manager in production; `functions/.secret.local` is only for the local emulator.

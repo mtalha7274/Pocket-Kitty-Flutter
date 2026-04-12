@@ -304,6 +304,14 @@ class _ChatScreenState extends State<ConversationScreen> with ImageEditorMixin {
       return;
     }
 
+    final pendingMessage = _messagesViewModel.createPendingImageMessage(
+      senderId: currentUserId,
+      previewFilePath: pickedFile.path,
+    );
+    if (pendingMessage == null) {
+      return;
+    }
+
     File preparedFile = File(pickedFile.path);
     setState(() {
       _isCompressingAttachment = true;
@@ -326,6 +334,8 @@ class _ChatScreenState extends State<ConversationScreen> with ImageEditorMixin {
     final sentMessage = await _messagesViewModel.sendImageMessage(
       senderId: currentUserId,
       filePath: preparedFile.path,
+      optimisticMessageId: pendingMessage.id,
+      previewFilePath: pickedFile.path,
     );
     if (!mounted || sentMessage == null) {
       return;
@@ -823,6 +833,15 @@ class _ChatScreenState extends State<ConversationScreen> with ImageEditorMixin {
             localPreviewPath == null || localPreviewPath.trim().isEmpty
                 ? null
                 : File(localPreviewPath);
+        final loadingPlaceholder = _MessageImagePlaceholder(
+          width: double.infinity,
+          height: placeholderHeight,
+        );
+        final errorPlaceholder = _MessageImagePlaceholder(
+          width: double.infinity,
+          height: placeholderHeight,
+          showErrorIcon: true,
+        );
 
         Widget buildFrame(Widget child) {
           return ClipRRect(
@@ -847,10 +866,7 @@ class _ChatScreenState extends State<ConversationScreen> with ImageEditorMixin {
                 height: displayHeight,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) {
-                  return _MessageImagePlaceholder(
-                    width: double.infinity,
-                    height: placeholderHeight,
-                  );
+                  return errorPlaceholder;
                 },
               ),
             );
@@ -872,20 +888,11 @@ class _ChatScreenState extends State<ConversationScreen> with ImageEditorMixin {
                     height: displayHeight,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) {
-                      return _MessageImagePlaceholder(
-                        width: double.infinity,
-                        height: placeholderHeight,
-                      );
+                      return loadingPlaceholder;
                     },
                   )
-                : _MessageImagePlaceholder(
-                    width: double.infinity,
-                    height: placeholderHeight,
-                  ),
-            errorWidget: _MessageImagePlaceholder(
-              width: double.infinity,
-              height: placeholderHeight,
-            ),
+                : loadingPlaceholder,
+            errorWidget: errorPlaceholder,
           ),
         );
 
@@ -1212,19 +1219,27 @@ class _MessageImagePlaceholder extends StatelessWidget {
   const _MessageImagePlaceholder({
     required this.width,
     required this.height,
+    this.showErrorIcon = false,
   });
 
   final double width;
   final double height;
+  final bool showErrorIcon;
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.read<ThemeProvider>().baseTheme;
     return Container(
       width: width,
       height: height,
-      color: Colors.transparent,
+      color: theme.dividerColor,
       alignment: Alignment.center,
-      child: const Icon(Icons.image, color: Colors.grey),
+      child: showErrorIcon
+          ? Icon(
+              Icons.broken_image_outlined,
+              color: theme.subText,
+            )
+          : null,
     );
   }
 }

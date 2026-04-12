@@ -368,7 +368,7 @@ class CommentsViewModel extends ChangeNotifier {
         final file = File(imagePath);
         if (await file.exists()) {
           final filePath = CommunityStoragePaths.commentMedia(
-            userId: appUser.id!,
+            authId: appUser.authId,
             commentId: newCommentId,
             sourcePath: imagePath,
           );

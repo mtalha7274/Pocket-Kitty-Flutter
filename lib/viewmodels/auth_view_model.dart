@@ -270,8 +270,7 @@ class AuthViewModel extends ChangeNotifier {
     AppUserLocation? location,
   }) async {
     final existingUser = _appUser;
-    final userId = existingUser?.id;
-    if (existingUser == null || userId == null) {
+    if (existingUser == null) {
       return const DataFailed(ViewConstants.userNotFound);
     }
 
@@ -281,7 +280,7 @@ class AuthViewModel extends ChangeNotifier {
     if (photoPath != null && photoPath.isNotEmpty) {
       final cacheBuster = DateTime.now().millisecondsSinceEpoch;
       final imagePath = CommunityStoragePaths.userAvatar(
-        userId: userId,
+        authId: existingUser.authId,
         sourcePath: photoPath,
         version: cacheBuster.toString(),
       );

@@ -47,7 +47,7 @@ const createR2UploadUrl = onCall(
       await authorizeObjectPath({
         logicalBucket,
         objectPath,
-        appUserId: authContext.appUserId,
+        authId: authContext.authId,
       });
 
       const bucketConfig = resolveBucketConfig(logicalBucket);
@@ -87,7 +87,7 @@ const deleteR2Object = onCall(
       await authorizeObjectPath({
         logicalBucket,
         objectPath,
-        appUserId: authContext.appUserId,
+        authId: authContext.authId,
       });
 
       const bucketConfig = resolveBucketConfig(logicalBucket);
@@ -130,7 +130,7 @@ const generateR2SignedUrl = onCall(
       await authorizeObjectPath({
         logicalBucket,
         objectPath,
-        appUserId: authContext.appUserId,
+        authId: authContext.authId,
       });
 
       const bucketConfig = resolveBucketConfig(logicalBucket);
@@ -178,15 +178,45 @@ async function authenticateSupabaseUser(accessToken) {
     );
   }
 
+  return {
+    authId: data.user.id,
+  };
+}
+
+async function authorizeObjectPath({
+  logicalBucket,
+  objectPath,
+  authId,
+}) {
+  if (logicalBucket === COMMUNITY_BUCKET) {
+    authorizeCommunityPath(objectPath, authId);
+    return;
+  }
+
+  if (logicalBucket === CHAT_BUCKET) {
+    const appUserId = await fetchAppUserId(authId);
+    await authorizeChatPath(objectPath, appUserId);
+    return;
+  }
+
+  throw new HttpsError("invalid-argument", "Unsupported storage bucket.");
+}
+
+function md5Hash(value) {
+  return crypto.createHash("md5").update(String(value)).digest("hex");
+}
+
+async function fetchAppUserId(authId) {
+  const supabase = getSupabaseClient();
   const {data: appUser, error: appUserError} = await supabase
       .from("users")
       .select("id")
-      .eq("auth_id", data.user.id)
+      .eq("auth_id", authId)
       .single();
 
   if (appUserError || !appUser || typeof appUser.id !== "number") {
     logger.warn("Supabase storage user mapping failed", {
-      authId: data.user.id,
+      authId,
       reason: appUserError?.message ?? "Missing users row",
     });
     throw new HttpsError(
@@ -195,37 +225,13 @@ async function authenticateSupabaseUser(accessToken) {
     );
   }
 
-  return {
-    appUserId: appUser.id,
-    authId: data.user.id,
-  };
+  return appUser.id;
 }
 
-async function authorizeObjectPath({
-  logicalBucket,
-  objectPath,
-  appUserId,
-}) {
-  if (logicalBucket === COMMUNITY_BUCKET) {
-    authorizeCommunityPath(objectPath, appUserId);
-    return;
-  }
-
-  if (logicalBucket === CHAT_BUCKET) {
-    await authorizeChatPath(objectPath, appUserId);
-    return;
-  }
-
-  throw new HttpsError("invalid-argument", "Unsupported storage bucket.");
-}
-
-function authorizeCommunityPath(objectPath, appUserId) {
+function authorizeCommunityPath(objectPath, authId) {
   const pathSegments = objectPath.split("/");
   if (pathSegments.length < 3) {
-    throw new HttpsError(
-        "permission-denied",
-        "Invalid community media path.",
-    );
+    throw new HttpsError("permission-denied", "Invalid community media path.");
   }
 
   const ownerPrefix = pathSegments[0];
@@ -236,8 +242,8 @@ function authorizeCommunityPath(objectPath, appUserId) {
     );
   }
 
-  const ownerId = parsePositiveInt(pathSegments[1]);
-  if (ownerId == null || ownerId !== appUserId) {
+  const expectedHash = md5Hash(authId);
+  if (pathSegments[1] !== expectedHash) {
     throw new HttpsError(
         "permission-denied",
         "You can only manage your own community media.",

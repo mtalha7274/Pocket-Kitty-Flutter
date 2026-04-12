@@ -92,7 +92,13 @@ firebase functions:secrets:set SUPABASE_URL_PROD
 1. `cd functions && npm install`
 2. Create `functions/.secret.local` from `.secret.local.example` and fill every value.
 3. Make sure `SUPABASE_URL_DEV` and `SUPABASE_SECRET_KEY_DEV` belong to the same Supabase project. If they do not match, Supabase returns `Invalid API key`.
-4. Start the emulator from the repo root:
+4. Start the emulator from the repo root (Functions only):
+
+```bash
+firebase emulators:start --only functions
+```
+
+Equivalent:
 
 ```bash
 npm --prefix functions run serve

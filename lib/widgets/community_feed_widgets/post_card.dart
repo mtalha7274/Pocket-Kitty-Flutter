@@ -793,7 +793,7 @@ class _PostCardState extends State<PostCard> {
               description: ViewConstants.deletePostDescription,
               secondaryActionTitle: ViewConstants.cancel,
               primaryActionTitle: ViewConstants.delete,
-              secondaryAction: () {},
+              secondaryAction: () => AppRouter.pop(context),
               primaryAction: () async {
                 if (widget.post.id == null) return;
 
@@ -802,6 +802,7 @@ class _PostCardState extends State<PostCard> {
                 if (deleted) {
                   widget.onPostDeleted?.call();
                 }
+                AppRouter.pop(context);
               },
             );
           },
@@ -837,9 +838,10 @@ class _PostCardState extends State<PostCard> {
             description: ViewConstants.blockUserDescription,
             secondaryActionTitle: ViewConstants.cancel,
             primaryActionTitle: ViewConstants.blockUser,
-            secondaryAction: () {},
+            secondaryAction: () => AppRouter.pop(context),
             primaryAction: () {
               unawaited(_handleBlockUser());
+              AppRouter.pop(context);
             },
           );
         },

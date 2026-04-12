@@ -61,8 +61,11 @@ class _AuthScreenState extends State<AuthScreen> {
             "${ViewConstants.accountDeletedDescriptionPart1.tr()}, ${ViewConstants.accountDeletedDescriptionPart2.tr()}",
         secondaryActionTitle: ViewConstants.cancel,
         primaryActionTitle: ViewConstants.contactUs,
-        secondaryAction: () {},
-        primaryAction: contactUs,
+        secondaryAction: () => AppRouter.pop(context),
+        primaryAction: () {
+          contactUs();
+          AppRouter.pop(context);
+        },
       );
       return;
     }

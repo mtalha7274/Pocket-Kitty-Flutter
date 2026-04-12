@@ -64,12 +64,10 @@ Future<void> initializeDependencies() async {
           : (await deviceInfo.iosInfo).systemVersion);
   sl.registerSingleton<DeviceData>(deviceName);
 
-  final firebaseRemoteConfigService =
-      await FirebaseRemoteConfigService().init();
-  if (firebaseRemoteConfigService != null) {
-    sl.registerSingleton<FirebaseRemoteConfigService>(
-        firebaseRemoteConfigService);
-  }
+  final firebaseRemoteConfigService = FirebaseRemoteConfigService.instance;
+  await firebaseRemoteConfigService.init();
+  sl.registerSingleton<FirebaseRemoteConfigService>(
+      firebaseRemoteConfigService);
 
   // Managers
   sl.registerSingleton<LocalStorageManager>(

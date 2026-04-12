@@ -2,8 +2,9 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class AppConstants {
   // Firebase
-  static const String requiredMinimumVersion = 'requiredMinimumVersion';
-  static const String recommendedMinimumVersion = 'recommendedMinimumVersion';
+  static const String requiredMinimumVersioniOS = 'requiredMinimumVersioniOS';
+  static const String recommendedMinimumVersioniOS =
+      'recommendedMinimumVersioniOS';
   static const String requiredMinimumVersionAndroid =
       'requiredMinimumVersionAndroid';
   static const String recommendedMinimumVersionAndroid =

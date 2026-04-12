@@ -56,8 +56,11 @@ class CommentOptionsSheet extends StatelessWidget {
           description: ViewConstants.deleteCommentDescription,
           secondaryActionTitle: ViewConstants.cancel,
           primaryActionTitle: ViewConstants.delete,
-          secondaryAction: () {},
-          primaryAction: onDelete,
+          secondaryAction: () => AppRouter.pop(context),
+          primaryAction: () {
+            onDelete();
+            AppRouter.pop(context);
+          },
         );
       },
       borderRadius: BorderRadius.circular(AppConstants.radius16Px),

@@ -56,8 +56,11 @@ class NotificationOptionSheet extends StatelessWidget {
           description: ViewConstants.deleteNotificationDescription,
           secondaryActionTitle: ViewConstants.cancel,
           primaryActionTitle: ViewConstants.delete,
-          secondaryAction: () {},
-          primaryAction: onDelete,
+          secondaryAction: () => AppRouter.pop(context),
+          primaryAction: () {
+            onDelete();
+            AppRouter.pop(context);
+          },
         );
       },
       borderRadius: BorderRadius.circular(AppConstants.radius16Px),

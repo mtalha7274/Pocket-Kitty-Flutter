@@ -16,7 +16,6 @@ import '../data/repositories/local/auth/auth_repo_local.dart';
 import '../data/repositories/remote/auth/auth_repository.dart';
 import '../data/repositories/remote/storage/storage_repository.dart';
 import '../models/auth_models.dart';
-import '../services/cloudflare_storage_service.dart';
 
 enum _SocialSignInProvider {
   google,
@@ -284,6 +283,7 @@ class AuthViewModel extends ChangeNotifier {
       final imagePath = CommunityStoragePaths.userAvatar(
         userId: userId,
         sourcePath: photoPath,
+        version: cacheBuster.toString(),
       );
       final uploadResult = await _storageRepository.uploadImage(
         bucket: AppConstants.communityStorageBucket,
@@ -299,11 +299,7 @@ class AuthViewModel extends ChangeNotifier {
       }
 
       if (uploadResult is DataSuccess) {
-        photoUrl = CloudflareStorageService.buildPublicUrl(
-          bucket: AppConstants.communityStorageBucket,
-          relativePath: uploadResult.data!,
-        );
-        photoUrl = '$photoUrl?v=$cacheBuster';
+        photoUrl = uploadResult.data!;
       }
     }
 

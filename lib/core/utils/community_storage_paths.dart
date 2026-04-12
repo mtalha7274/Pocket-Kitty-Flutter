@@ -49,13 +49,19 @@ class CommunityStoragePaths {
   static String userAvatar({
     required int userId,
     required String sourcePath,
+    String? version,
   }) {
     final extension = _normalizedExtension(
       sourcePath: sourcePath,
       fallbackExtension: '.webp',
     );
 
-    return 'users/$userId/avatar$extension';
+    final normalizedVersion = version?.trim();
+    final versionSuffix = normalizedVersion == null || normalizedVersion.isEmpty
+        ? ''
+        : '_$normalizedVersion';
+
+    return 'users/$userId/avatar$versionSuffix$extension';
   }
 
   static String _normalizedExtension({

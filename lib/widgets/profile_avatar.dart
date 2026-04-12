@@ -5,7 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../config/theme/base.dart';
+import '../core/constants/app_constants.dart';
+import '../models/storage_aware_media.dart';
+import '../services/cloudflare_storage_service.dart';
 import '../viewmodels/providers/theme_provider.dart';
+import 's3_cached_image.dart';
 
 class ProfileAvatar extends StatelessWidget {
   final String? url;
@@ -22,6 +26,7 @@ class ProfileAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
+    final avatarReference = url?.trim();
 
     if (filePath != null && filePath!.trim().isNotEmpty) {
       return ClipOval(
@@ -36,10 +41,28 @@ class ProfileAvatar extends StatelessWidget {
       );
     }
 
-    if (url != null && url!.trim().isNotEmpty) {
+    if (avatarReference != null && avatarReference.isNotEmpty) {
+      if (!CloudflareStorageService.isRemoteUrl(avatarReference)) {
+        return ClipOval(
+          child: S3CachedImage(
+            key: ValueKey(avatarReference),
+            media: _ProfileAvatarMedia(
+              url: avatarReference,
+              storage: AppConstants.mediaStorageR2,
+            ),
+            bucket: AppConstants.communityStorageBucket,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            placeholder: _buildPlaceholder(theme),
+            errorWidget: _buildNoProfileIcon(theme),
+          ),
+        );
+      }
+
       return ClipOval(
         child: CachedNetworkImage(
-          imageUrl: url!,
+          imageUrl: avatarReference,
           width: size,
           height: size,
           fit: BoxFit.cover,
@@ -78,4 +101,17 @@ class ProfileAvatar extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ProfileAvatarMedia implements StorageAwareMedia {
+  const _ProfileAvatarMedia({
+    required this.url,
+    this.storage,
+  });
+
+  @override
+  final String url;
+
+  @override
+  final String? storage;
 }

@@ -590,24 +590,6 @@ class _ChatScreenState extends State<ConversationScreen> with ImageEditorMixin {
     return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 
-  String _initialsFromName(String name) {
-    final parts = name
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((part) => part.isNotEmpty)
-        .toList();
-
-    if (parts.isEmpty) {
-      return '??';
-    }
-    if (parts.length == 1) {
-      return parts.first.substring(0, 1).toUpperCase();
-    }
-
-    return '${parts.first.substring(0, 1)}${parts.last.substring(0, 1)}'
-        .toUpperCase();
-  }
-
   List<_ChatEntry> _buildChatEntries(List<MessageModel> messages) {
     final entries = <_ChatEntry>[];
     for (var index = 0; index < messages.length; index++) {
@@ -740,9 +722,6 @@ class _ChatScreenState extends State<ConversationScreen> with ImageEditorMixin {
                                         message.createdAt,
                                       ),
                                       avatarUrl: avatarUrl,
-                                      initials: _initialsFromName(
-                                        conversationName,
-                                      ),
                                       onTextLongPress: () =>
                                           _handleMessageLongPress(
                                         message.content ?? '',
@@ -992,7 +971,6 @@ class _ReceivedMessageTile extends StatelessWidget {
     required this.message,
     required this.isDark,
     required this.timeLabel,
-    required this.initials,
     required this.onTextLongPress,
     required this.mediaBuilder,
     this.avatarUrl,
@@ -1001,7 +979,6 @@ class _ReceivedMessageTile extends StatelessWidget {
   final MessageModel message;
   final bool isDark;
   final String timeLabel;
-  final String initials;
   final String? avatarUrl;
   final VoidCallback onTextLongPress;
   final Widget Function(MessageMedia media) mediaBuilder;
@@ -1017,7 +994,6 @@ class _ReceivedMessageTile extends StatelessWidget {
       children: [
         _MessageAvatar(
           avatarUrl: avatarUrl,
-          initials: initials,
         ),
         SizedBox(width: 12.w),
         Flexible(
@@ -1201,11 +1177,9 @@ class _SentMessageTile extends StatelessWidget {
 
 class _MessageAvatar extends StatelessWidget {
   const _MessageAvatar({
-    required this.initials,
     this.avatarUrl,
   });
 
-  final String initials;
   final String? avatarUrl;
 
   @override
@@ -1226,25 +1200,9 @@ class _MessageAvatar extends StatelessWidget {
           ),
         ],
       ),
-      child: avatarUrl != null && avatarUrl!.trim().isNotEmpty
-          ? Image.network(
-              avatarUrl!,
-              fit: BoxFit.cover,
-              width: 32.w,
-              height: 32.w,
-              errorBuilder: (_, __, ___) => _fallback(),
-            )
-          : _fallback(),
-    );
-  }
-
-  Widget _fallback() {
-    return Text(
-      initials,
-      style: TextStyle(
-        color: Colors.orange[600],
-        fontSize: 12.f,
-        fontWeight: FontWeight.bold,
+      child: ProfileAvatar(
+        url: avatarUrl,
+        size: 32.w,
       ),
     );
   }

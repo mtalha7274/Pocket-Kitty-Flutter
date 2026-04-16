@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/constants/app_constants.dart';
 import 'core/services/firebase_remote_config.dart';
+import 'core/services/auth_session_store.dart';
 import 'data/managers/local/local_storage.dart';
 import 'data/managers/local/shared_preference.dart';
 import 'data/managers/remote/api_manager.dart';
@@ -30,6 +31,7 @@ import 'data/repositories/remote/post_topic/post_topics_repo.dart';
 import 'data/repositories/remote/posts/user_repository.dart';
 import 'data/repositories/remote/storage/storage_repository.dart';
 import 'services/chat_polling_service.dart';
+import 'services/cloudflare_storage_service.dart';
 import 'services/notification_polling_service.dart';
 import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/community_feed_view_model.dart';
@@ -62,12 +64,10 @@ Future<void> initializeDependencies() async {
           : (await deviceInfo.iosInfo).systemVersion);
   sl.registerSingleton<DeviceData>(deviceName);
 
-  final firebaseRemoteConfigService =
-      await FirebaseRemoteConfigService().init();
-  if (firebaseRemoteConfigService != null) {
-    sl.registerSingleton<FirebaseRemoteConfigService>(
-        firebaseRemoteConfigService);
-  }
+  final firebaseRemoteConfigService = FirebaseRemoteConfigService.instance;
+  await firebaseRemoteConfigService.init();
+  sl.registerSingleton<FirebaseRemoteConfigService>(
+      firebaseRemoteConfigService);
 
   // Managers
   sl.registerSingleton<LocalStorageManager>(
@@ -89,6 +89,7 @@ Future<void> initializeDependencies() async {
 
   // Supabase & Auth
   sl.registerLazySingleton(() => Supabase.instance.client);
+  sl.registerLazySingleton<AuthSessionStore>(() => AuthSessionStore());
 
   sl.registerLazySingleton<SupabaseAuthService>(
       () => SupabaseAuthService(sl()));
@@ -97,10 +98,15 @@ Future<void> initializeDependencies() async {
       () => ChatRepositoryRemote(sl()));
   sl.registerLazySingleton<ChatPollingService>(
       () => ChatPollingService(sl<ChatRepositoryRemote>()));
+  sl.registerLazySingleton<CloudflareStorageService>(
+      () => CloudflareStorageService(
+            authSessionStore: sl<AuthSessionStore>(),
+          ));
   sl.registerLazySingleton<PostRepository>(() => PostRepository(sl(), sl()));
   sl.registerLazySingleton<TopicsRemoteRepo>(() => TopicsRemoteRepo(sl()));
   sl.registerLazySingleton<UserRepository>(() => UserRepository(sl()));
-  sl.registerLazySingleton<StorageRepository>(() => StorageRepository(sl()));
+  sl.registerLazySingleton<StorageRepository>(
+      () => StorageRepository(sl<CloudflareStorageService>()));
   sl.registerLazySingleton<LocationRepository>(() => LocationRepository(sl()));
   sl.registerLazySingleton<NotificationRepository>(
       () => NotificationRepository(sl()));
@@ -117,8 +123,8 @@ Future<void> initializeDependencies() async {
       () => LanguageProvider(sl<LanguageRepo>()));
   sl.registerFactory<InfoProvider>(
       () => InfoProvider(sl<CountryRepo>(), sl<LocalStorageManager>()));
-  sl.registerFactory<AuthViewModel>(() => AuthViewModel(
-      sl<AuthRepository>(), sl<AuthRepoLocal>(), sl<StorageRepository>()));
+  sl.registerFactory<AuthViewModel>(() => AuthViewModel(sl<AuthRepository>(),
+      sl<AuthRepoLocal>(), sl<StorageRepository>(), sl<AuthSessionStore>()));
   sl.registerFactory<CommunityFeedViewModel>(() => CommunityFeedViewModel(
       sl<PostRepository>(),
       sl<UserRepository>(),

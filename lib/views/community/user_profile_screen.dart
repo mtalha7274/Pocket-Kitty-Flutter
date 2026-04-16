@@ -203,9 +203,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 description: ViewConstants.blockUserDescription,
                 secondaryActionTitle: ViewConstants.cancel,
                 primaryActionTitle: ViewConstants.blockUser,
-                secondaryAction: () {},
+                secondaryAction: () => AppRouter.pop(parentContext),
                 primaryAction: () {
                   unawaited(_handleBlockUser());
+                  AppRouter.pop(parentContext);
                 },
               );
             },

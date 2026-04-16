@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../models/post_models.dart';
+import '../../services/media_url_resolver.dart';
 
 class CommunityVideoControllerCache {
   CommunityVideoControllerCache._();
@@ -32,32 +32,31 @@ class CommunityVideoControllerCache {
 
   Future<VideoPlayerController> acquire({
     required String bucket,
-    required String storagePath,
+    required PostMedia mediaItem,
   }) async {
-    final key = _cacheKey(bucket, storagePath);
+    final key = _cacheKey(bucket, mediaItem);
     final cached = _cache.putIfAbsent(
       key,
-      () => _CachedVideoController(
-        controller: VideoPlayerController.networkUrl(
-          Uri.parse(
-            Supabase.instance.client.storage
-                .from(bucket)
-                .getPublicUrl(storagePath),
-          ),
-        ),
-      ),
+      _CachedVideoController.new,
     );
 
     cached.referenceCount += 1;
 
     try {
-      cached.initializationFuture ??= cached.controller.initialize();
+      cached.initializationFuture ??= () async {
+        final mediaUrl = await MediaUrlResolver.resolveUrl(
+          media: mediaItem,
+          bucket: bucket,
+        );
+        cached.controller = VideoPlayerController.networkUrl(Uri.parse(mediaUrl));
+        await cached.controller!.initialize();
+      }();
       await cached.initializationFuture;
-      return cached.controller;
+      return cached.controller!;
     } catch (_) {
       cached.referenceCount -= 1;
       if (cached.referenceCount <= 0) {
-        cached.controller.dispose();
+        cached.controller?.dispose();
         _cache.remove(key);
       }
       rethrow;
@@ -66,14 +65,14 @@ class CommunityVideoControllerCache {
 
   Future<VideoPlayerController> acquireConfigured({
     required String bucket,
-    required String storagePath,
+    required PostMedia mediaItem,
     bool looping = false,
     double? volume,
     bool pause = true,
   }) async {
     final controller = await acquire(
       bucket: bucket,
-      storagePath: storagePath,
+      mediaItem: mediaItem,
     );
 
     if (pause) {
@@ -89,17 +88,19 @@ class CommunityVideoControllerCache {
 
   VideoPlayerController? peek({
     required String bucket,
-    required String storagePath,
+    required PostMedia mediaItem,
   }) {
-    return _cache[_cacheKey(bucket, storagePath)]?.controller;
+    return _cache[_cacheKey(bucket, mediaItem)]?.controller;
   }
 
   VideoPlayerController? retainIfReady({
     required String bucket,
-    required String storagePath,
+    required PostMedia mediaItem,
   }) {
-    final cached = _cache[_cacheKey(bucket, storagePath)];
-    if (cached == null || !cached.controller.value.isInitialized) {
+    final cached = _cache[_cacheKey(bucket, mediaItem)];
+    if (cached == null ||
+        cached.controller == null ||
+        !cached.controller!.value.isInitialized) {
       return null;
     }
 
@@ -116,7 +117,7 @@ class CommunityVideoControllerCache {
     for (final entry in videoEntries(mediaItems)) {
       final controller = retainIfReady(
         bucket: bucket,
-        storagePath: entry.value.url,
+        mediaItem: entry.value,
       );
       if (controller != null) {
         controllers[entry.key] = controller;
@@ -128,41 +129,41 @@ class CommunityVideoControllerCache {
 
   void release({
     required String bucket,
-    required String storagePath,
+    required PostMedia mediaItem,
   }) {
-    final key = _cacheKey(bucket, storagePath);
+    final key = _cacheKey(bucket, mediaItem);
     final cached = _cache[key];
     if (cached == null) return;
 
     cached.referenceCount -= 1;
     if (cached.referenceCount <= 0) {
-      cached.controller.dispose();
+      cached.controller?.dispose();
       _cache.remove(key);
     }
   }
 
   void releaseAll({
     required String bucket,
-    required Iterable<String> storagePaths,
+    required Iterable<PostMedia> mediaItems,
   }) {
-    for (final storagePath in storagePaths) {
+    for (final mediaItem in mediaItems) {
       release(
         bucket: bucket,
-        storagePath: storagePath,
+        mediaItem: mediaItem,
       );
     }
   }
 
-  String _cacheKey(String bucket, String storagePath) =>
-      '$bucket::$storagePath';
+  String _cacheKey(String bucket, PostMedia mediaItem) {
+    final storageKey = mediaItem.storage?.trim().toLowerCase() ?? 'legacy';
+    return '$bucket::$storageKey::${mediaItem.url}';
+  }
 }
 
 class _CachedVideoController {
-  final VideoPlayerController controller;
+  VideoPlayerController? controller;
   Future<void>? initializationFuture;
   int referenceCount;
 
-  _CachedVideoController({
-    required this.controller,
-  }) : referenceCount = 0;
+  _CachedVideoController() : referenceCount = 0;
 }

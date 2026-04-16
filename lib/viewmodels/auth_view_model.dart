@@ -10,6 +10,7 @@ import '../core/utils/helpers.dart';
 import '../core/utils/community_storage_paths.dart';
 import '../core/constants/app_constants.dart';
 import '../core/resources/data_state.dart';
+import '../core/services/auth_session_store.dart';
 import '../core/services/firebase_messaging_service.dart';
 import '../data/repositories/local/auth/auth_repo_local.dart';
 import '../data/repositories/remote/auth/auth_repository.dart';
@@ -25,7 +26,7 @@ class AuthViewModel extends ChangeNotifier {
   final AuthRepository _authRepository;
   final AuthRepoLocal _authRepoLocal;
   final StorageRepository _storageRepository;
-  User? _user;
+  final AuthSessionStore _authSessionStore;
   AppUser? _appUser;
   String? _errorMessage;
   LoadingState _authLoadingState = LoadingState.idle;
@@ -40,11 +41,11 @@ class AuthViewModel extends ChangeNotifier {
     this._authRepository,
     this._authRepoLocal,
     this._storageRepository,
+    this._authSessionStore,
   ) {
     _init();
   }
 
-  User? get user => _user;
   AppUser? get appUser => _appUser;
   String? get errorMessage => _errorMessage;
   LoadingState get authLoadingState => _authLoadingState;
@@ -72,7 +73,7 @@ class AuthViewModel extends ChangeNotifier {
       final Session? session = data.session;
       final isFirstAuthEvent = _authEventHistory.isEmpty;
       _authEventHistory.add(event);
-      _user = session?.user;
+      _authSessionStore.updateSession(session);
 
       if (_lastProcessedEvent == event) return;
       _lastProcessedEvent = event;
@@ -88,7 +89,6 @@ class AuthViewModel extends ChangeNotifier {
             await _createOrUpdateAppUser();
             break;
           case AuthChangeEvent.signedOut:
-            _user = null;
             _appUser = null;
             _shouldCompletePersonalDetails = false;
             _authLoadingState = LoadingState.fetched;
@@ -155,7 +155,8 @@ class AuthViewModel extends ChangeNotifier {
     }
 
     try {
-      if (_user == null) {
+      final authUser = _authSessionStore.user;
+      if (authUser == null) {
         _appUser = null;
         _authLoadingState = LoadingState.fetched;
         _activeSocialSignInProvider = null;
@@ -163,7 +164,7 @@ class AuthViewModel extends ChangeNotifier {
         return;
       }
 
-      final result = await fetchUser(_user!);
+      final result = await fetchUser(authUser);
       if (result is DataSuccess) {
         final userData = result.data!;
         final user = userData.appUser;
@@ -269,8 +270,7 @@ class AuthViewModel extends ChangeNotifier {
     AppUserLocation? location,
   }) async {
     final existingUser = _appUser;
-    final userId = existingUser?.id;
-    if (existingUser == null || userId == null) {
+    if (existingUser == null) {
       return const DataFailed(ViewConstants.userNotFound);
     }
 
@@ -280,8 +280,9 @@ class AuthViewModel extends ChangeNotifier {
     if (photoPath != null && photoPath.isNotEmpty) {
       final cacheBuster = DateTime.now().millisecondsSinceEpoch;
       final imagePath = CommunityStoragePaths.userAvatar(
-        userId: userId,
+        authId: existingUser.authId,
         sourcePath: photoPath,
+        version: cacheBuster.toString(),
       );
       final uploadResult = await _storageRepository.uploadImage(
         bucket: AppConstants.communityStorageBucket,
@@ -297,10 +298,7 @@ class AuthViewModel extends ChangeNotifier {
       }
 
       if (uploadResult is DataSuccess) {
-        photoUrl = Supabase.instance.client.storage
-            .from(AppConstants.communityStorageBucket)
-            .getPublicUrl(uploadResult.data!);
-        photoUrl = '$photoUrl?v=$cacheBuster';
+        photoUrl = uploadResult.data!;
       }
     }
 

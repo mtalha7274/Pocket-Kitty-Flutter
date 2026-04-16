@@ -8,22 +8,19 @@ import '../../config/router/app_router.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
-import '../../widgets/supabase_image.dart';
+import '../../models/post_models.dart';
+import '../../widgets/s3_cached_image.dart';
 
 class VideoViewerScreen extends StatefulWidget {
   final VideoPlayerController controller;
   final bool ownsController;
-  final String? thumbnailUrl;
-  final int? thumbnailWidth;
-  final int? thumbnailHeight;
+  final PostMedia? mediaItem;
 
   const VideoViewerScreen({
     super.key,
     required this.controller,
     required this.ownsController,
-    this.thumbnailUrl,
-    this.thumbnailWidth,
-    this.thumbnailHeight,
+    this.mediaItem,
   });
 
   @override
@@ -382,9 +379,9 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
   }
 
   Widget _buildLoadingPlaceholder() {
-    final thumbnailUrl = widget.thumbnailUrl?.trim();
-    final thumbnailWidth = widget.thumbnailWidth;
-    final thumbnailHeight = widget.thumbnailHeight;
+    final thumbnailMedia = widget.mediaItem?.thumbnailMedia;
+    final thumbnailWidth = thumbnailMedia?.width;
+    final thumbnailHeight = thumbnailMedia?.height;
     final hasThumbnailAspectRatio = thumbnailWidth != null &&
         thumbnailHeight != null &&
         thumbnailWidth > 0 &&
@@ -393,9 +390,9 @@ class _VideoViewerScreenState extends State<VideoViewerScreen> {
     final placeholder = Stack(
       fit: StackFit.expand,
       children: [
-        if (thumbnailUrl != null && thumbnailUrl.isNotEmpty)
-          SupabaseImage(
-            imageReference: thumbnailUrl,
+        if (thumbnailMedia != null)
+          S3CachedImage(
+            media: thumbnailMedia,
             bucket: AppConstants.communityStorageBucket,
             fit: BoxFit.cover,
             placeholder: Container(color: Colors.black),

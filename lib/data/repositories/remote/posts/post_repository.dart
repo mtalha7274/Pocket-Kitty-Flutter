@@ -28,7 +28,7 @@ class PostRepository {
   }
 
   Future<DataState<List<PostMedia>>> uploadPostMedia({
-    required int userId,
+    required String authId,
     required int postId,
     required List<PostMediaUpload> mediaUploads,
   }) async {
@@ -43,7 +43,7 @@ class PostRepository {
       }
 
       final mediaFilePath = CommunityStoragePaths.postMedia(
-        userId: userId,
+        authId: authId,
         postId: postId,
         order: index + 1,
         sourcePath: mediaUpload.localFilePath,
@@ -76,7 +76,7 @@ class PostRepository {
         }
 
         final uploadedThumbnailPath = CommunityStoragePaths.postThumbnail(
-          userId: userId,
+          authId: authId,
           postId: postId,
           order: index + 1,
           sourcePath: localThumbnailPath,
@@ -109,6 +109,7 @@ class PostRepository {
           width: mediaUpload.width,
           height: mediaUpload.height,
           type: mediaUpload.type,
+          storage: AppConstants.mediaStorageR2,
           thumbnailUrl: thumbnailPath,
           thumbnailHeight: mediaUpload.thumbnailHeight,
           thumbnailWidth: mediaUpload.thumbnailWidth,

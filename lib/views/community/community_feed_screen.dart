@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
@@ -128,19 +130,24 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
     _didInitialLoadBeforeAuthReady = !isAuthReady;
 
     final viewModel = context.read<CommunityFeedViewModel>();
-    await viewModel.ensureTopicsLoaded();
-    await viewModel.loadPosts(refresh: true);
-    if (!mounted) {
-      return;
+    unawaited(viewModel.ensureTopicsLoaded());
+
+    try {
+      await viewModel.loadPosts(refresh: true);
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _isInitialLoad = false;
+        _hasLoadedInitialPosts = true;
+      });
+      _refreshWithAuthContextIfNeeded(
+        _authViewModel.authLoadingState == LoadingState.fetched,
+      );
+    } finally {
+      _isLoadingInitialPosts = false;
     }
-    _isLoadingInitialPosts = false;
-    setState(() {
-      _isInitialLoad = false;
-      _hasLoadedInitialPosts = true;
-    });
-    _refreshWithAuthContextIfNeeded(
-      _authViewModel.authLoadingState == LoadingState.fetched,
-    );
   }
 
   void _refreshWithAuthContextIfNeeded(bool isAuthReady) {

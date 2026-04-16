@@ -1,12 +1,16 @@
-import 'package:flutter/material.dart';
-import '../utils/helpers.dart';
+import 'dart:io';
+
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../config/app_config.dart';
+import '../../core/constants/view_constants.dart';
 import '../../injection_container.dart';
 import '../../main.dart';
 import '../../viewmodels/providers/info_provider.dart';
-import '../../widgets/popups/forced_update.dart';
+import '../../widgets/popups/native_popup.dart';
+import '../utils/helpers.dart';
 import 'firebase_remote_config.dart';
 
 bool isSecondVersionLatest(String version1, String version2) {
@@ -34,6 +38,16 @@ bool isSecondVersionLatest(String version1, String version2) {
   return false;
 }
 
+Future<void> _launchAppStore() async {
+  final url =
+      Platform.isAndroid ? AppConfig.appPlaystoreUrl : AppConfig.appAppstoreUrl;
+  try {
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  } catch (e) {
+    printLog(e.toString());
+  }
+}
+
 void checkForcedUpdates() {
   final context = navigatorKey.currentContext;
   if (context == null) return;
@@ -59,9 +73,20 @@ void checkForcedUpdates() {
       isSecondVersionLatest(packageInfo.version, requiredVersion);
 
   if (isRequiredVersionChanged || isRecommendedVersionChanged) {
-    showDialog(
-        context: context,
-        builder: (context) => const ForcedUpdate(),
-        barrierDismissible: false);
+    final showSkip =
+        isSecondVersionLatest(requiredVersion, recommendedVersion) &&
+            !isSecondVersionLatest(packageInfo.version, requiredVersion);
+    final infoProvider = context.read<InfoProvider>();
+
+    showNativePopup(
+      context,
+      barrierDismissible: false,
+      title: ViewConstants.newVersionTitle,
+      description: ViewConstants.newVersionDescription,
+      primaryActionTitle: ViewConstants.update,
+      primaryAction: _launchAppStore,
+      secondaryActionTitle: showSkip ? ViewConstants.skip : null,
+      secondaryAction: showSkip ? infoProvider.setSkippedVersion : null,
+    );
   }
 }

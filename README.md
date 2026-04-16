@@ -1,3 +1,13 @@
+## v1.0.2
+
+- **File storage** — User file storage moved from **Supabase** to **Cloudflare** (R2).
+
+- **Chat** — **Compression** is available on the conversation screen to reduce upload size before sending.
+
+- **Cloud Functions** — **`createR2UploadUrl`**, **`deleteR2Object`**, and **`generateR2SignedUrl`** were added. **`createR2UploadUrl`** and **`generateR2SignedUrl`** are deployed and live; **`deleteR2Object`** exists in the codebase but is not part of the live deploy set yet.
+
+- **Countries** — **Search** is supported when picking or filtering by country.
+
 ## v1.0.1
 
 - **Community feed & topics** — Share posts in the community feed, create topics (for example “cats being cats”), and attach topics to your posts so others can find them by theme.

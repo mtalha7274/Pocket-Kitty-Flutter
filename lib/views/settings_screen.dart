@@ -273,9 +273,11 @@ class SettingsScreen extends StatelessWidget {
       description: ViewConstants.deleteAccountConfirmDescription,
       secondaryActionTitle: ViewConstants.cancel,
       primaryActionTitle: ViewConstants.deleteAccount,
-      secondaryAction: () {},
-      primaryAction: () =>
-          _signOutAndNavigate(context, authViewModel.deleteAccount),
+      secondaryAction: () => AppRouter.pop(context),
+      primaryAction: () {
+        _signOutAndNavigate(context, authViewModel.deleteAccount);
+        AppRouter.pop(context);
+      },
     );
   }
 
@@ -287,8 +289,11 @@ class SettingsScreen extends StatelessWidget {
       description: ViewConstants.logoutConfirmDescription,
       secondaryActionTitle: ViewConstants.cancel,
       primaryActionTitle: ViewConstants.logout,
-      secondaryAction: () {},
-      primaryAction: () => _signOutAndNavigate(context, authViewModel.signOut),
+      secondaryAction: () => AppRouter.pop(context),
+      primaryAction: () {
+        _signOutAndNavigate(context, authViewModel.signOut);
+        AppRouter.pop(context);
+      },
     );
   }
 

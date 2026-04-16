@@ -107,6 +107,16 @@ class _ChatsListingScreenState extends State<ChatsListingScreen>
     });
   }
 
+  Future<void> _performDeleteSelectedConversations(int currentUserId) async {
+    final selectedIds = _selectedConversationIds.toList(growable: false);
+    _clearSelection();
+
+    final viewModel = context.read<ConversationsViewModel>();
+    for (final conversationId in selectedIds) {
+      await viewModel.deleteConversation(conversationId, currentUserId);
+    }
+  }
+
   void _deleteSelectedConversations(int currentUserId) {
     if (_selectedConversationIds.isEmpty) return;
 
@@ -116,15 +126,10 @@ class _ChatsListingScreenState extends State<ChatsListingScreen>
       description: ViewConstants.deleteConversationDescription,
       secondaryActionTitle: ViewConstants.cancel,
       primaryActionTitle: ViewConstants.delete,
-      secondaryAction: () {},
-      primaryAction: () async {
-        final selectedIds = _selectedConversationIds.toList(growable: false);
-        _clearSelection();
-
-        final viewModel = context.read<ConversationsViewModel>();
-        for (final conversationId in selectedIds) {
-          await viewModel.deleteConversation(conversationId, currentUserId);
-        }
+      secondaryAction: () => AppRouter.pop(context),
+      primaryAction: () {
+        _performDeleteSelectedConversations(currentUserId);
+        AppRouter.pop(context);
       },
     );
   }

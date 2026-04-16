@@ -16,6 +16,7 @@ import 'package:pet_assistant/core/utils/ui_utils.dart';
 import 'package:pet_assistant/injection_container.dart';
 import 'package:pet_assistant/models/conversation_model.dart';
 import 'package:pet_assistant/models/message_model.dart';
+import 'package:pet_assistant/services/cloudflare_storage_service.dart';
 import 'package:pet_assistant/viewmodels/auth_view_model.dart';
 import 'package:pet_assistant/viewmodels/conversations_view_model.dart';
 import 'package:pet_assistant/viewmodels/messages_view_model.dart';
@@ -25,8 +26,9 @@ import 'package:pet_assistant/widgets/action_input_tile.dart';
 import 'package:pet_assistant/widgets/custom_app_bar.dart';
 import 'package:pet_assistant/widgets/link_rich_text.dart';
 import 'package:pet_assistant/widgets/profile_avatar.dart';
-import 'package:pet_assistant/widgets/supabase_image.dart';
+import 'package:pet_assistant/widgets/s3_cached_image.dart';
 import 'package:pet_assistant/views/community/image_viewer_screen.dart';
+import 'package:pet_assistant/views/mixins/image_editor.dart';
 
 class ConversationScreen extends StatefulWidget {
   const ConversationScreen({
@@ -42,7 +44,7 @@ class ConversationScreen extends StatefulWidget {
   State<ConversationScreen> createState() => _ChatScreenState();
 }
 
-class _ChatScreenState extends State<ConversationScreen> {
+class _ChatScreenState extends State<ConversationScreen> with ImageEditorMixin {
   static const Color _primaryColor = Color(0xFF48D1CC);
 
   final ImagePicker _imagePicker = ImagePicker();
@@ -54,6 +56,7 @@ class _ChatScreenState extends State<ConversationScreen> {
 
   Future<ConversationModel?>? _resolveConversationFuture;
   bool _isPreparingConversation = false;
+  bool _isCompressingAttachment = false;
   String? _conversationSetupError;
   String? _lastTailKey;
   String? _lastErrorMessage;
@@ -271,7 +274,9 @@ class _ChatScreenState extends State<ConversationScreen> {
   }
 
   Future<void> _handleAttachmentTap() async {
-    if (_messagesViewModel.isUploadingMedia || _isPreparingConversation) {
+    if (_messagesViewModel.isUploadingMedia ||
+        _isPreparingConversation ||
+        _isCompressingAttachment) {
       return;
     }
 
@@ -294,15 +299,43 @@ class _ChatScreenState extends State<ConversationScreen> {
 
     final pickedFile = await _imagePicker.pickImage(
       source: ImageSource.gallery,
-      imageQuality: 85,
     );
     if (pickedFile == null || !mounted) {
       return;
     }
 
+    final pendingMessage = _messagesViewModel.createPendingImageMessage(
+      senderId: currentUserId,
+      previewFilePath: pickedFile.path,
+    );
+    if (pendingMessage == null) {
+      return;
+    }
+
+    File preparedFile = File(pickedFile.path);
+    setState(() {
+      _isCompressingAttachment = true;
+    });
+
+    try {
+      preparedFile = await compressImage(preparedFile);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isCompressingAttachment = false;
+        });
+      }
+    }
+
+    if (!mounted) {
+      return;
+    }
+
     final sentMessage = await _messagesViewModel.sendImageMessage(
       senderId: currentUserId,
-      filePath: pickedFile.path,
+      filePath: preparedFile.path,
+      optimisticMessageId: pendingMessage.id,
+      previewFilePath: pickedFile.path,
     );
     if (!mounted || sentMessage == null) {
       return;
@@ -542,7 +575,7 @@ class _ChatScreenState extends State<ConversationScreen> {
   }
 
   bool _isRemotePath(String path) {
-    return path.startsWith('http://') || path.startsWith('https://');
+    return CloudflareStorageService.isRemoteUrl(path);
   }
 
   String _formatMessageTime(DateTime timestamp) {
@@ -565,24 +598,6 @@ class _ChatScreenState extends State<ConversationScreen> {
 
   bool _isSameDay(DateTime a, DateTime b) {
     return a.year == b.year && a.month == b.month && a.day == b.day;
-  }
-
-  String _initialsFromName(String name) {
-    final parts = name
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((part) => part.isNotEmpty)
-        .toList();
-
-    if (parts.isEmpty) {
-      return '??';
-    }
-    if (parts.length == 1) {
-      return parts.first.substring(0, 1).toUpperCase();
-    }
-
-    return '${parts.first.substring(0, 1)}${parts.last.substring(0, 1)}'
-        .toUpperCase();
   }
 
   List<_ChatEntry> _buildChatEntries(List<MessageModel> messages) {
@@ -717,9 +732,6 @@ class _ChatScreenState extends State<ConversationScreen> {
                                         message.createdAt,
                                       ),
                                       avatarUrl: avatarUrl,
-                                      initials: _initialsFromName(
-                                        conversationName,
-                                      ),
                                       onTextLongPress: () =>
                                           _handleMessageLongPress(
                                         message.content ?? '',
@@ -766,10 +778,11 @@ class _ChatScreenState extends State<ConversationScreen> {
                   hintText: ViewConstants.typeAMessage.tr(),
                   actionText: ViewConstants.send,
                   onActionPressed: canSend ? _handleSendPressed : null,
-                  onAttachmentPressed:
-                      vm.isUploadingMedia || _isPreparingConversation
-                          ? null
-                          : _handleAttachmentTap,
+                  onAttachmentPressed: vm.isUploadingMedia ||
+                          _isPreparingConversation ||
+                          _isCompressingAttachment
+                      ? null
+                      : _handleAttachmentTap,
                 ),
               ],
             ),
@@ -808,7 +821,6 @@ class _ChatScreenState extends State<ConversationScreen> {
       builder: (context, constraints) {
         final normalizedUrl = media.url.trim();
         final borderRadius = BorderRadius.circular(12.d);
-        final imageReference = _extractStorageReference(normalizedUrl);
         final storageBucket = _resolveStorageBucket(normalizedUrl);
         final localPreviewPath = media.localPreviewPath;
         final displayHeight = _resolveMessageMediaHeight(
@@ -821,6 +833,15 @@ class _ChatScreenState extends State<ConversationScreen> {
             localPreviewPath == null || localPreviewPath.trim().isEmpty
                 ? null
                 : File(localPreviewPath);
+        final loadingPlaceholder = _MessageImagePlaceholder(
+          width: double.infinity,
+          height: placeholderHeight,
+        );
+        final errorPlaceholder = _MessageImagePlaceholder(
+          width: double.infinity,
+          height: placeholderHeight,
+          showErrorIcon: true,
+        );
 
         Widget buildFrame(Widget child) {
           return ClipRRect(
@@ -845,83 +866,49 @@ class _ChatScreenState extends State<ConversationScreen> {
                 height: displayHeight,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) {
-                  return _MessageImagePlaceholder(
-                    width: double.infinity,
-                    height: placeholderHeight,
-                  );
+                  return errorPlaceholder;
                 },
               ),
             );
           }
         }
 
-        Widget imageWidget;
-        if (imageReference != null) {
-          imageWidget = buildFrame(
-            SupabaseImage(
-              key: Key(imageReference),
-              imageReference: imageReference,
-              bucket: storageBucket,
-              width: double.infinity,
-              height: displayHeight,
-              fit: BoxFit.cover,
-              placeholder: previewFile != null && previewFile.existsSync()
-                  ? Image.file(
-                      previewFile,
-                      width: double.infinity,
-                      height: displayHeight,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return _MessageImagePlaceholder(
-                          width: double.infinity,
-                          height: placeholderHeight,
-                        );
-                      },
-                    )
-                  : _MessageImagePlaceholder(
-                      width: double.infinity,
-                      height: placeholderHeight,
-                    ),
-              errorWidget: _MessageImagePlaceholder(
-                width: double.infinity,
-                height: placeholderHeight,
-              ),
-            ),
-          );
-        } else {
-          imageWidget = buildFrame(
-            Image.network(
-              normalizedUrl,
-              width: double.infinity,
-              height: displayHeight,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return _MessageImagePlaceholder(
-                  width: double.infinity,
-                  height: placeholderHeight,
-                );
-              },
-            ),
-          );
-        }
-
-        if (imageReference == null) {
-          return imageWidget;
-        }
+        final imageWidget = buildFrame(
+          S3CachedImage(
+            key: Key(normalizedUrl),
+            media: media,
+            bucket: storageBucket,
+            width: double.infinity,
+            height: displayHeight,
+            fit: BoxFit.cover,
+            placeholder: previewFile != null && previewFile.existsSync()
+                ? Image.file(
+                    previewFile,
+                    width: double.infinity,
+                    height: displayHeight,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return loadingPlaceholder;
+                    },
+                  )
+                : loadingPlaceholder,
+            errorWidget: errorPlaceholder,
+          ),
+        );
 
         return GestureDetector(
           onTap: () {
             AppRouter.push(
               context,
               ImageViewerScreen(
-                imageReference: imageReference,
+                mediaItem: media,
                 bucket: storageBucket,
               ),
               transition: RouteTransition.fade,
             );
           },
           child: Hero(
-            tag: 'image_$imageReference',
+            tag: 'image_${media.url}',
             child: imageWidget,
           ),
         );
@@ -950,54 +937,8 @@ class _ChatScreenState extends State<ConversationScreen> {
     return height > 300.h ? 300.h : height;
   }
 
-  String? _extractStorageReference(String mediaUrl) {
-    if (mediaUrl.isEmpty) {
-      return null;
-    }
-
-    if (!_isRemotePath(mediaUrl)) {
-      return mediaUrl;
-    }
-
-    final uri = Uri.tryParse(mediaUrl);
-    if (uri == null) {
-      return null;
-    }
-
-    final pathSegments = uri.pathSegments;
-    for (final bucket in [
-      AppConstants.chatStorageBucket,
-      AppConstants.communityStorageBucket,
-    ]) {
-      final bucketIndex = pathSegments.indexOf(bucket);
-      if (bucketIndex == -1 || bucketIndex >= pathSegments.length - 1) {
-        continue;
-      }
-
-      return Uri.decodeComponent(
-        pathSegments.skip(bucketIndex + 1).join('/'),
-      );
-    }
-
-    return null;
-  }
-
   String _resolveStorageBucket(String mediaUrl) {
-    if (!_isRemotePath(mediaUrl)) {
-      return RegExp(r'^\d+/').hasMatch(mediaUrl) ||
-              mediaUrl.startsWith('${AppConstants.chatStorageBucket}/')
-          ? AppConstants.chatStorageBucket
-          : AppConstants.communityStorageBucket;
-    }
-
-    final uri = Uri.tryParse(mediaUrl);
-    if (uri == null) {
-      return AppConstants.communityStorageBucket;
-    }
-
-    return uri.pathSegments.contains(AppConstants.chatStorageBucket)
-        ? AppConstants.chatStorageBucket
-        : AppConstants.communityStorageBucket;
+    return CloudflareStorageService.resolveLogicalBucketFromReference(mediaUrl);
   }
 }
 
@@ -1037,7 +978,6 @@ class _ReceivedMessageTile extends StatelessWidget {
     required this.message,
     required this.isDark,
     required this.timeLabel,
-    required this.initials,
     required this.onTextLongPress,
     required this.mediaBuilder,
     this.avatarUrl,
@@ -1046,7 +986,6 @@ class _ReceivedMessageTile extends StatelessWidget {
   final MessageModel message;
   final bool isDark;
   final String timeLabel;
-  final String initials;
   final String? avatarUrl;
   final VoidCallback onTextLongPress;
   final Widget Function(MessageMedia media) mediaBuilder;
@@ -1062,7 +1001,6 @@ class _ReceivedMessageTile extends StatelessWidget {
       children: [
         _MessageAvatar(
           avatarUrl: avatarUrl,
-          initials: initials,
         ),
         SizedBox(width: 12.w),
         Flexible(
@@ -1246,11 +1184,9 @@ class _SentMessageTile extends StatelessWidget {
 
 class _MessageAvatar extends StatelessWidget {
   const _MessageAvatar({
-    required this.initials,
     this.avatarUrl,
   });
 
-  final String initials;
   final String? avatarUrl;
 
   @override
@@ -1271,25 +1207,9 @@ class _MessageAvatar extends StatelessWidget {
           ),
         ],
       ),
-      child: avatarUrl != null && avatarUrl!.trim().isNotEmpty
-          ? Image.network(
-              avatarUrl!,
-              fit: BoxFit.cover,
-              width: 32.w,
-              height: 32.w,
-              errorBuilder: (_, __, ___) => _fallback(),
-            )
-          : _fallback(),
-    );
-  }
-
-  Widget _fallback() {
-    return Text(
-      initials,
-      style: TextStyle(
-        color: Colors.orange[600],
-        fontSize: 12.f,
-        fontWeight: FontWeight.bold,
+      child: ProfileAvatar(
+        url: avatarUrl,
+        size: 32.w,
       ),
     );
   }
@@ -1299,19 +1219,27 @@ class _MessageImagePlaceholder extends StatelessWidget {
   const _MessageImagePlaceholder({
     required this.width,
     required this.height,
+    this.showErrorIcon = false,
   });
 
   final double width;
   final double height;
+  final bool showErrorIcon;
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.read<ThemeProvider>().baseTheme;
     return Container(
       width: width,
       height: height,
-      color: Colors.transparent,
+      color: theme.dividerColor,
       alignment: Alignment.center,
-      child: const Icon(Icons.image, color: Colors.grey),
+      child: showErrorIcon
+          ? Icon(
+              Icons.broken_image_outlined,
+              color: theme.subText,
+            )
+          : null,
     );
   }
 }

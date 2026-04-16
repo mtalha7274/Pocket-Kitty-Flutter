@@ -1,61 +1,72 @@
 import 'package:path/path.dart' as path;
 
 import '../constants/app_constants.dart';
+import 'storage_path_hasher.dart';
 
 class CommunityStoragePaths {
   static String postMedia({
-    required int userId,
+    required String authId,
     required int postId,
     required int order,
     required String sourcePath,
     required String mediaType,
   }) {
+    final hashedAuthId = StoragePathHasher.hash(authId);
     final extension = _normalizedExtension(
       sourcePath: sourcePath,
       fallbackExtension:
           mediaType == AppConstants.mediaTypeVideo ? '.mp4' : '.webp',
     );
 
-    return 'posts/$userId/$postId/$order$extension';
+    return 'posts/$hashedAuthId/$postId/$order$extension';
   }
 
   static String postThumbnail({
-    required int userId,
+    required String authId,
     required int postId,
     required int order,
     required String sourcePath,
   }) {
+    final hashedAuthId = StoragePathHasher.hash(authId);
     final extension = _normalizedExtension(
       sourcePath: sourcePath,
       fallbackExtension: '.webp',
     );
 
-    return 'posts/$userId/$postId/${order}_thumbnail$extension';
+    return 'posts/$hashedAuthId/$postId/${order}_thumbnail$extension';
   }
 
   static String commentMedia({
-    required int userId,
+    required String authId,
     required int commentId,
     required String sourcePath,
   }) {
+    final hashedAuthId = StoragePathHasher.hash(authId);
     final extension = _normalizedExtension(
       sourcePath: sourcePath,
       fallbackExtension: '.webp',
     );
 
-    return 'comments/$userId/$commentId/1$extension';
+    return 'comments/$hashedAuthId/$commentId/1$extension';
   }
 
   static String userAvatar({
-    required int userId,
+    required String authId,
     required String sourcePath,
+    String? version,
   }) {
+    final hashedAuthId = StoragePathHasher.hash(authId);
     final extension = _normalizedExtension(
       sourcePath: sourcePath,
       fallbackExtension: '.webp',
     );
 
-    return 'users/$userId/avatar$extension';
+    final normalizedVersion = version?.trim();
+    final versionSuffix = normalizedVersion == null || normalizedVersion.isEmpty
+        ? ''
+        : '_$normalizedVersion';
+
+    return 'users/$hashedAuthId/avatar$versionSuffix$extension';
   }
 
   static String _normalizedExtension({

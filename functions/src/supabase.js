@@ -1,10 +1,36 @@
-const { createClient } = require("@supabase/supabase-js");
-const functions = require("firebase-functions");
+/* eslint-disable require-jsdoc */
 
-const supabaseUrl = functions.config().supabase.url;
-const supabaseKey = functions.config().supabase.secret;
+const {createClient} = require("@supabase/supabase-js");
 
-const supabase = createClient(supabaseUrl, supabaseKey);
+const {
+  getSupabaseServiceRoleKey,
+  getSupabaseUrl,
+  isDev,
+} = require("./runtimeConfig");
 
-module.exports = supabase;
+let cachedClient = null;
+let cachedEnvironment = null;
 
+function getSupabaseClient() {
+  const environment = isDev ? "dev" : "prod";
+  if (cachedClient && cachedEnvironment === environment) {
+    return cachedClient;
+  }
+
+  cachedClient = createClient(
+      getSupabaseUrl(),
+      getSupabaseServiceRoleKey(),
+      {
+        auth: {
+          autoRefreshToken: false,
+          persistSession: false,
+        },
+      },
+  );
+  cachedEnvironment = environment;
+  return cachedClient;
+}
+
+module.exports = {
+  getSupabaseClient,
+};

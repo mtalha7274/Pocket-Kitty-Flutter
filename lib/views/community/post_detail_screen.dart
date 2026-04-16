@@ -75,7 +75,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
   int? _replyingToCommentId;
   String? _replyingToAuthorName;
   final Map<int, VideoPlayerController> _videoControllers = {};
-  final Map<int, String> _videoControllerPaths = {};
+  final Map<int, PostMedia> _videoControllerPaths = {};
   final Map<int, Future<VideoPlayerController>> _videoControllerLoadFutures =
       {};
   String? _videoControllersSignature;
@@ -205,7 +205,9 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     final mediaItems = post.mediaUrls ?? const <PostMedia>[];
     return mediaItems
         .map(
-            (media) => '${media.type}:${media.url}:${media.thumbnailUrl ?? ''}')
+          (media) =>
+              '${media.type}:${media.storage ?? ''}:${media.url}:${media.thumbnailUrl ?? ''}',
+        )
         .join('|');
   }
 
@@ -223,7 +225,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
 
     CommunityVideoControllerCache.instance.releaseAll(
       bucket: AppConstants.communityStorageBucket,
-      storagePaths: _videoControllerPaths.values,
+      mediaItems: _videoControllerPaths.values,
     );
 
     _videoControllers
@@ -233,7 +235,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
       ..clear()
       ..addEntries(
         readyControllers.keys.map(
-          (index) => MapEntry(index, mediaItems[index].url),
+          (index) => MapEntry(index, mediaItems[index]),
         ),
       );
     _autoplayVideoIndex =
@@ -258,14 +260,6 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     }
 
     await _playAutoplayVideoIfReady(firstVideoIndex);
-  }
-
-  String? _normalizedThumbnailUrl(PostMedia mediaItem) {
-    final thumbnailUrl = mediaItem.thumbnailUrl?.trim();
-    if (thumbnailUrl == null || thumbnailUrl.isEmpty) {
-      return null;
-    }
-    return thumbnailUrl;
   }
 
   Future<void> _playAutoplayVideoIfReady(int? autoplayIndex) async {
@@ -297,7 +291,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     final future = CommunityVideoControllerCache.instance
         .acquireConfigured(
       bucket: AppConstants.communityStorageBucket,
-      storagePath: mediaItem.url,
+      mediaItem: mediaItem,
       looping: index == firstVideoIndex,
       volume: index == firstVideoIndex ? (_isAutoplayVideoMuted ? 0 : 1) : 1,
     )
@@ -307,10 +301,11 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
       }
 
       if (_videoControllers[index] != controller ||
-          _videoControllerPaths[index] != mediaItem.url) {
+          _videoControllerPaths[index]?.url != mediaItem.url ||
+          _videoControllerPaths[index]?.storage != mediaItem.storage) {
         setState(() {
           _videoControllers[index] = controller;
-          _videoControllerPaths[index] = mediaItem.url;
+          _videoControllerPaths[index] = mediaItem;
         });
       }
 
@@ -318,7 +313,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     }).catchError((error) {
       if (mounted &&
           (_videoControllers[index] != null ||
-              _videoControllerPaths[index] == mediaItem.url)) {
+              _videoControllerPaths[index]?.url == mediaItem.url)) {
         setState(() {
           _videoControllers.remove(index);
           _videoControllerPaths.remove(index);
@@ -330,7 +325,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     });
 
     _videoControllerLoadFutures[index] = future;
-    _videoControllerPaths[index] = mediaItem.url;
+    _videoControllerPaths[index] = mediaItem;
 
     return future;
   }
@@ -347,7 +342,8 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     final hasMismatchedControllers = _videoControllerPaths.entries.any(
       (entry) =>
           !expectedVideoIndexes.contains(entry.key) ||
-          mediaItems[entry.key].url != entry.value,
+          mediaItems[entry.key].url != entry.value.url ||
+          mediaItems[entry.key].storage != entry.value.storage,
     );
     if (hasMismatchedControllers) {
       _disposeVideoControllers();
@@ -421,7 +417,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
   void _disposeVideoControllers() {
     CommunityVideoControllerCache.instance.releaseAll(
       bucket: AppConstants.communityStorageBucket,
-      storagePaths: _videoControllerPaths.values,
+      mediaItems: _videoControllerPaths.values,
     );
     _videoControllers.clear();
     _videoControllerPaths.clear();
@@ -476,7 +472,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
       );
       controller = CommunityVideoControllerCache.instance.peek(
         bucket: AppConstants.communityStorageBucket,
-        storagePath: mediaItem.url,
+        mediaItem: mediaItem,
       );
     }
 
@@ -492,9 +488,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
       VideoViewerScreen(
         controller: controller,
         ownsController: false,
-        thumbnailUrl: _normalizedThumbnailUrl(mediaItem),
-        thumbnailWidth: mediaItem.thumbnailWidth,
-        thumbnailHeight: mediaItem.thumbnailHeight,
+        mediaItem: mediaItem,
       ),
       transition: RouteTransition.fade,
     );

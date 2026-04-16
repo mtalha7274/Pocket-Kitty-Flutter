@@ -1,19 +1,22 @@
+/* eslint-disable require-jsdoc */
+
 const admin = require("firebase-admin");
-const supabase = require("./supabase");
+const {getSupabaseClient} = require("./supabase");
 const handlers = require("./handlers");
 const config = require("./config");
 const logger = require("firebase-functions/logger");
 
 const SUPPORTED_TYPES = Object.keys(handlers);
-const { NOTIFICATION_STATUS } = config;
+const {NOTIFICATION_STATUS} = config;
 
 async function fetchPendingNotifications() {
-  const { data, error } = await supabase
-    .from("notifications")
-    .select("*")
-    .in("type", SUPPORTED_TYPES)
-    .in("push_status", config.supportedPushStatuses)
-    .order("created_at", { ascending: true });
+  const supabase = getSupabaseClient();
+  const {data, error} = await supabase
+      .from("notifications")
+      .select("*")
+      .in("type", SUPPORTED_TYPES)
+      .in("push_status", config.supportedPushStatuses)
+      .order("created_at", {ascending: true});
 
   if (error) {
     logger.error("Failed to fetch notifications", error);
@@ -23,15 +26,16 @@ async function fetchPendingNotifications() {
 }
 
 async function getDeviceTokens(recipientId) {
-  const { data, error } = await supabase
-    .from("devices")
-    .select("token")
-    .eq("user_id", recipientId)
-    .order("last_active_at", { ascending: false })
-    .limit(config.maxDeviceTokens);
+  const supabase = getSupabaseClient();
+  const {data, error} = await supabase
+      .from("devices")
+      .select("token")
+      .eq("user_id", recipientId)
+      .order("last_active_at", {ascending: false})
+      .limit(config.maxDeviceTokens);
 
   if (error) {
-    logger.error("Failed to fetch device tokens", { recipientId, error });
+    logger.error("Failed to fetch device tokens", {recipientId, error});
     return [];
   }
   return (data || []).map((d) => d.token).filter(Boolean);
@@ -53,16 +57,19 @@ function groupNotifications(notifications) {
 }
 
 async function markNotifications(ids, status) {
-  const update = { push_status: status };
-  if (status === NOTIFICATION_STATUS.SENT) update.push_sent_at = new Date().toISOString();
+  const supabase = getSupabaseClient();
+  const update = {push_status: status};
+  if (status === NOTIFICATION_STATUS.SENT) {
+    update.push_sent_at = new Date().toISOString();
+  }
 
-  const { error } = await supabase
-    .from("notifications")
-    .update(update)
-    .in("id", ids);
+  const {error} = await supabase
+      .from("notifications")
+      .update(update)
+      .in("id", ids);
 
   if (error) {
-    logger.error("Failed to update notification status", { ids, error });
+    logger.error("Failed to update notification status", {ids, error});
   }
 }
 
@@ -107,7 +114,7 @@ async function processNotifications() {
 
     const tokens = await getDeviceTokens(recipientId);
     if (tokens.length === 0) {
-      logger.info("No device tokens, skipping", { recipientId });
+      logger.info("No device tokens, skipping", {recipientId});
       await markNotifications(ids, NOTIFICATION_STATUS.CANCELLED);
       continue;
     }
@@ -117,10 +124,9 @@ async function processNotifications() {
       await sendToTokens(tokens, payload);
       await markNotifications(ids, NOTIFICATION_STATUS.SENT);
     } catch (err) {
-      logger.error("Failed to send push", { recipientId, error: err.message });
+      logger.error("Failed to send push", {recipientId, error: err.message});
     }
   }
 }
 
-module.exports = { processNotifications };
-
+module.exports = {processNotifications};

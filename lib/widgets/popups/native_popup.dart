@@ -12,21 +12,24 @@ Future<void> showNativePopup(
   BuildContext context, {
   required String title,
   required String description,
-  required String secondaryActionTitle,
+  String? secondaryActionTitle,
+  VoidCallback? secondaryAction,
   required String primaryActionTitle,
-  required VoidCallback secondaryAction,
   required VoidCallback primaryAction,
+  bool barrierDismissible = true,
 }) async {
   final themeProvider = context.read<ThemeProvider>();
   await showAdaptiveDialog(
     context: context,
+    barrierDismissible: barrierDismissible,
     builder: (context) => AlertDialog.adaptive(
       title: TranslatedText(title),
       content: TranslatedText(description),
       backgroundColor: themeProvider.baseTheme.background,
       actions: [
-        adaptiveAction(
-            context, secondaryActionTitle, secondaryAction, themeProvider),
+        if (secondaryActionTitle != null && secondaryAction != null)
+          adaptiveAction(
+              context, secondaryActionTitle, secondaryAction, themeProvider),
         adaptiveAction(
             context, primaryActionTitle, primaryAction, themeProvider,
             buttonColor: themeProvider.baseTheme.primary,
@@ -49,19 +52,13 @@ Widget adaptiveAction(
   if (Platform.isIOS) {
     return CupertinoDialogAction(
       isDefaultAction: isDefaultAction,
-      onPressed: () {
-        Navigator.pop(context);
-        action();
-      },
+      onPressed: action,
       child: TranslatedText(buttonTitle),
     );
   }
 
   return TextButton(
-    onPressed: () {
-      Navigator.pop(context);
-      action();
-    },
+    onPressed: action,
     child: TranslatedText(
       buttonTitle,
       style: TextStyle(

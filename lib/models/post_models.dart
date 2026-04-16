@@ -1,11 +1,13 @@
 import '../core/constants/app_constants.dart';
 import '../core/utils/enums.dart';
+import 'storage_aware_media.dart';
 
-class PostMedia {
+class PostMedia implements StorageAwareMedia {
   final String url;
   final int? height;
   final int? width;
   final String type;
+  final String? storage;
   final String? thumbnailUrl;
   final int? thumbnailHeight;
   final int? thumbnailWidth;
@@ -15,6 +17,7 @@ class PostMedia {
     this.height,
     this.width,
     this.type = AppConstants.mediaTypeImage,
+    this.storage,
     this.thumbnailUrl,
     this.thumbnailHeight,
     this.thumbnailWidth,
@@ -22,6 +25,20 @@ class PostMedia {
 
   bool get isImage => type == AppConstants.mediaTypeImage;
   bool get isVideo => type == AppConstants.mediaTypeVideo;
+  PostMedia? get thumbnailMedia {
+    final normalizedThumbnailUrl = thumbnailUrl?.trim();
+    if (normalizedThumbnailUrl == null || normalizedThumbnailUrl.isEmpty) {
+      return null;
+    }
+
+    return PostMedia(
+      url: normalizedThumbnailUrl,
+      height: thumbnailHeight,
+      width: thumbnailWidth,
+      type: AppConstants.mediaTypeImage,
+      storage: storage,
+    );
+  }
 
   Map<String, dynamic> toJson() {
     return {
@@ -29,6 +46,7 @@ class PostMedia {
       if (height != null) 'height': height,
       if (width != null) 'width': width,
       'type': type,
+      if (storage != null) 'storage': storage,
       if (thumbnailUrl != null) 'thumbnail_url': thumbnailUrl,
       if (thumbnailHeight != null) 'thumbnail_height': thumbnailHeight,
       if (thumbnailWidth != null) 'thumbnail_width': thumbnailWidth,
@@ -45,6 +63,7 @@ class PostMedia {
       height: (map['height'] as num?)?.toInt(),
       width: (map['width'] as num?)?.toInt(),
       type: (map['type'] as String?) ?? AppConstants.mediaTypeImage,
+      storage: map['storage'] as String?,
       thumbnailUrl: (map['thumbnail_url'] ?? map['thumbnailUrl']) as String?,
       thumbnailHeight:
           ((map['thumbnail_height'] ?? map['thumbnailHeight']) as num?)
@@ -59,6 +78,7 @@ class PostMedia {
     int? height,
     int? width,
     String? type,
+    String? storage,
     String? thumbnailUrl,
     int? thumbnailHeight,
     int? thumbnailWidth,
@@ -68,6 +88,7 @@ class PostMedia {
       height: height ?? this.height,
       width: width ?? this.width,
       type: type ?? this.type,
+      storage: storage ?? this.storage,
       thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
       thumbnailHeight: thumbnailHeight ?? this.thumbnailHeight,
       thumbnailWidth: thumbnailWidth ?? this.thumbnailWidth,

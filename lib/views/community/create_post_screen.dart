@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -20,6 +19,7 @@ import 'package:pet_assistant/views/community/select_topic_screen.dart';
 import 'package:pet_assistant/widgets/community_feed_widgets/community_feed_filter_tile.dart';
 import 'package:pet_assistant/widgets/custom_app_bar.dart';
 import 'package:pet_assistant/widgets/custom_button.dart';
+import 'package:pet_assistant/widgets/profile_avatar.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/router/app_router.dart';
@@ -386,13 +386,6 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     final authViewModel = context.read<AuthViewModel>();
     final appUser = authViewModel.appUser;
     final photoUrl = appUser?.photoUrl;
-    final userName = appUser?.name ?? ViewConstants.unknown.tr();
-
-    final initials = userName
-        .split(' ')
-        .map((n) => n.isNotEmpty ? n[0].toUpperCase() : '')
-        .take(2)
-        .join();
 
     return Container(
       width: 40.d,
@@ -402,60 +395,10 @@ class _CreatePostScreenState extends State<CreatePostScreen>
         border: Border.all(color: theme.dividerColor),
       ),
       child: ClipOval(
-        child: photoUrl != null
-            ? CachedNetworkImage(
-                imageUrl: photoUrl,
-                width: 40.w,
-                height: 40.h,
-                fit: BoxFit.cover,
-                placeholder: (context, url) => Container(
-                  width: 40.w,
-                  height: 40.h,
-                  color: theme.dividerColor,
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: theme.primary,
-                    ),
-                  ),
-                ),
-                errorWidget: (context, url, error) => Container(
-                  width: 40.w,
-                  height: 40.h,
-                  decoration: BoxDecoration(
-                    color: theme.dividerColor,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Text(
-                      initials,
-                      style: TextStyle(
-                        color: theme.primaryText,
-                        fontWeight: FontWeight.bold,
-                        fontSize: AppConstants.font14Px.f,
-                      ),
-                    ),
-                  ),
-                ),
-              )
-            : Container(
-                width: 40.w,
-                height: 40.h,
-                decoration: BoxDecoration(
-                  color: theme.dividerColor,
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: Text(
-                    initials,
-                    style: TextStyle(
-                      color: theme.primaryText,
-                      fontWeight: FontWeight.bold,
-                      fontSize: AppConstants.font14Px.f,
-                    ),
-                  ),
-                ),
-              ),
+        child: ProfileAvatar(
+          url: photoUrl,
+          size: 40.d,
+        ),
       ),
     );
   }

@@ -113,7 +113,7 @@ class _LocationSearchScreenState extends State<LocationSearchScreen>
                   controller: _searchController,
                   focusNode: _searchFocusNode,
                   theme: theme,
-                  hintText: ViewConstants.searchLocationHint,
+                  hintText: ViewConstants.search,
                   onClear: () => _viewModel.clearSearch(),
                 ),
               ),

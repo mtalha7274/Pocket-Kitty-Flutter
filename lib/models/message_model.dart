@@ -2,17 +2,22 @@ import 'dart:convert' as convert;
 
 import '../core/constants/app_constants.dart';
 import '../core/utils/enums.dart';
+import 'storage_aware_media.dart';
 
-class MessageMedia {
+class MessageMedia implements StorageAwareMedia {
   final String url;
   final int? height;
   final int? width;
+  final String type;
+  final String? storage;
   final String? localPreviewPath;
 
   MessageMedia({
     required this.url,
     this.height,
     this.width,
+    this.type = AppConstants.mediaTypeImage,
+    this.storage,
     this.localPreviewPath,
   });
 
@@ -21,8 +26,12 @@ class MessageMedia {
       'url': url,
       if (height != null) 'height': height,
       if (width != null) 'width': width,
+      'type': type,
+      if (storage != null) 'storage': storage,
     };
   }
+
+  List<Map<String, dynamic>> toDatabaseValue() => [toJson()];
 
   factory MessageMedia.fromJson(dynamic json) {
     if (json is String) {
@@ -37,6 +46,8 @@ class MessageMedia {
       url: map['url'] as String,
       height: _parseNullableInt(map['height']),
       width: _parseNullableInt(map['width']),
+      type: (map['type'] as String?) ?? AppConstants.mediaTypeImage,
+      storage: map['storage'] as String?,
     );
   }
 
@@ -49,17 +60,21 @@ class MessageMedia {
         return null;
       }
 
-      if (trimmed.startsWith('{')) {
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
         try {
           final decoded = convert.jsonDecode(trimmed);
-          if (decoded is Map<String, dynamic> ||
-              decoded is Map<Object?, Object?>) {
-            return MessageMedia.fromJson(decoded);
-          }
+          return MessageMedia.fromDatabaseValue(decoded);
         } catch (_) {}
       }
 
       return MessageMedia(url: trimmed);
+    }
+
+    if (value is List) {
+      if (value.isEmpty) {
+        return null;
+      }
+      return MessageMedia.fromJson(value.first);
     }
 
     if (value is Map<String, dynamic> || value is Map<Object?, Object?>) {
@@ -73,12 +88,16 @@ class MessageMedia {
     String? url,
     int? height,
     int? width,
+    String? type,
+    String? storage,
     String? localPreviewPath,
   }) {
     return MessageMedia(
       url: url ?? this.url,
       height: height ?? this.height,
       width: width ?? this.width,
+      type: type ?? this.type,
+      storage: storage ?? this.storage,
       localPreviewPath: localPreviewPath ?? this.localPreviewPath,
     );
   }
@@ -144,7 +163,7 @@ class MessageModel {
       MessageFields.conversationId: conversationId,
       MessageFields.senderId: senderId,
       if (content != null) MessageFields.content: content,
-      if (media != null) MessageFields.mediaUrl: media!.toJson(),
+      if (media != null) MessageFields.mediaUrl: media!.toDatabaseValue(),
       MessageFields.messageStatus: messageStatus,
       if (deletedAt != null)
         MessageFields.deletedAt: deletedAt!.toUtc().toIso8601String(),

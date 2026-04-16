@@ -256,7 +256,7 @@ class CreatePostViewModel extends ChangeNotifier {
       notifyListeners();
 
       final uploadResult = await _postRepository.uploadPostMedia(
-        userId: appUser.id!,
+        authId: appUser.authId,
         postId: postId,
         mediaUploads: mediaUploads,
       );

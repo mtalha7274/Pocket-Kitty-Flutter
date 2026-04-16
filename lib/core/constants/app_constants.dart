@@ -2,8 +2,9 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class AppConstants {
   // Firebase
-  static const String requiredMinimumVersion = 'requiredMinimumVersion';
-  static const String recommendedMinimumVersion = 'recommendedMinimumVersion';
+  static const String requiredMinimumVersioniOS = 'requiredMinimumVersioniOS';
+  static const String recommendedMinimumVersioniOS =
+      'recommendedMinimumVersioniOS';
   static const String requiredMinimumVersionAndroid =
       'requiredMinimumVersionAndroid';
   static const String recommendedMinimumVersionAndroid =
@@ -95,6 +96,7 @@ class AppConstants {
   static const String postReportsTable = 'post_reports';
   static const String userReportsTable = 'user_reports';
   static const String locationsTable = 'locations';
+  static const String countriesTable = 'countries';
   static const String notificationsTable = 'notifications';
   static const String devicesTable = 'devices';
   static const String conversationsTable = 'conversations';
@@ -122,6 +124,7 @@ class AppConstants {
   // Other Constants
   static const String mediaTypeImage = 'image';
   static const String mediaTypeVideo = 'video';
+  static const String mediaStorageR2 = 'r2';
   static const int maxPostMediaCount = 4;
   static const int maxVideoDurationMs = 31000;
   static const double videoAutoplayVisibilityThreshold = 0.7;

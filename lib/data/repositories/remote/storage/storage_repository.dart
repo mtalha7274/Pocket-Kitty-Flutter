@@ -1,12 +1,13 @@
 import 'dart:io';
-import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../../../core/resources/data_state.dart';
 import '../../../../core/resources/error_handler.dart';
+import '../../../../services/cloudflare_storage_service.dart';
 
 class StorageRepository {
-  final SupabaseClient _supabase;
+  final CloudflareStorageService _cloudflareStorageService;
 
-  StorageRepository(this._supabase);
+  StorageRepository(this._cloudflareStorageService);
 
   Future<DataState<String>> uploadFile({
     required String bucket,
@@ -17,16 +18,13 @@ class StorageRepository {
   }) async {
     return await ErrorHandler.onNetworkRequest<String>(
       fetch: () async {
-        await _supabase.storage.from(bucket).uploadBinary(
-              filePath,
-              await file.readAsBytes(),
-              fileOptions: FileOptions(
-                contentType: contentType,
-                upsert: upsert,
-              ),
-            );
-
-        return filePath;
+        return _cloudflareStorageService.uploadFile(
+          bucket: bucket,
+          filePath: filePath,
+          file: file,
+          contentType: contentType,
+          upsert: upsert,
+        );
       },
     );
   }
@@ -47,17 +45,13 @@ class StorageRepository {
           final filePath = filePaths[i];
 
           uploadFutures.add(
-            _supabase.storage
-                .from(bucket)
-                .uploadBinary(
-                  filePath,
-                  await file.readAsBytes(),
-                  fileOptions: FileOptions(
-                    contentType: contentType,
-                    upsert: upsert,
-                  ),
-                )
-                .then((_) => filePath),
+            _cloudflareStorageService.uploadFile(
+              bucket: bucket,
+              filePath: filePath,
+              file: file,
+              contentType: contentType,
+              upsert: upsert,
+            ),
           );
         }
 
@@ -105,7 +99,10 @@ class StorageRepository {
   }) async {
     return await ErrorHandler.onNetworkRequest<void>(
       fetch: () async {
-        await _supabase.storage.from(bucket).remove([filePath]);
+        await _cloudflareStorageService.deleteFile(
+          bucket: bucket,
+          filePath: filePath,
+        );
       },
     );
   }
@@ -116,7 +113,14 @@ class StorageRepository {
   }) async {
     return await ErrorHandler.onNetworkRequest<void>(
       fetch: () async {
-        await _supabase.storage.from(bucket).remove(filePaths);
+        await Future.wait(
+          filePaths.map(
+            (filePath) => _cloudflareStorageService.deleteFile(
+              bucket: bucket,
+              filePath: filePath,
+            ),
+          ),
+        );
       },
     );
   }

@@ -2,27 +2,27 @@
 
 ## Functions
 
-- `notificationWorker`: scheduled job that groups pending Supabase notifications and sends push notifications through FCM.
-- `createR2UploadUrl`: callable function that verifies the caller's Supabase session and returns a signed Cloudflare R2 `PUT` URL.
-- `deleteR2Object`: callable function that verifies the caller's Supabase session and deletes an object from Cloudflare R2.
-- `generateR2SignedUrl`: callable function that verifies the caller's Supabase session and returns a time-limited signed Cloudflare R2 `GET` URL for reading an object. Only the `chat` bucket is supported; community media must use another access path.
+Each function has a **prod** and **dev** variant. The prod variant (`createR2UploadUrl`) uses `SUPABASE_URL_PROD` / `SUPABASE_SECRET_KEY_PROD`; the dev variant (`createR2UploadUrlDev`) uses `SUPABASE_URL_DEV` / `SUPABASE_SECRET_KEY_DEV`. Both variants are deployed side-by-side; the Flutter app calls the correct one based on its own debug flag.
+
+- `notificationWorker` / `notificationWorkerDev`: scheduled job that groups pending Supabase notifications and sends push notifications through FCM.
+- `createR2UploadUrl` / `createR2UploadUrlDev`: callable function that verifies the caller's Supabase session and returns a signed Cloudflare R2 `PUT` URL.
+- `deleteR2Object` / `deleteR2ObjectDev`: callable function that verifies the caller's Supabase session and deletes an object from Cloudflare R2.
+- `generateR2SignedUrl` / `generateR2SignedUrlDev`: callable function that verifies the caller's Supabase session and returns a time-limited signed Cloudflare R2 `GET` URL for reading an object. Only the `chat` bucket is supported; community media must use another access path.
 
 ## Runtime Config
 
-Dev vs prod is detected only with:
+Environment is **not** a global toggle. Each function variant receives `"dev"` or `"prod"` as an explicit parameter, so both variants can coexist in the same deployment without interfering.
 
-```js
-const isDev = process.env.FUNCTIONS_EMULATOR === "true";
-```
+When running on the Firebase emulator (`FUNCTIONS_EMULATOR === "true"`), all functions read secrets from `process.env` (loaded from `functions/.secret.local`). When deployed, all functions read secrets from Google Secret Manager via `defineSecret()`.
 
-When `isDev` is `true`, Functions use:
+Dev functions use:
 
 - `SUPABASE_URL_DEV`
 - `SUPABASE_SECRET_KEY_DEV`
 - `community-dev`
 - `chats-dev`
 
-Otherwise Functions use:
+Prod functions use:
 
 - `SUPABASE_URL_PROD`
 - `SUPABASE_SECRET_KEY_PROD`
@@ -103,7 +103,7 @@ firebase emulators:start --only functions
 Deploy from the repo root:
 
 ```bash
-firebase deploy --only functions:createR2UploadUrl,functions:generateR2SignedUrl
+firebase deploy --only functions
 ```
 
 This setup replaces the old `firebase functions:config:set ...` flow. All sensitive configuration comes from Secret Manager in production; `functions/.secret.local` is only for the local emulator.

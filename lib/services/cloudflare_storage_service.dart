@@ -88,7 +88,7 @@ class CloudflareStorageService {
     }
 
     try {
-      final result = await _callStorageFunction('createR2UploadUrl', {
+      final result = await _callStorageFunction(AppConfig.createR2UploadUrl, {
         'bucket': bucket,
         'contentType': contentType,
         'filePath': normalizedPath,
@@ -101,13 +101,15 @@ class CloudflareStorageService {
         filePath: _readRequiredString(
           payload,
           'filePath',
-          errorContext: 'Missing file path from createR2UploadUrl.',
+          errorContext:
+              'Missing file path from ${AppConfig.createR2UploadUrl}.',
         ),
         headers: _coerceHeaders(payload['headers']),
         uploadUrl: _readRequiredString(
           payload,
           'uploadUrl',
-          errorContext: 'Missing upload URL from createR2UploadUrl.',
+          errorContext:
+              'Missing upload URL from ${AppConfig.createR2UploadUrl}.',
         ),
         contentType: contentType,
         upsert: upsert,
@@ -137,7 +139,7 @@ class CloudflareStorageService {
     }
 
     try {
-      await _callStorageFunction('deleteR2Object', {
+      await _callStorageFunction(AppConfig.deleteR2Object, {
         'bucket': bucket,
         'filePath': normalizedPath,
       });

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:gap/gap.dart';
 import 'package:provider/provider.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import 'package:video_player/video_player.dart';
@@ -410,7 +411,7 @@ class _PostCardState extends State<PostCard> {
               Padding(
                 padding: EdgeInsets.symmetric(
                   horizontal: AppConstants.gap12Px.d,
-                  vertical: AppConstants.gap16Px.d,
+                  vertical: AppConstants.gap12Px.d,
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -524,8 +525,8 @@ class _PostCardState extends State<PostCard> {
               ],
               Padding(
                 padding: EdgeInsets.symmetric(
-                  horizontal: AppConstants.gap12Px.d,
-                  vertical: AppConstants.gap16Px.d,
+                  horizontal: AppConstants.gap16Px.d,
+                  vertical: AppConstants.gap12Px.d,
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -907,8 +908,8 @@ class _PostCardState extends State<PostCard> {
         }
       },
       behavior: HitTestBehavior.opaque,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minWidth: 60.w),
+      child: Container(
+        constraints: BoxConstraints(minWidth: 56.d),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -928,8 +929,8 @@ class _PostCardState extends State<PostCard> {
                 ),
                 child: Image.asset(
                   isLiked ? AppAssets.pawFilled : AppAssets.pawOutlined,
-                  width: AppConstants.gap24Px.w,
-                  height: AppConstants.gap24Px.h,
+                  width: AppConstants.gap20Px.w,
+                  height: AppConstants.gap20Px.h,
                 ),
               ),
             ),
@@ -942,6 +943,7 @@ class _PostCardState extends State<PostCard> {
                 fontSize: AppConstants.font12Px.f,
               ),
             ),
+            Gap(AppConstants.gap16Px.d),
           ],
         ),
       ),
@@ -969,33 +971,30 @@ class _PostCardState extends State<PostCard> {
         );
       },
       behavior: HitTestBehavior.opaque,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minWidth: 60.w),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ColorFiltered(
-              colorFilter: ColorFilter.mode(
-                theme.subText,
-                BlendMode.srcIn,
-              ),
-              child: Image.asset(
-                AppAssets.comment,
-                width: AppConstants.gap24Px.w,
-                height: AppConstants.gap24Px.h,
-              ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ColorFiltered(
+            colorFilter: ColorFilter.mode(
+              theme.subText,
+              BlendMode.srcIn,
             ),
-            SizedBox(width: AppConstants.gap8Px.w),
-            Text(
-              widget.post.commentsCount.toString(),
-              style: TextStyle(
-                color: theme.subText,
-                fontWeight: FontWeight.bold,
-                fontSize: AppConstants.font12Px.f,
-              ),
+            child: Image.asset(
+              AppAssets.comment,
+              width: AppConstants.gap20Px.w,
+              height: AppConstants.gap20Px.h,
             ),
-          ],
-        ),
+          ),
+          SizedBox(width: AppConstants.gap8Px.w),
+          Text(
+            widget.post.commentsCount.toString(),
+            style: TextStyle(
+              color: theme.subText,
+              fontWeight: FontWeight.bold,
+              fontSize: AppConstants.font12Px.f,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1068,8 +1067,7 @@ class _PostCardState extends State<PostCard> {
                 twoMediaHeight,
               ),
             ),
-            Container(
-                width: mediaDividerThickness, color: theme.surface),
+            Container(width: mediaDividerThickness, color: theme.surface),
             Expanded(
               child: _buildMediaTile(
                 context,
@@ -1120,8 +1118,7 @@ class _PostCardState extends State<PostCard> {
                 ],
               ),
             ),
-            Container(
-                width: mediaDividerThickness, color: theme.surface),
+            Container(width: mediaDividerThickness, color: theme.surface),
             Expanded(
               child: _buildMediaTile(
                 context,
@@ -1157,8 +1154,7 @@ class _PostCardState extends State<PostCard> {
                       halfSize,
                     ),
                   ),
-                  Container(
-                      width: mediaDividerThickness, color: theme.surface),
+                  Container(width: mediaDividerThickness, color: theme.surface),
                   Expanded(
                     child: _buildMediaTile(
                       context,
@@ -1172,8 +1168,7 @@ class _PostCardState extends State<PostCard> {
                 ],
               ),
             ),
-            Container(
-                height: mediaDividerThickness, color: theme.surface),
+            Container(height: mediaDividerThickness, color: theme.surface),
             Expanded(
               child: Row(
                 children: [
@@ -1187,8 +1182,7 @@ class _PostCardState extends State<PostCard> {
                       halfSize,
                     ),
                   ),
-                  Container(
-                      width: mediaDividerThickness, color: theme.surface),
+                  Container(width: mediaDividerThickness, color: theme.surface),
                   Expanded(
                     child: _buildMediaTile(
                       context,

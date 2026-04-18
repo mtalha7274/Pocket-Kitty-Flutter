@@ -1007,8 +1007,8 @@ class _PostCardState extends State<PostCard> {
     final imageSize = screenWidth;
     final mediaDividerThickness = 2.d;
     final halfSize = (screenWidth - mediaDividerThickness) / 2;
-    const minSingleMediaHeightFactor = 0.30;
-    const maxSingleMediaHeightFactor = 0.60;
+    const minSingleMediaHeightFactor = 0.25;
+    const maxSingleMediaHeightFactor = 0.55;
     final minSingleMediaHeight = screenHeight * minSingleMediaHeightFactor;
     final maxSingleMediaHeight = screenHeight * maxSingleMediaHeightFactor;
 
@@ -1051,9 +1051,10 @@ class _PostCardState extends State<PostCard> {
     }
 
     if (mediaItems.length == 2) {
+      final twoMediaHeight = imageSize / 2;
       return Container(
         width: imageSize,
-        height: imageSize,
+        height: twoMediaHeight,
         color: theme.surface,
         child: Row(
           children: [
@@ -1064,7 +1065,7 @@ class _PostCardState extends State<PostCard> {
                 mediaItems,
                 0,
                 halfSize,
-                imageSize,
+                twoMediaHeight,
               ),
             ),
             Container(
@@ -1076,7 +1077,7 @@ class _PostCardState extends State<PostCard> {
                 mediaItems,
                 1,
                 halfSize,
-                imageSize,
+                twoMediaHeight,
               ),
             ),
           ],

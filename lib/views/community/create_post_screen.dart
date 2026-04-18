@@ -516,9 +516,10 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     }
 
     if (_selectedMedia.length == 2) {
+      final twoMediaHeight = imageSize / 2;
       return Container(
         width: imageSize,
-        height: imageSize,
+        height: twoMediaHeight,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppConstants.radius10Px),
         ),
@@ -530,7 +531,8 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                   topLeft: Radius.circular(AppConstants.radius10Px),
                   bottomLeft: Radius.circular(AppConstants.radius10Px),
                 ),
-                child: _buildImageItem(context, theme, 0, halfSize, imageSize),
+                child: _buildImageItem(
+                    context, theme, 0, halfSize, twoMediaHeight),
               ),
             ),
             Container(
@@ -541,7 +543,8 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                   topRight: Radius.circular(AppConstants.radius10Px),
                   bottomRight: Radius.circular(AppConstants.radius10Px),
                 ),
-                child: _buildImageItem(context, theme, 1, halfSize, imageSize),
+                child: _buildImageItem(
+                    context, theme, 1, halfSize, twoMediaHeight),
               ),
             ),
           ],

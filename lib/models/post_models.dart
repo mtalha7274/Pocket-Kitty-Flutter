@@ -1,12 +1,15 @@
 import '../core/constants/app_constants.dart';
 import '../core/utils/enums.dart';
 import 'storage_aware_media.dart';
+import 'storage_upload_models.dart';
 
 class PostMedia implements StorageAwareMedia {
+  @override
   final String url;
   final int? height;
   final int? width;
   final String type;
+  @override
   final String? storage;
   final String? thumbnailUrl;
   final int? thumbnailHeight;
@@ -105,6 +108,10 @@ class PostMediaUpload {
   final String? thumbnailLocalPath;
   final int? thumbnailHeight;
   final int? thumbnailWidth;
+  final String? storageFilePath;
+  final String? thumbnailStorageFilePath;
+  final PreparedStorageUploadSlot? preparedUploadSlot;
+  final PreparedStorageUploadSlot? preparedThumbnailUploadSlot;
 
   const PostMediaUpload({
     required this.originalPath,
@@ -115,6 +122,10 @@ class PostMediaUpload {
     this.thumbnailLocalPath,
     this.thumbnailHeight,
     this.thumbnailWidth,
+    this.storageFilePath,
+    this.thumbnailStorageFilePath,
+    this.preparedUploadSlot,
+    this.preparedThumbnailUploadSlot,
   });
 
   bool get isImage => type == AppConstants.mediaTypeImage;

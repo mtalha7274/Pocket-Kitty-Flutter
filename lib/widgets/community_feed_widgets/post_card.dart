@@ -1005,7 +1005,8 @@ class _PostCardState extends State<PostCard> {
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
     final imageSize = screenWidth;
-    final halfSize = (screenWidth - 1.d) / 2;
+    final mediaDividerThickness = 2.d;
+    final halfSize = (screenWidth - mediaDividerThickness) / 2;
     const minSingleMediaHeightFactor = 0.30;
     const maxSingleMediaHeightFactor = 0.60;
     final minSingleMediaHeight = screenHeight * minSingleMediaHeightFactor;
@@ -1066,7 +1067,8 @@ class _PostCardState extends State<PostCard> {
                 imageSize,
               ),
             ),
-            Container(width: 1.d, color: theme.surface),
+            Container(
+                width: mediaDividerThickness, color: theme.surface),
             Expanded(
               child: _buildMediaTile(
                 context,
@@ -1102,7 +1104,8 @@ class _PostCardState extends State<PostCard> {
                       halfSize,
                     ),
                   ),
-                  Container(height: 1.d, color: theme.surface),
+                  Container(
+                      height: mediaDividerThickness, color: theme.surface),
                   Expanded(
                     child: _buildMediaTile(
                       context,
@@ -1116,7 +1119,8 @@ class _PostCardState extends State<PostCard> {
                 ],
               ),
             ),
-            Container(width: 1.d, color: theme.surface),
+            Container(
+                width: mediaDividerThickness, color: theme.surface),
             Expanded(
               child: _buildMediaTile(
                 context,
@@ -1152,7 +1156,8 @@ class _PostCardState extends State<PostCard> {
                       halfSize,
                     ),
                   ),
-                  Container(width: 1.d, color: theme.surface),
+                  Container(
+                      width: mediaDividerThickness, color: theme.surface),
                   Expanded(
                     child: _buildMediaTile(
                       context,
@@ -1166,7 +1171,8 @@ class _PostCardState extends State<PostCard> {
                 ],
               ),
             ),
-            Container(height: 1.d, color: theme.surface),
+            Container(
+                height: mediaDividerThickness, color: theme.surface),
             Expanded(
               child: Row(
                 children: [
@@ -1180,7 +1186,8 @@ class _PostCardState extends State<PostCard> {
                       halfSize,
                     ),
                   ),
-                  Container(width: 1.d, color: theme.surface),
+                  Container(
+                      width: mediaDividerThickness, color: theme.surface),
                   Expanded(
                     child: _buildMediaTile(
                       context,

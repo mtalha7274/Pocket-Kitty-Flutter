@@ -10,6 +10,7 @@ import '../core/constants/app_constants.dart';
 import '../core/constants/view_constants.dart';
 import '../core/services/auth_session_store.dart';
 import '../core/resources/custom_exceptions.dart';
+import '../models/storage_upload_models.dart';
 
 class CloudflareStorageService {
   CloudflareStorageService({
@@ -33,6 +34,7 @@ class CloudflareStorageService {
     required File file,
     required String contentType,
     bool upsert = false,
+    PreparedStorageUpload? preparedUpload,
   }) async {
     final normalizedPath = _normalizeRelativePath(filePath);
     if (normalizedPath.isEmpty) {
@@ -40,12 +42,15 @@ class CloudflareStorageService {
     }
 
     final fileLength = await file.length();
-    final uploadPayload = await _createUploadUrl(
-      bucket: bucket,
-      filePath: normalizedPath,
-      contentType: contentType,
-      upsert: upsert,
-    );
+    final uploadPayload = _canUsePreparedUpload(
+            preparedUpload, bucket, normalizedPath, contentType, upsert)
+        ? preparedUpload!
+        : await prepareUpload(
+            bucket: bucket,
+            filePath: normalizedPath,
+            contentType: contentType,
+            upsert: upsert,
+          );
 
     final response = await _dio.putUri(
       Uri.parse(uploadPayload.uploadUrl),
@@ -54,9 +59,7 @@ class CloudflareStorageService {
         headers: {
           ...uploadPayload.headers,
           Headers.contentLengthHeader: fileLength,
-          if (!uploadPayload.headers.containsKey(Headers.contentTypeHeader) &&
-              contentType.isNotEmpty)
-            Headers.contentTypeHeader: contentType,
+          if (contentType.isNotEmpty) Headers.contentTypeHeader: contentType,
         },
         responseType: ResponseType.plain,
         validateStatus: (_) => true,
@@ -71,6 +74,51 @@ class CloudflareStorageService {
     );
 
     return uploadPayload.filePath;
+  }
+
+  Future<PreparedStorageUpload> prepareUpload({
+    required String bucket,
+    required String filePath,
+    required String contentType,
+    bool upsert = false,
+  }) async {
+    final normalizedPath = _normalizeRelativePath(filePath);
+    if (normalizedPath.isEmpty) {
+      throw _storageException('Missing storage path for upload.');
+    }
+
+    try {
+      final result = await _callStorageFunction('createR2UploadUrl', {
+        'bucket': bucket,
+        'contentType': contentType,
+        'filePath': normalizedPath,
+        'upsert': upsert,
+      });
+
+      final payload = _coerceMap(result.data);
+      return PreparedStorageUpload(
+        bucket: bucket,
+        filePath: _readRequiredString(
+          payload,
+          'filePath',
+          errorContext: 'Missing file path from createR2UploadUrl.',
+        ),
+        headers: _coerceHeaders(payload['headers']),
+        uploadUrl: _readRequiredString(
+          payload,
+          'uploadUrl',
+          errorContext: 'Missing upload URL from createR2UploadUrl.',
+        ),
+        contentType: contentType,
+        upsert: upsert,
+      );
+    } on FirebaseFunctionsException catch (error, stackTrace) {
+      throw _storageException(
+        error.message ?? 'Failed to prepare Cloudflare upload.',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 
   Future<void> deleteFile({
@@ -224,43 +272,6 @@ class CloudflareStorageService {
     }
 
     return AppConstants.communityStorageBucket;
-  }
-
-  Future<_SignedUploadPayload> _createUploadUrl({
-    required String bucket,
-    required String filePath,
-    required String contentType,
-    required bool upsert,
-  }) async {
-    try {
-      final result = await _callStorageFunction('createR2UploadUrl', {
-        'bucket': bucket,
-        'contentType': contentType,
-        'filePath': filePath,
-        'upsert': upsert,
-      });
-
-      final payload = _coerceMap(result.data);
-      return _SignedUploadPayload(
-        filePath: _readRequiredString(
-          payload,
-          'filePath',
-          errorContext: 'Missing file path from createR2UploadUrl.',
-        ),
-        headers: _coerceHeaders(payload['headers']),
-        uploadUrl: _readRequiredString(
-          payload,
-          'uploadUrl',
-          errorContext: 'Missing upload URL from createR2UploadUrl.',
-        ),
-      );
-    } on FirebaseFunctionsException catch (error, stackTrace) {
-      throw _storageException(
-        error.message ?? 'Failed to prepare Cloudflare upload.',
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
   }
 
   Future<HttpsCallableResult<dynamic>> _callStorageFunction(
@@ -506,16 +517,21 @@ class CloudflareStorageService {
 
     return -1;
   }
-}
 
-class _SignedUploadPayload {
-  const _SignedUploadPayload({
-    required this.uploadUrl,
-    required this.filePath,
-    required this.headers,
-  });
+  bool _canUsePreparedUpload(
+    PreparedStorageUpload? preparedUpload,
+    String bucket,
+    String normalizedPath,
+    String contentType,
+    bool upsert,
+  ) {
+    if (preparedUpload == null) {
+      return false;
+    }
 
-  final String uploadUrl;
-  final String filePath;
-  final Map<String, String> headers;
+    return preparedUpload.bucket == bucket &&
+        _normalizeRelativePath(preparedUpload.filePath) == normalizedPath &&
+        preparedUpload.contentType == contentType &&
+        preparedUpload.upsert == upsert;
+  }
 }

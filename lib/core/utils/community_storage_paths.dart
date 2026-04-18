@@ -50,6 +50,30 @@ class CommunityStoragePaths {
     return 'comments/$hashedAuthId/$commentId/1$extension';
   }
 
+  static String postDraftMedia({
+    required String authId,
+    required String draftId,
+  }) {
+    final hashedAuthId = StoragePathHasher.hash(authId);
+    return 'posts/$hashedAuthId/drafts/$draftId/media';
+  }
+
+  static String postDraftThumbnail({
+    required String authId,
+    required String draftId,
+  }) {
+    final hashedAuthId = StoragePathHasher.hash(authId);
+    return 'posts/$hashedAuthId/drafts/$draftId/thumbnail';
+  }
+
+  static String commentDraftMedia({
+    required String authId,
+    required String draftId,
+  }) {
+    final hashedAuthId = StoragePathHasher.hash(authId);
+    return 'comments/$hashedAuthId/drafts/$draftId/media';
+  }
+
   static String userAvatar({
     required String authId,
     required String sourcePath,

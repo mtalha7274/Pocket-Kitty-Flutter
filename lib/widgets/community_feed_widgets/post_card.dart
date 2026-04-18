@@ -712,23 +712,11 @@ class _PostCardState extends State<PostCard> {
               onTap: _toggleExpansion,
               child: Padding(
                 padding: EdgeInsets.only(top: AppConstants.gap4Px.h),
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  transitionBuilder: (child, animation) => FadeTransition(
-                    opacity: animation,
-                    child: SizeTransition(
-                      sizeFactor: animation,
-                      axis: Axis.horizontal,
-                      child: child,
-                    ),
-                  ),
-                  child: TranslatedText(
-                    isExpanded ? ViewConstants.seeLess : ViewConstants.seeMore,
-                    key: ValueKey<bool>(isExpanded),
-                    style: AppFonts.text.copyWith(
-                      color: theme.primaryText,
-                      fontWeight: FontWeight.bold,
-                    ),
+                child: TranslatedText(
+                  isExpanded ? ViewConstants.seeLess : ViewConstants.seeMore,
+                  style: AppFonts.text.copyWith(
+                    color: theme.primaryText,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),

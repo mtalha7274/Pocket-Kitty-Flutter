@@ -41,7 +41,7 @@ class LightTheme implements BaseTheme {
   @override
   final Color like = Color(0xFFEF3242);
   @override
-  final Color link = Colors.blue;
+  final Color link = const Color(0xFF1565C0);
   @override
   final Color border = const Color(0xFFDBDBDB);
   @override

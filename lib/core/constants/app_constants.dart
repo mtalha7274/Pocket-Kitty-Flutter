@@ -21,7 +21,9 @@ class AppConstants {
   static const double font8Px = 8.0;
   static const double font10Px = 10.0;
   static const double font12Px = 12.0;
+  static const double font13Px = 13.0;
   static const double font14Px = 14.0;
+  static const double font15Px = 15.0;
   static const double font16Px = 16.0;
   static const double font18Px = 18.0;
   static const double font20Px = 20.0;
@@ -101,6 +103,12 @@ class AppConstants {
   static const String devicesTable = 'devices';
   static const String conversationsTable = 'conversations';
   static const String messagesTable = 'messages';
+  static const String petsTable = 'pets';
+  static const String petWeightLogsTable = 'pet_weight_logs';
+  static const String petHealthRecordsTable = 'pet_health_records';
+  static const String petCareRemindersTable = 'pet_care_reminders';
+  static const String petCareReminderCompletionsTable =
+      'pet_care_reminder_completions';
 
   // Supabase Views
   static const String postsFeedView = 'posts_feed';

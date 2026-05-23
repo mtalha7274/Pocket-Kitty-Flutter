@@ -25,7 +25,14 @@ import 'package:pet_assistant/widgets/profile_avatar.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
 
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key});
+  final bool showBackButton;
+  final String titleKey;
+
+  const SettingsScreen({
+    super.key,
+    this.showBackButton = true,
+    this.titleKey = ViewConstants.settings,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -36,8 +43,10 @@ class SettingsScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            const CustomAppBar(
-              title: ViewConstants.settings,
+            CustomAppBar(
+              title: titleKey,
+              leftIcon: showBackButton ? null : const SizedBox.shrink(),
+              onLeftTap: showBackButton ? null : () {},
               showBottomBorder: false,
             ),
             Expanded(
@@ -202,10 +211,16 @@ class SettingsScreen extends StatelessWidget {
     final url = Platform.isAndroid
         ? AppConfig.appPlaystoreUrl
         : AppConfig.appAppstoreUrl;
-    Share.shareUri(
-      Uri.parse(url),
-      sharePositionOrigin: Rect.fromLTWH(0, 0, MediaQuery.sizeOf(context).width,
-          MediaQuery.sizeOf(context).height / 2),
+    SharePlus.instance.share(
+      ShareParams(
+        uri: Uri.parse(url),
+        sharePositionOrigin: Rect.fromLTWH(
+          0,
+          0,
+          MediaQuery.sizeOf(context).width,
+          MediaQuery.sizeOf(context).height / 2,
+        ),
+      ),
     );
   }
 

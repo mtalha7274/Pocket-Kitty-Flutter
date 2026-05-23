@@ -23,9 +23,11 @@ import 'injection_container.dart';
 import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/community_feed_view_model.dart';
 import 'viewmodels/conversations_view_model.dart';
+import 'viewmodels/create_pet_profile_view_model.dart';
 import 'viewmodels/feed_video_controller.dart';
 import 'viewmodels/messages_view_model.dart';
 import 'viewmodels/notifications_view_model.dart';
+import 'viewmodels/pet_health_view_model.dart';
 import 'viewmodels/providers/language_provider.dart';
 import 'viewmodels/providers/info_provider.dart';
 import 'viewmodels/providers/theme_provider.dart';
@@ -136,6 +138,8 @@ class MainApp extends StatelessWidget {
       ChangeNotifierProvider<ConversationsViewModel>(create: (_) => sl()),
       ChangeNotifierProvider<MessagesViewModel>(create: (_) => sl()),
       ChangeNotifierProvider<NotificationsViewModel>(create: (_) => sl()),
+      ChangeNotifierProvider<PetHealthViewModel>(create: (_) => sl()),
+      ChangeNotifierProvider<CreatePetProfileViewModel>(create: (_) => sl()),
     ], child: const BaseApp());
   }
 }

@@ -5,10 +5,12 @@ import '../core/utils/enums.dart';
 import 'storage_aware_media.dart';
 
 class MessageMedia implements StorageAwareMedia {
+  @override
   final String url;
   final int? height;
   final int? width;
   final String type;
+  @override
   final String? storage;
   final String? localPreviewPath;
 

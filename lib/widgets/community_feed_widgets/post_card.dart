@@ -802,7 +802,9 @@ class _PostCardState extends State<PostCard> {
                 if (deleted) {
                   widget.onPostDeleted?.call();
                 }
-                AppRouter.pop(context);
+                if (context.mounted) {
+                  AppRouter.pop(context);
+                }
               },
             );
           },

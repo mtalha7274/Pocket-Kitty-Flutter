@@ -2,7 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 
-dynamic showModalSheet({
+Future<T?> showModalSheet<T>({
   required BuildContext context,
   required Widget content,
   Color? backgroundColor,
@@ -18,7 +18,7 @@ dynamic showModalSheet({
       showDragHandle: showDragHandle,
       isScrollControlled: isScrollControlled,
       backgroundColor: backgroundColor ?? Colors.transparent,
-      barrierColor: barrierColor ?? Colors.black.withOpacity(0.4),
+      barrierColor: barrierColor ?? Colors.black.withAlpha(102),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.only(
             topLeft: Radius.circular(20), topRight: Radius.circular(20)),

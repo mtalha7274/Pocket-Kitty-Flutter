@@ -3,10 +3,12 @@ import '../core/utils/enums.dart';
 import 'storage_aware_media.dart';
 
 class PostMedia implements StorageAwareMedia {
+  @override
   final String url;
   final int? height;
   final int? width;
   final String type;
+  @override
   final String? storage;
   final String? thumbnailUrl;
   final int? thumbnailHeight;

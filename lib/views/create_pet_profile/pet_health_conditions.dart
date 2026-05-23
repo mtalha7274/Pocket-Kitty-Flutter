@@ -11,7 +11,11 @@ import '../../core/extensions/int.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/view_constants.dart';
+import '../../core/resources/data_state.dart';
 import '../../core/utils/helpers.dart';
+import '../../core/utils/ui_utils.dart';
+import '../../viewmodels/create_pet_profile_view_model.dart';
+import '../../viewmodels/pet_health_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_field.dart';
@@ -30,6 +34,13 @@ class _CreatePetProfileHealthConditionsState
     extends State<CreatePetProfileHealthConditions> {
   final TextEditingController _conditionsController = TextEditingController();
   final FocusNode _conditionsFocusNode = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _conditionsController.text =
+        context.read<CreatePetProfileViewModel>().healthConditions;
+  }
 
   @override
   void dispose() {
@@ -109,8 +120,19 @@ class _CreatePetProfileHealthConditionsState
               ),
               child: CustomButton(
                 text: ViewConstants.completeProfile,
-                onPressed: () {
-                  AppRouter.push(context, const PetProfileCreated());
+                isLoading:
+                    context.watch<CreatePetProfileViewModel>().isSubmitting,
+                onPressed: () async {
+                  final draft = context.read<CreatePetProfileViewModel>();
+                  draft.setHealthConditions(_conditionsController.text);
+                  final result =
+                      await draft.submit(context.read<PetHealthViewModel>());
+                  if (!context.mounted) return;
+                  if (result is DataSuccess) {
+                    AppRouter.push(context, const PetProfileCreated());
+                  } else if (result is DataFailed) {
+                    showToast(result.error ?? ViewConstants.somethingWentWrong);
+                  }
                 },
               ),
             ),

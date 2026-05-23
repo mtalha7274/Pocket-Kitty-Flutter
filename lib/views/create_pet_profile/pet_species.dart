@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:gap/gap.dart';
 import 'package:keyboard_actions/keyboard_actions.dart';
 import 'package:pet_assistant/config/router/app_router.dart';
@@ -13,6 +14,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/utils/helpers.dart';
+import '../../viewmodels/create_pet_profile_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_field.dart';
@@ -31,6 +33,26 @@ class _CreatePetProfileSpeciesState extends State<CreatePetProfileSpecies> {
   final TextEditingController _otherSpeciesController = TextEditingController();
   final FocusNode _otherSpeciesFocusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    final draft = context.read<CreatePetProfileViewModel>();
+    final species = draft.species.toLowerCase();
+    if (species == ViewConstants.dogs ||
+        species == ViewConstants.dogs.tr().toLowerCase()) {
+      _selectedSpecies = 'dogs';
+    } else if (species == ViewConstants.cats ||
+        species == ViewConstants.cats.tr().toLowerCase()) {
+      _selectedSpecies = 'cats';
+    } else if (species == ViewConstants.birds ||
+        species == ViewConstants.birds.tr().toLowerCase()) {
+      _selectedSpecies = 'birds';
+    } else if (draft.species.isNotEmpty) {
+      _selectedSpecies = 'others';
+      _otherSpeciesController.text = draft.species;
+    }
+  }
 
   @override
   void dispose() {
@@ -131,6 +153,7 @@ class _CreatePetProfileSpeciesState extends State<CreatePetProfileSpecies> {
                           hintText: ViewConstants.otherSpeciesHint,
                           theme: theme,
                           focusNode: _otherSpeciesFocusNode,
+                          onChanged: (_) => setState(() {}),
                         ),
                       ],
                       Gap(AppConstants.gap24Px.h),
@@ -150,8 +173,18 @@ class _CreatePetProfileSpeciesState extends State<CreatePetProfileSpecies> {
               ),
               child: CustomButton(
                 text: ViewConstants.next,
-                onPressed: _selectedSpecies != null
-                    ? () => AppRouter.push(context, const CreatePetProfileBreed())
+                onPressed: _selectedSpecies != null &&
+                        (_selectedSpecies != 'others' ||
+                            _otherSpeciesController.text.trim().isNotEmpty)
+                    ? () {
+                        context
+                            .read<CreatePetProfileViewModel>()
+                            .setSpecies(_resolvedSpecies());
+                        AppRouter.push(
+                          context,
+                          const CreatePetProfileBreed(),
+                        );
+                      }
                     : null,
               ),
             ),
@@ -159,6 +192,21 @@ class _CreatePetProfileSpeciesState extends State<CreatePetProfileSpecies> {
         ),
       ),
     );
+  }
+
+  String _resolvedSpecies() {
+    switch (_selectedSpecies) {
+      case 'dogs':
+        return ViewConstants.dogs.tr();
+      case 'cats':
+        return ViewConstants.cats.tr();
+      case 'birds':
+        return ViewConstants.birds.tr();
+      case 'others':
+        return _otherSpeciesController.text.trim();
+      default:
+        return '';
+    }
   }
 
   Widget _buildSpeciesButton(dynamic theme, String value, String textConstant) {
@@ -172,7 +220,7 @@ class _CreatePetProfileSpeciesState extends State<CreatePetProfileSpecies> {
           horizontal: AppConstants.gap24Px.w,
         ),
         decoration: BoxDecoration(
-          color: isSelected ? theme.primary.withOpacity(0.1) : theme.surface,
+          color: isSelected ? theme.primary.withAlpha(26) : theme.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected ? theme.primary : theme.inputBorder,
@@ -181,7 +229,7 @@ class _CreatePetProfileSpeciesState extends State<CreatePetProfileSpecies> {
           boxShadow: [
             if (!isSelected)
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withAlpha(13),
                 blurRadius: 2,
                 offset: const Offset(0, 1),
               ),

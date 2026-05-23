@@ -12,6 +12,7 @@ import '../../core/constants/app_assets.dart';
 import '../../core/constants/view_constants.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/translated_text.dart';
+import 'pet_name.dart';
 
 class PetProfileCreated extends StatefulWidget {
   const PetProfileCreated({super.key});
@@ -65,7 +66,13 @@ class _PetProfileCreatedState extends State<PetProfileCreated> {
                   CustomButton(
                     text: ViewConstants.createAnotherProfile,
                     isSecondary: true,
-                    onPressed: () {},
+                    onPressed: () {
+                      AppRouter.pushAndRemoveUntil(
+                        context,
+                        const CreatePetProfile(),
+                        predicate: (route) => false,
+                      );
+                    },
                   ),
                   Gap(AppConstants.gap16Px.h),
                   CustomButton(

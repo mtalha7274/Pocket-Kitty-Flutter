@@ -88,6 +88,7 @@ eveningWalk,Evening Walk
 fleaMedication,Flea Medication
 addReminder,Add Reminder
 communities,Communities
+communityFeedTab,Community
 profile,Profile
 health,Health
 notifications,Notifications
@@ -97,12 +98,49 @@ weightProgress,Weight Progress
 currentWeight,Current Weight
 change1W,Change (1W)
 weightHistory,Weight History
+changeSinceLastLog,Change Since Last
+noWeightLogsYet,No weight logs yet
+weightLogged,Weight logged
 today,Today
 yesterday,Yesterday
 oneWeek,1W
 oneMonth,1M
 sixMonths,6M
 all,All
+petNotFound,Pet not found
+noPetsYet,No pets yet
+trackFirstPet,Add your first pet to start tracking weight, reminders, and health notes.
+addPet,Add pet
+careReminders,Care Reminders
+upcoming,Upcoming
+healthRecords,Health Records
+addHealthRecord,Add health record
+activeHealthRecords,Active Health Records
+noHealthRecords,No active health records
+noRemindersToday,No reminders due today
+recentActivity,Recent Activity
+noRecentActivity,No recent health activity
+reminderCompleted,Reminder completed
+reminderTitleHint,e.g. Morning medication
+recordTitleHint,e.g. Annual vaccine or skin allergy
+recordDetailsHint,Add notes or details
+saveReminder,Save Reminder
+saveRecord,Save Record
+daily,Daily
+feeding,Feeding
+medication,Medication
+walk,Walk
+grooming,Grooming
+otherCare,Other
+conditions,Conditions
+vaccine,Vaccine
+vetVisit,Vet visit
+note,Note
+resolve,Resolve
+knownHealthConditions,Known health conditions
+selectPet,Select pet
+addHealthUpdate,Add health update
+logWeightPrompt,Log a weight to start tracking progress.
 quickActions,Quick Actions
 createMemory,Create memory
 logWeight,Log weight

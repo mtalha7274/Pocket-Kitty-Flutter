@@ -14,6 +14,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/utils/helpers.dart';
+import '../../viewmodels/create_pet_profile_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/custom_field.dart';
 import '../../widgets/translated_text.dart';
@@ -30,6 +31,18 @@ class _CreatePetProfileAgeState extends State<CreatePetProfileAge> {
   final TextEditingController _monthsController = TextEditingController();
   final FocusNode _yearsFocusNode = FocusNode();
   final FocusNode _monthsFocusNode = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    final draft = context.read<CreatePetProfileViewModel>();
+    if (draft.ageYears > 0) {
+      _yearsController.text = draft.ageYears.toString();
+    }
+    if (draft.ageMonths > 0) {
+      _monthsController.text = draft.ageMonths.toString();
+    }
+  }
 
   @override
   void dispose() {
@@ -180,6 +193,10 @@ class _CreatePetProfileAgeState extends State<CreatePetProfileAge> {
                 text: ViewConstants.next,
                 onPressed: _isNextEnabled
                     ? () {
+                        context.read<CreatePetProfileViewModel>().setAge(
+                              years: int.tryParse(_yearsController.text) ?? 0,
+                              months: int.tryParse(_monthsController.text) ?? 0,
+                            );
                         AppRouter.push(context, const CreatePetProfileWeight());
                       }
                     : null,

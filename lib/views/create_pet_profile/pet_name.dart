@@ -14,6 +14,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/utils/helpers.dart';
+import '../../viewmodels/create_pet_profile_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_field.dart';
@@ -29,6 +30,12 @@ class CreatePetProfile extends StatefulWidget {
 class _CreatePetProfileState extends State<CreatePetProfile> {
   final TextEditingController _nameController = TextEditingController();
   final FocusNode _focusNode = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController.text = context.read<CreatePetProfileViewModel>().name;
+  }
 
   @override
   void dispose() {
@@ -90,6 +97,7 @@ class _CreatePetProfileState extends State<CreatePetProfile> {
                         hintText: ViewConstants.petNameHint,
                         theme: theme,
                         focusNode: _focusNode,
+                        onChanged: (_) => setState(() {}),
                       ),
                     ],
                   ),
@@ -107,9 +115,15 @@ class _CreatePetProfileState extends State<CreatePetProfile> {
               ),
               child: CustomButton(
                 text: ViewConstants.next,
-                onPressed: () {
-                  AppRouter.push(context, const CreatePetProfileSpecies());
-                },
+                onPressed: _nameController.text.trim().isEmpty
+                    ? null
+                    : () {
+                        context
+                            .read<CreatePetProfileViewModel>()
+                            .setName(_nameController.text);
+                        AppRouter.push(
+                            context, const CreatePetProfileSpecies());
+                      },
               ),
             ),
           ],

@@ -13,6 +13,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/utils/helpers.dart';
+import '../../viewmodels/create_pet_profile_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_field.dart';
@@ -28,6 +29,12 @@ class CreatePetProfileBreed extends StatefulWidget {
 class _CreatePetProfileBreedState extends State<CreatePetProfileBreed> {
   final TextEditingController _breedController = TextEditingController();
   final FocusNode _breedFocusNode = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _breedController.text = context.read<CreatePetProfileViewModel>().breed;
+  }
 
   @override
   void dispose() {
@@ -111,6 +118,9 @@ class _CreatePetProfileBreedState extends State<CreatePetProfileBreed> {
                 text: ViewConstants.next,
                 onPressed: _breedController.text.isNotEmpty
                     ? () {
+                        context
+                            .read<CreatePetProfileViewModel>()
+                            .setBreed(_breedController.text);
                         AppRouter.push(context, const CreatePetProfileAge());
                       }
                     : null,

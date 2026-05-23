@@ -15,6 +15,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/view_constants.dart';
 import '../../core/utils/helpers.dart';
+import '../../viewmodels/create_pet_profile_view_model.dart';
 import '../../viewmodels/providers/theme_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_field.dart';
@@ -31,6 +32,17 @@ class _CreatePetProfileWeightState extends State<CreatePetProfileWeight> {
   final TextEditingController _weightController = TextEditingController();
   final FocusNode _weightFocusNode = FocusNode();
   bool _isLbs = true;
+
+  @override
+  void initState() {
+    super.initState();
+    final draft = context.read<CreatePetProfileViewModel>();
+    final weight = draft.weight;
+    if (weight != null && weight > 0) {
+      _weightController.text = weight.toStringAsFixed(1);
+    }
+    _isLbs = draft.weightUnit == 'lbs';
+  }
 
   @override
   void dispose() {
@@ -145,7 +157,18 @@ class _CreatePetProfileWeightState extends State<CreatePetProfileWeight> {
                 text: ViewConstants.next,
                 onPressed: _isNextEnabled
                     ? () {
-                        AppRouter.push(context, const CreatePetProfileHealthConditions());
+                        final weight =
+                            double.tryParse(_weightController.text.trim());
+                        if (weight == null || weight <= 0) return;
+                        context.read<CreatePetProfileViewModel>().setWeight(
+                              value: weight,
+                              unit:
+                                  _isLbs ? ViewConstants.lbs : ViewConstants.kg,
+                            );
+                        AppRouter.push(
+                          context,
+                          const CreatePetProfileHealthConditions(),
+                        );
                       }
                     : null,
               ),

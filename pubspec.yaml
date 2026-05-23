@@ -78,6 +78,7 @@ flutter:
     - assets/icons/
     - assets/fonts/
     - assets/images/
+    - assets/mock/
     - .env
 
   fonts:

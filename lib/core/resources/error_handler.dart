@@ -33,13 +33,12 @@ class ErrorHandler {
     try {
       final future = fetch();
       final response = (timeout == null
-              ? await future
-              : await future.timeout(
-                  timeout,
-                  onTimeout: () =>
-                      throw TimeoutException(ViewConstants.requestTimeout),
-                ))
-          as T;
+          ? await future
+          : await future.timeout(
+              timeout,
+              onTimeout: () =>
+                  throw TimeoutException(ViewConstants.requestTimeout),
+            )) as T;
       return DataSuccess<T>(response);
     } on TimeoutException catch (e, s) {
       final errorMessage = resolveErrorMessage(e.message);
@@ -86,8 +85,8 @@ class ErrorHandler {
   }
 
   static void _showErrorInConsole<T>({
-    error,
-    stackTrace,
+    Object? error,
+    StackTrace? stackTrace,
   }) {
     printLog('$error\n$stackTrace');
   }

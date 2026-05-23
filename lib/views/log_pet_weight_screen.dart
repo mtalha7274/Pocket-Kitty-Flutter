@@ -7,6 +7,10 @@ import 'package:pet_assistant/core/constants/app_constants.dart';
 import 'package:pet_assistant/core/constants/view_constants.dart';
 import 'package:pet_assistant/core/extensions/double.dart';
 import 'package:pet_assistant/core/extensions/int.dart';
+import 'package:pet_assistant/core/resources/data_state.dart';
+import 'package:pet_assistant/core/utils/ui_utils.dart';
+import 'package:pet_assistant/models/pet_health_models.dart';
+import 'package:pet_assistant/viewmodels/pet_health_view_model.dart';
 import 'package:pet_assistant/widgets/custom_button.dart';
 import 'package:pet_assistant/widgets/sliding_toggle.dart';
 import 'package:pet_assistant/widgets/translated_text.dart';
@@ -28,6 +32,13 @@ class _LogPetWeightScreenState extends State<LogPetWeightScreen> {
   @override
   void initState() {
     super.initState();
+    final viewModel = context.read<PetHealthViewModel>();
+    final selectedPet = viewModel.selectedPet;
+    _isKg = selectedPet?.preferredWeightUnit != 'lbs';
+    final latestLog = viewModel.latestWeightLog;
+    if (latestLog != null) {
+      _currentWeight = latestLog.displayWeight(_isKg ? 'kg' : 'lbs');
+    }
   }
 
   void _onWeightChanged(double value) {
@@ -41,11 +52,10 @@ class _LogPetWeightScreenState extends State<LogPetWeightScreen> {
     setState(() {
       _isKg = isKg;
       if (_isKg) {
-        _currentWeight = _currentWeight / 2.20462;
+        _currentWeight = _currentWeight / kgToLbsFactor;
       } else {
-        _currentWeight = _currentWeight * 2.20462;
+        _currentWeight = _currentWeight * kgToLbsFactor;
       }
-      _currentWeight;
     });
   }
 
@@ -53,6 +63,20 @@ class _LogPetWeightScreenState extends State<LogPetWeightScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final viewModel = context.watch<PetHealthViewModel>();
+    if (viewModel.selectedPet == null) {
+      return Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: TranslatedText(
+              ViewConstants.petNotFound,
+              style: TextStyle(color: theme.subText),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -163,6 +187,13 @@ class _LogPetWeightScreenState extends State<LogPetWeightScreen> {
   }
 
   Widget _buildLastWeightInfo(BuildContext context) {
+    final latestLog = context.watch<PetHealthViewModel>().latestWeightLog;
+    if (latestLog == null) {
+      return const SizedBox.shrink();
+    }
+
+    final unit = _isKg ? 'kg' : 'lbs';
+    final displayWeight = latestLog.displayWeight(unit);
     return Container(
       padding: EdgeInsets.symmetric(
           horizontal: AppConstants.gap12Px.w, vertical: AppConstants.gap4Px.h),
@@ -175,9 +206,9 @@ class _LogPetWeightScreenState extends State<LogPetWeightScreen> {
         tr(
           ViewConstants.lastWeight,
           args: [
-            '14.8',
+            displayWeight.toStringAsFixed(1),
             _isKg ? tr(ViewConstants.kg) : tr(ViewConstants.lbs),
-            'May 28'
+            DateFormat.MMMd().format(latestLog.loggedAt)
           ],
         ),
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -229,13 +260,24 @@ class _LogPetWeightScreenState extends State<LogPetWeightScreen> {
   }
 
   Widget _buildSaveButton(BuildContext context) {
+    final viewModel = context.watch<PetHealthViewModel>();
     return Padding(
       padding: EdgeInsets.symmetric(
           horizontal: AppConstants.gap16Px.w, vertical: AppConstants.gap16Px.h),
       child: CustomButton(
         text: ViewConstants.saveWeight,
-        onPressed: () {
-          AppRouter.pop(context);
+        isLoading: viewModel.isSaving,
+        onPressed: () async {
+          final result = await context.read<PetHealthViewModel>().logWeight(
+                weight: _currentWeight,
+                unit: _isKg ? 'kg' : 'lbs',
+              );
+          if (!context.mounted) return;
+          if (result is DataSuccess) {
+            AppRouter.pop(context);
+          } else if (result is DataFailed) {
+            showToast(result.error ?? ViewConstants.somethingWentWrong);
+          }
         },
       ),
     );

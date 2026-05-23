@@ -15,6 +15,7 @@ import 'data/managers/remote/dio_api_manager.dart';
 import 'data/repositories/local/auth/auth_repo_local.dart';
 import 'data/repositories/local/language.dart';
 import 'data/repositories/local/location/location_repo_local.dart';
+import 'data/repositories/local/pet_health_json_repository.dart';
 import 'data/repositories/local/posts/topics_local_repo.dart';
 import 'data/repositories/local/theme.dart';
 import 'data/repositories/remote/settings/country.dart';
@@ -29,6 +30,7 @@ import 'data/repositories/remote/notifications/notification_repository.dart';
 import 'data/repositories/remote/posts/post_repository.dart';
 import 'data/repositories/remote/post_topic/post_topics_repo.dart';
 import 'data/repositories/remote/posts/user_repository.dart';
+import 'data/repositories/remote/pet_health_repository.dart';
 import 'data/repositories/remote/storage/storage_repository.dart';
 import 'services/chat_polling_service.dart';
 import 'services/cloudflare_storage_service.dart';
@@ -36,11 +38,13 @@ import 'services/notification_polling_service.dart';
 import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/community_feed_view_model.dart';
 import 'viewmodels/conversations_view_model.dart';
+import 'viewmodels/create_pet_profile_view_model.dart';
 import 'viewmodels/create_post_view_model.dart';
 import 'viewmodels/feed_video_controller.dart';
 import 'viewmodels/location_search_view_model.dart';
 import 'viewmodels/messages_view_model.dart';
 import 'viewmodels/notifications_view_model.dart';
+import 'viewmodels/pet_health_view_model.dart';
 import 'viewmodels/providers/info_provider.dart';
 import 'viewmodels/providers/theme_provider.dart';
 
@@ -110,6 +114,10 @@ Future<void> initializeDependencies() async {
   sl.registerLazySingleton<LocationRepository>(() => LocationRepository(sl()));
   sl.registerLazySingleton<NotificationRepository>(
       () => NotificationRepository(sl()));
+  // Temporary local dummy DB. Swap this to SupabasePetHealthRepository(sl())
+  // once the Supabase pet health tables are live.
+  sl.registerLazySingleton<PetHealthRepository>(
+      () => JsonPetHealthRepository());
   sl.registerLazySingleton<NotificationPollingService>(
       () => NotificationPollingService(sl<NotificationRepository>()));
   sl.registerLazySingleton<NotificationsViewModel>(() => NotificationsViewModel(
@@ -145,4 +153,8 @@ Future<void> initializeDependencies() async {
       sl<ChatRepositoryRemote>(),
       sl<StorageRepository>(),
       sl<ChatPollingService>()));
+  sl.registerFactory<PetHealthViewModel>(
+      () => PetHealthViewModel(sl<PetHealthRepository>()));
+  sl.registerFactory<CreatePetProfileViewModel>(
+      () => CreatePetProfileViewModel());
 }

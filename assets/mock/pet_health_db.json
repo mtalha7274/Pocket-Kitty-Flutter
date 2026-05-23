@@ -1,0 +1,219 @@
+{
+  "seed_version": 2,
+  "pets": [
+    {
+      "id": 1,
+      "owner_user_id": 1,
+      "name": "Buddy",
+      "species": "Dog",
+      "breed": "Golden Retriever",
+      "estimated_birth_date": "2024-05-22",
+      "preferred_weight_unit": "kg",
+      "notes": "Mild seasonal allergies. Keep an eye on scratching after park visits.",
+      "created_at": "2026-05-01T09:00:00.000Z",
+      "updated_at": "2026-05-20T09:00:00.000Z"
+    },
+    {
+      "id": 2,
+      "owner_user_id": 1,
+      "name": "Luna",
+      "species": "Cat",
+      "breed": "Domestic Shorthair",
+      "estimated_birth_date": "2022-09-10",
+      "preferred_weight_unit": "lbs",
+      "notes": "Indoor cat. Slight dental sensitivity, otherwise playful and steady.",
+      "created_at": "2026-05-03T08:00:00.000Z",
+      "updated_at": "2026-05-20T08:00:00.000Z"
+    }
+  ],
+  "pet_weight_logs": [
+    {
+      "id": 1,
+      "pet_id": 1,
+      "weight_kg": 14.9,
+      "source_weight": 14.9,
+      "source_unit": "kg",
+      "notes": "Baseline weight",
+      "logged_at": "2026-05-01T09:00:00.000Z",
+      "created_at": "2026-05-01T09:00:00.000Z"
+    },
+    {
+      "id": 2,
+      "pet_id": 1,
+      "weight_kg": 15.1,
+      "source_weight": 15.1,
+      "source_unit": "kg",
+      "notes": "After breakfast",
+      "logged_at": "2026-05-12T09:15:00.000Z",
+      "created_at": "2026-05-12T09:15:00.000Z"
+    },
+    {
+      "id": 3,
+      "pet_id": 1,
+      "weight_kg": 15.2,
+      "source_weight": 15.2,
+      "source_unit": "kg",
+      "notes": "Healthy gain",
+      "logged_at": "2026-05-21T09:30:00.000Z",
+      "created_at": "2026-05-21T09:30:00.000Z"
+    },
+    {
+      "id": 4,
+      "pet_id": 2,
+      "weight_kg": 4.899,
+      "source_weight": 10.8,
+      "source_unit": "lbs",
+      "notes": "Baseline weight",
+      "logged_at": "2026-05-04T08:45:00.000Z",
+      "created_at": "2026-05-04T08:45:00.000Z"
+    },
+    {
+      "id": 5,
+      "pet_id": 2,
+      "weight_kg": 4.808,
+      "source_weight": 10.6,
+      "source_unit": "lbs",
+      "notes": "Ate lighter this week",
+      "logged_at": "2026-05-13T08:30:00.000Z",
+      "created_at": "2026-05-13T08:30:00.000Z"
+    },
+    {
+      "id": 6,
+      "pet_id": 2,
+      "weight_kg": 4.853,
+      "source_weight": 10.7,
+      "source_unit": "lbs",
+      "notes": "Back to usual appetite",
+      "logged_at": "2026-05-22T08:20:00.000Z",
+      "created_at": "2026-05-22T08:20:00.000Z"
+    }
+  ],
+  "pet_health_records": [
+    {
+      "id": 1,
+      "pet_id": 1,
+      "record_type": "CONDITION",
+      "title": "Seasonal allergies",
+      "description": "Watery eyes and light scratching during spring. Vet said to monitor symptoms.",
+      "occurred_at": "2026-05-02T10:00:00.000Z",
+      "resolved_at": null,
+      "created_at": "2026-05-02T10:00:00.000Z",
+      "updated_at": "2026-05-02T10:00:00.000Z"
+    },
+    {
+      "id": 2,
+      "pet_id": 1,
+      "record_type": "VACCINE",
+      "title": "Annual vaccine",
+      "description": "Routine yearly vaccine completed.",
+      "occurred_at": "2026-04-15T11:30:00.000Z",
+      "resolved_at": "2026-04-15T11:30:00.000Z",
+      "created_at": "2026-04-15T11:30:00.000Z",
+      "updated_at": "2026-04-15T11:30:00.000Z"
+    },
+    {
+      "id": 3,
+      "pet_id": 2,
+      "record_type": "CONDITION",
+      "title": "Dental sensitivity",
+      "description": "Prefers softer treats. Monitor chewing and schedule dental check if it worsens.",
+      "occurred_at": "2026-05-06T14:00:00.000Z",
+      "resolved_at": null,
+      "created_at": "2026-05-06T14:00:00.000Z",
+      "updated_at": "2026-05-06T14:00:00.000Z"
+    },
+    {
+      "id": 4,
+      "pet_id": 2,
+      "record_type": "VET_VISIT",
+      "title": "Wellness exam",
+      "description": "Routine wellness exam completed. Vet recommended dental treats.",
+      "occurred_at": "2026-05-10T16:30:00.000Z",
+      "resolved_at": "2026-05-10T16:30:00.000Z",
+      "created_at": "2026-05-10T16:30:00.000Z",
+      "updated_at": "2026-05-10T16:30:00.000Z"
+    }
+  ],
+  "pet_care_reminders": [
+    {
+      "id": 1,
+      "pet_id": 1,
+      "title": "Morning feeding",
+      "reminder_type": "FEEDING",
+      "due_at": "2026-05-22T07:30:00.000Z",
+      "repeat_rule": "DAILY",
+      "notes": "Half cup kibble",
+      "is_active": true,
+      "created_at": "2026-05-01T07:30:00.000Z",
+      "updated_at": "2026-05-01T07:30:00.000Z"
+    },
+    {
+      "id": 2,
+      "pet_id": 1,
+      "title": "Evening walk",
+      "reminder_type": "WALK",
+      "due_at": "2026-05-22T18:00:00.000Z",
+      "repeat_rule": "DAILY",
+      "notes": "20 minute walk",
+      "is_active": true,
+      "created_at": "2026-05-01T18:00:00.000Z",
+      "updated_at": "2026-05-01T18:00:00.000Z"
+    },
+    {
+      "id": 3,
+      "pet_id": 1,
+      "title": "Flea medication",
+      "reminder_type": "MEDICATION",
+      "due_at": "2026-05-22T09:00:00.000Z",
+      "repeat_rule": "MONTHLY",
+      "notes": "Monthly dose",
+      "is_active": true,
+      "created_at": "2026-05-01T09:00:00.000Z",
+      "updated_at": "2026-05-01T09:00:00.000Z"
+    },
+    {
+      "id": 4,
+      "pet_id": 2,
+      "title": "Breakfast wet food",
+      "reminder_type": "FEEDING",
+      "due_at": "2026-05-23T08:00:00.000Z",
+      "repeat_rule": "DAILY",
+      "notes": "Small can split across morning and evening",
+      "is_active": true,
+      "created_at": "2026-05-03T08:00:00.000Z",
+      "updated_at": "2026-05-03T08:00:00.000Z"
+    },
+    {
+      "id": 5,
+      "pet_id": 2,
+      "title": "Brush coat",
+      "reminder_type": "GROOMING",
+      "due_at": "2026-05-23T19:00:00.000Z",
+      "repeat_rule": "WEEKLY",
+      "notes": "Focus behind ears",
+      "is_active": true,
+      "created_at": "2026-05-03T19:00:00.000Z",
+      "updated_at": "2026-05-03T19:00:00.000Z"
+    }
+  ],
+  "pet_care_reminder_completions": [
+    {
+      "id": 1,
+      "reminder_id": 1,
+      "pet_id": 1,
+      "completed_on": "2026-05-22",
+      "completed_at": "2026-05-22T07:45:00.000Z",
+      "notes": "Ate everything",
+      "created_at": "2026-05-22T07:45:00.000Z"
+    },
+    {
+      "id": 2,
+      "reminder_id": 4,
+      "pet_id": 2,
+      "completed_on": "2026-05-23",
+      "completed_at": "2026-05-23T08:10:00.000Z",
+      "notes": "Ate half now, half saved for later",
+      "created_at": "2026-05-23T08:10:00.000Z"
+    }
+  ]
+}

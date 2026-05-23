@@ -14,6 +14,10 @@ class AppConfig {
       _env('CLOUDFLARE_PUBLIC_URL_COMMUNITY');
   static String? get cloudflarePublicUrlCommunityDev =>
       _env('CLOUDFLARE_PUBLIC_URL_COMMUNITY_DEV');
+  static String? get cloudflarePublicUrlChats =>
+      _env('CLOUDFLARE_PUBLIC_URL_CHATS');
+  static String? get cloudflarePublicUrlChatsDev =>
+      _env('CLOUDFLARE_PUBLIC_URL_CHATS_DEV');
 
   static String? resolveCloudflarePublicUrl(
     String logicalBucket, {
@@ -25,6 +29,8 @@ class AppConfig {
         return isDebug
             ? cloudflarePublicUrlCommunityDev
             : cloudflarePublicUrlCommunity;
+      case AppConstants.chatStorageBucket:
+        return isDebug ? cloudflarePublicUrlChatsDev : cloudflarePublicUrlChats;
       default:
         throw ArgumentError.value(
           logicalBucket,

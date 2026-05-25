@@ -3,9 +3,11 @@ import 'package:flutter/foundation.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/resources/data_state.dart';
 import '../../core/utils/community_storage_paths.dart';
+import '../../core/utils/media_upload_content_type.dart';
 import '../../data/repositories/remote/posts/post_repository.dart';
 import '../../data/repositories/remote/storage/storage_repository.dart';
 import '../../models/post_models.dart';
+import '../../models/storage_upload_models.dart';
 import '../core/constants/view_constants.dart';
 import 'auth_view_model.dart';
 
@@ -332,6 +334,7 @@ class CommentsViewModel extends ChangeNotifier {
   Future<void> createComment({
     required PostComment optimisticComment,
     String? imagePath,
+    PreparedStorageUploadSlot? preparedImageUploadSlot,
     int? parentId,
   }) async {
     final appUser = _authViewModel.appUser;
@@ -367,28 +370,46 @@ class CommentsViewModel extends ChangeNotifier {
       if (imagePath != null) {
         final file = File(imagePath);
         if (await file.exists()) {
-          final filePath = CommunityStoragePaths.commentMedia(
-            authId: appUser.authId,
-            commentId: newCommentId,
-            sourcePath: imagePath,
+          final imageContentType = resolveMediaUploadContentType(
+            filePath: imagePath,
+            mediaType: AppConstants.mediaTypeImage,
           );
+          final filePath = preparedImageUploadSlot?.filePath ??
+              CommunityStoragePaths.commentDraftMedia(
+                authId: appUser.authId,
+                draftId: optimisticComment.id!.toString(),
+              );
 
-          final uploadResult = await _storageRepository.uploadImage(
+          PreparedStorageUpload? preparedUpload;
+          if (preparedImageUploadSlot != null &&
+              preparedImageUploadSlot.contentType == imageContentType) {
+            final preparedUploadState =
+                await preparedImageUploadSlot.reservationFuture;
+            if (preparedUploadState is DataSuccess &&
+                preparedUploadState.data != null) {
+              preparedUpload = preparedUploadState.data;
+            }
+          }
+
+          final uploadResult = await _storageRepository.uploadFile(
             bucket: AppConstants.communityStorageBucket,
             filePath: filePath,
             file: file,
+            contentType: imageContentType,
+            preparedUpload: preparedUpload,
           );
 
           if (uploadResult is DataSuccess) {
+            final uploadedFilePath = uploadResult.data!;
             if (finalMediaUrls != null && finalMediaUrls.isNotEmpty) {
               finalMediaUrls[0] = finalMediaUrls[0].copyWith(
-                url: filePath,
+                url: uploadedFilePath,
                 storage: AppConstants.mediaStorageR2,
               );
             } else {
               finalMediaUrls = [
                 PostMedia(
-                  url: filePath,
+                  url: uploadedFilePath,
                   storage: AppConstants.mediaStorageR2,
                 )
               ];
@@ -400,6 +421,9 @@ class CommentsViewModel extends ChangeNotifier {
                 'media_urls': finalMediaUrls.map((e) => e.toJson()).toList(),
               },
             );
+          } else if (uploadResult is DataFailed) {
+            _errorMessage = uploadResult.error;
+            notifyListeners();
           }
         }
       }

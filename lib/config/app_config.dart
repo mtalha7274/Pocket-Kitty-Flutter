@@ -2,8 +2,38 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import '../core/constants/app_constants.dart';
 
+enum FirebaseFunctionsEnvironment {
+  local,
+  dev,
+  prod,
+}
+
 class AppConfig {
   static bool get debug => dotenv.env['DEBUG'] == 'true';
+
+  static bool enableFirebaseLocalEnvironment = false;
+  static FirebaseFunctionsEnvironment get firebaseFunctionsEnvironment => debug
+      ? (enableFirebaseLocalEnvironment
+          ? FirebaseFunctionsEnvironment.local
+          : FirebaseFunctionsEnvironment.dev)
+      : FirebaseFunctionsEnvironment.prod;
+
+  static String get createR2UploadUrl =>
+      firebaseFunctionsEnvironment == FirebaseFunctionsEnvironment.prod
+          ? 'createR2UploadUrl'
+          : 'createR2UploadUrlDev';
+  static String get deleteR2Object =>
+      firebaseFunctionsEnvironment == FirebaseFunctionsEnvironment.prod
+          ? 'deleteR2Object'
+          : 'deleteR2ObjectDev';
+  static String get generateR2SignedUrl =>
+      firebaseFunctionsEnvironment == FirebaseFunctionsEnvironment.prod
+          ? 'generateR2SignedUrl'
+          : 'generateR2SignedUrlDev';
+  static String get notificationWorker =>
+      firebaseFunctionsEnvironment == FirebaseFunctionsEnvironment.prod
+          ? 'notificationWorker'
+          : 'notificationWorkerDev';
 
   static const String _communityBucketProd = 'community';
   static const String _communityBucketDev = 'community-dev';

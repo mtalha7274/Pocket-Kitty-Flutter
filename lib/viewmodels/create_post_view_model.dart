@@ -262,6 +262,7 @@ class CreatePostViewModel extends ChangeNotifier {
       );
 
       if (uploadResult is DataFailed) {
+        await _postRepository.deletePost(postId);
         _isCreating = false;
         _errorMessage = uploadResult.error;
         notifyListeners();
@@ -289,6 +290,8 @@ class CreatePostViewModel extends ChangeNotifier {
           return DataSuccess(updateResult.data!);
         }
 
+        await _postRepository.deleteUploadedPostMedia(uploadedMedia);
+        await _postRepository.deletePost(postId);
         _errorMessage = updateResult.error;
         notifyListeners();
         return DataFailed(_errorMessage!);

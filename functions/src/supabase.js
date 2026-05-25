@@ -5,21 +5,18 @@ const {createClient} = require("@supabase/supabase-js");
 const {
   getSupabaseServiceRoleKey,
   getSupabaseUrl,
-  isDev,
 } = require("./runtimeConfig");
 
-let cachedClient = null;
-let cachedEnvironment = null;
+const clientCache = {};
 
-function getSupabaseClient() {
-  const environment = isDev ? "dev" : "prod";
-  if (cachedClient && cachedEnvironment === environment) {
-    return cachedClient;
+function getSupabaseClient(environment) {
+  if (clientCache[environment]) {
+    return clientCache[environment];
   }
 
-  cachedClient = createClient(
-      getSupabaseUrl(),
-      getSupabaseServiceRoleKey(),
+  clientCache[environment] = createClient(
+      getSupabaseUrl(environment),
+      getSupabaseServiceRoleKey(environment),
       {
         auth: {
           autoRefreshToken: false,
@@ -27,8 +24,7 @@ function getSupabaseClient() {
         },
       },
   );
-  cachedEnvironment = environment;
-  return cachedClient;
+  return clientCache[environment];
 }
 
 module.exports = {

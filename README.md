@@ -1,3 +1,11 @@
+## v1.0.3
+
+- **Community feed** — Improved feed visibility with a **sliver** layout and **floating app bar**; posts can show **location** (topic and place metadata on each card).
+
+- **Create post** — **Pre-fetches signed upload URLs** on the create post screen so media uploads start faster when you publish.
+
+- **Post card** — Two-image layouts use **square** tiles instead of rectangles; **See more** / **See less** expansion is smoother; **thicker dividers** between images in multi-image grids.
+
 ## v1.0.2
 
 - **File storage** — User file storage moved from **Supabase** to **Cloudflare** (R2).

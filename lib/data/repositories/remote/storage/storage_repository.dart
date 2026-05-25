@@ -2,6 +2,7 @@ import 'dart:io';
 
 import '../../../../core/resources/data_state.dart';
 import '../../../../core/resources/error_handler.dart';
+import '../../../../models/storage_upload_models.dart';
 import '../../../../services/cloudflare_storage_service.dart';
 
 class StorageRepository {
@@ -15,6 +16,7 @@ class StorageRepository {
     required File file,
     required String contentType,
     bool upsert = false,
+    PreparedStorageUpload? preparedUpload,
   }) async {
     return await ErrorHandler.onNetworkRequest<String>(
       fetch: () async {
@@ -22,6 +24,25 @@ class StorageRepository {
           bucket: bucket,
           filePath: filePath,
           file: file,
+          contentType: contentType,
+          upsert: upsert,
+          preparedUpload: preparedUpload,
+        );
+      },
+    );
+  }
+
+  Future<DataState<PreparedStorageUpload>> prepareUpload({
+    required String bucket,
+    required String filePath,
+    required String contentType,
+    bool upsert = false,
+  }) async {
+    return await ErrorHandler.onNetworkRequest<PreparedStorageUpload>(
+      fetch: () async {
+        return _cloudflareStorageService.prepareUpload(
+          bucket: bucket,
+          filePath: filePath,
           contentType: contentType,
           upsert: upsert,
         );

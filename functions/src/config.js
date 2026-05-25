@@ -4,14 +4,21 @@ const NOTIFICATION_STATUS = {
   CANCELLED: "CANCELLED",
 };
 
+const RUNTIME_LOCAL = "local";
+const RUNTIME_DEV = "dev";
+const RUNTIME_PROD = "prod";
+
+const isEmulator = process.env.FUNCTIONS_EMULATOR === "true";
+
 module.exports = {
-  // 10 minutes
   r2UploadUrlTtlSeconds: 10 * 60,
-  // 1 hour
-  // Cloudflare R2 presigned read URLs must stay under 7 days.
   r2ReadSignedUrlTtlSeconds: 60 * 60,
   workerSchedule: "every 5 minutes",
   maxDeviceTokens: 1,
   supportedPushStatuses: [NOTIFICATION_STATUS.PENDING],
   NOTIFICATION_STATUS,
+  RUNTIME_DEV,
+  RUNTIME_LOCAL,
+  RUNTIME_PROD,
+  isEmulator,
 };

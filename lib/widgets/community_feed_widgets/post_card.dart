@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:gap/gap.dart';
 import 'package:provider/provider.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import 'package:video_player/video_player.dart';
@@ -17,7 +18,6 @@ import '../../core/utils/community_video_controller_cache.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
 import '../../core/utils/enums.dart';
-import '../../core/utils/time_utils.dart';
 import '../../core/utils/ui_utils.dart';
 import '../../models/post_models.dart';
 import '../../viewmodels/auth_view_model.dart';
@@ -383,8 +383,8 @@ class _PostCardState extends State<PostCard> {
     final authorName = widget.post.authorName ?? ViewConstants.unknown.tr();
     final authorPhotoUrl = widget.post.authorPhotoUrl;
 
-    final timeAgo = widget.post.createdAt != null
-        ? formatTimeAgo(widget.post.createdAt!)
+    final compactTime = widget.post.createdAt != null
+        ? _formatCompactTimeAgo(widget.post.createdAt!)
         : ViewConstants.unknownTime.tr();
 
     final mediaItems = widget.post.mediaUrls ?? [];
@@ -394,6 +394,15 @@ class _PostCardState extends State<PostCard> {
     final hasTextSection = hasTitle || hasContent;
     final topicName = widget.post.topicName?.trim();
     final hasTopic = topicName != null && topicName.isNotEmpty;
+    final isWorldwidePost = widget.post.locationId == null;
+    final translatedWorldwide = ViewConstants.worldwide.tr();
+    final worldwideLabel =
+        translatedWorldwide.trim().isEmpty ? 'Worldwide' : translatedWorldwide;
+    final locationLabel =
+        widget.post.locationLabel ?? (isWorldwidePost ? worldwideLabel : null);
+    final hasLocation =
+        isWorldwidePost || (locationLabel != null && locationLabel.isNotEmpty);
+    final hasMetadata = hasTopic || hasLocation;
 
     final isUploading = widget.post.isUploading;
 
@@ -410,86 +419,141 @@ class _PostCardState extends State<PostCard> {
               Padding(
                 padding: EdgeInsets.symmetric(
                   horizontal: AppConstants.gap12Px.d,
-                  vertical: AppConstants.gap16Px.d,
+                  vertical: AppConstants.gap12Px.d,
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    GestureDetector(
-                      onTap: () => AppRouter.push(
-                        context,
-                        UserProfileScreen(
-                          id: widget.post.authorId,
-                          name: authorName,
-                          photoUrl: authorPhotoUrl,
-                          authorTier: widget.post.authorTier,
-                        ),
-                      ),
-                      behavior: HitTestBehavior.opaque,
-                      child: Row(
-                        children: [
-                          ProfileAvatar(
-                            url: authorPhotoUrl,
-                            size: 40.d,
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => AppRouter.push(
+                          context,
+                          UserProfileScreen(
+                            id: widget.post.authorId,
+                            name: authorName,
+                            photoUrl: authorPhotoUrl,
+                            authorTier: widget.post.authorTier,
                           ),
-                          SizedBox(width: AppConstants.gap12Px.w),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
+                        ),
+                        behavior: HitTestBehavior.opaque,
+                        child: Row(
+                          children: [
+                            ProfileAvatar(
+                              url: authorPhotoUrl,
+                              size: 40.d,
+                            ),
+                            SizedBox(width: AppConstants.gap12Px.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    authorName,
-                                    overflow: TextOverflow.ellipsis,
-                                    maxLines: 1,
-                                    style: theme.themeData.textTheme.titleSmall
-                                        ?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: theme.primaryText,
-                                    ),
-                                  ),
-                                  UserTierBadge(tier: widget.post.authorTier),
-                                ],
-                              ),
-                              Row(
-                                children: [
-                                  Text(
-                                    hasTopic ? "$timeAgo • " : timeAgo,
-                                    style: theme.themeData.textTheme.bodySmall
-                                        ?.copyWith(
-                                      color: theme.subText,
-                                      fontSize: AppConstants.font12Px.f,
-                                    ),
-                                  ),
-                                  if (hasTopic)
-                                    GestureDetector(
-                                      onTap: () {
-                                        AppRouter.push(
-                                          context,
-                                          const SelectTopicScreen(),
-                                        );
-                                      },
-                                      behavior: HitTestBehavior.opaque,
-                                      child: Text(
-                                        topicName,
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          authorName,
+                                          overflow: TextOverflow.ellipsis,
+                                          maxLines: 1,
+                                          style: theme
+                                              .themeData.textTheme.titleSmall
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                            color: theme.primaryText,
+                                          ),
+                                        ),
+                                      ),
+                                      UserTierBadge(
+                                        tier: widget.post.authorTier,
+                                      ),
+                                      SizedBox(width: AppConstants.gap4Px.w),
+                                      Text(
+                                        '•',
                                         style: theme
                                             .themeData.textTheme.bodySmall
                                             ?.copyWith(
-                                          color: widget.post.topicIsOfficial ==
-                                                  true
-                                              ? theme.primary
-                                              : theme.subText,
-                                          fontWeight: FontWeight.bold,
+                                          color: theme.subText,
                                           fontSize: AppConstants.font12Px.f,
                                         ),
                                       ),
+                                      SizedBox(width: AppConstants.gap4Px.w),
+                                      Text(
+                                        compactTime,
+                                        style: theme
+                                            .themeData.textTheme.bodySmall
+                                            ?.copyWith(
+                                          color: theme.subText,
+                                          fontSize: AppConstants.font12Px.f,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (hasMetadata)
+                                    Wrap(
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      spacing: AppConstants.gap4Px.w,
+                                      runSpacing: AppConstants.gap4Px.h,
+                                      children: [
+                                        if (hasTopic)
+                                          GestureDetector(
+                                            onTap: () {
+                                              AppRouter.push(
+                                                context,
+                                                const SelectTopicScreen(),
+                                              );
+                                            },
+                                            behavior: HitTestBehavior.opaque,
+                                            child: Text(
+                                              topicName,
+                                              style: theme
+                                                  .themeData.textTheme.bodySmall
+                                                  ?.copyWith(
+                                                color: widget.post
+                                                            .topicIsOfficial ==
+                                                        true
+                                                    ? theme.primary
+                                                    : theme.subText,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize:
+                                                    AppConstants.font12Px.f,
+                                              ),
+                                            ),
+                                          ),
+                                        if (hasTopic && hasLocation)
+                                          Text(
+                                            '•',
+                                            style: theme
+                                                .themeData.textTheme.bodySmall
+                                                ?.copyWith(
+                                              color: theme.subText,
+                                              fontSize: AppConstants.font12Px.f,
+                                            ),
+                                          ),
+                                        if (hasLocation)
+                                          Text(
+                                            locationLabel ?? worldwideLabel,
+                                            key: const ValueKey(
+                                              'post_location_chip_label',
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: theme
+                                                .themeData.textTheme.bodySmall
+                                                ?.copyWith(
+                                              color: theme.subText,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: AppConstants.font12Px.f,
+                                            ),
+                                          ),
+                                      ],
                                     ),
                                 ],
                               ),
-                            ],
-                          ),
-                        ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     GestureDetector(
@@ -524,8 +588,8 @@ class _PostCardState extends State<PostCard> {
               ],
               Padding(
                 padding: EdgeInsets.symmetric(
-                  horizontal: AppConstants.gap12Px.d,
-                  vertical: AppConstants.gap16Px.d,
+                  horizontal: AppConstants.gap16Px.d,
+                  vertical: AppConstants.gap12Px.d,
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -562,6 +626,26 @@ class _PostCardState extends State<PostCard> {
       },
       child: card,
     );
+  }
+
+  String _formatCompactTimeAgo(DateTime dateTime) {
+    final difference = DateTime.now().difference(dateTime);
+    if (difference.inDays >= 365) {
+      return '${difference.inDays ~/ 365}y';
+    }
+    if (difference.inDays >= 7) {
+      return '${difference.inDays ~/ 7}w';
+    }
+    if (difference.inDays >= 1) {
+      return '${difference.inDays}d';
+    }
+    if (difference.inHours >= 1) {
+      return '${difference.inHours}h';
+    }
+    if (difference.inMinutes >= 1) {
+      return '${difference.inMinutes}m';
+    }
+    return '1m';
   }
 
   bool _isOwnPost(BuildContext context) {
@@ -711,23 +795,11 @@ class _PostCardState extends State<PostCard> {
               onTap: _toggleExpansion,
               child: Padding(
                 padding: EdgeInsets.only(top: AppConstants.gap4Px.h),
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  transitionBuilder: (child, animation) => FadeTransition(
-                    opacity: animation,
-                    child: SizeTransition(
-                      sizeFactor: animation,
-                      axis: Axis.horizontal,
-                      child: child,
-                    ),
-                  ),
-                  child: TranslatedText(
-                    isExpanded ? ViewConstants.seeLess : ViewConstants.seeMore,
-                    key: ValueKey<bool>(isExpanded),
-                    style: AppFonts.text.copyWith(
-                      color: theme.primaryText,
-                      fontWeight: FontWeight.bold,
-                    ),
+                child: TranslatedText(
+                  isExpanded ? ViewConstants.seeLess : ViewConstants.seeMore,
+                  style: AppFonts.text.copyWith(
+                    color: theme.primaryText,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
@@ -795,10 +867,11 @@ class _PostCardState extends State<PostCard> {
               primaryActionTitle: ViewConstants.delete,
               secondaryAction: () => AppRouter.pop(context),
               primaryAction: () async {
-                if (widget.post.id == null) return;
+                final postId = widget.post.id;
+                if (postId == null) return;
 
-                final deleted =
-                    await widget.viewModel.deletePost(widget.post.id!);
+                final deleted = await widget.viewModel.deletePost(postId);
+                if (!context.mounted) return;
                 if (deleted) {
                   widget.onPostDeleted?.call();
                 }
@@ -909,8 +982,8 @@ class _PostCardState extends State<PostCard> {
         }
       },
       behavior: HitTestBehavior.opaque,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minWidth: 60.w),
+      child: Container(
+        constraints: BoxConstraints(minWidth: 56.d),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -930,8 +1003,8 @@ class _PostCardState extends State<PostCard> {
                 ),
                 child: Image.asset(
                   isLiked ? AppAssets.pawFilled : AppAssets.pawOutlined,
-                  width: AppConstants.gap24Px.w,
-                  height: AppConstants.gap24Px.h,
+                  width: AppConstants.gap20Px.w,
+                  height: AppConstants.gap20Px.h,
                 ),
               ),
             ),
@@ -944,6 +1017,7 @@ class _PostCardState extends State<PostCard> {
                 fontSize: AppConstants.font12Px.f,
               ),
             ),
+            Gap(AppConstants.gap16Px.d),
           ],
         ),
       ),
@@ -971,33 +1045,30 @@ class _PostCardState extends State<PostCard> {
         );
       },
       behavior: HitTestBehavior.opaque,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minWidth: 60.w),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ColorFiltered(
-              colorFilter: ColorFilter.mode(
-                theme.subText,
-                BlendMode.srcIn,
-              ),
-              child: Image.asset(
-                AppAssets.comment,
-                width: AppConstants.gap24Px.w,
-                height: AppConstants.gap24Px.h,
-              ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ColorFiltered(
+            colorFilter: ColorFilter.mode(
+              theme.subText,
+              BlendMode.srcIn,
             ),
-            SizedBox(width: AppConstants.gap8Px.w),
-            Text(
-              widget.post.commentsCount.toString(),
-              style: TextStyle(
-                color: theme.subText,
-                fontWeight: FontWeight.bold,
-                fontSize: AppConstants.font12Px.f,
-              ),
+            child: Image.asset(
+              AppAssets.comment,
+              width: AppConstants.gap20Px.w,
+              height: AppConstants.gap20Px.h,
             ),
-          ],
-        ),
+          ),
+          SizedBox(width: AppConstants.gap8Px.w),
+          Text(
+            widget.post.commentsCount.toString(),
+            style: TextStyle(
+              color: theme.subText,
+              fontWeight: FontWeight.bold,
+              fontSize: AppConstants.font12Px.f,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1007,9 +1078,10 @@ class _PostCardState extends State<PostCard> {
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
     final imageSize = screenWidth;
-    final halfSize = (screenWidth - 1.d) / 2;
-    const minSingleMediaHeightFactor = 0.30;
-    const maxSingleMediaHeightFactor = 0.60;
+    final mediaDividerThickness = 2.d;
+    final halfSize = (screenWidth - mediaDividerThickness) / 2;
+    const minSingleMediaHeightFactor = 0.25;
+    const maxSingleMediaHeightFactor = 0.55;
     final minSingleMediaHeight = screenHeight * minSingleMediaHeightFactor;
     final maxSingleMediaHeight = screenHeight * maxSingleMediaHeightFactor;
 
@@ -1052,9 +1124,10 @@ class _PostCardState extends State<PostCard> {
     }
 
     if (mediaItems.length == 2) {
+      final twoMediaHeight = imageSize / 2;
       return Container(
         width: imageSize,
-        height: imageSize,
+        height: twoMediaHeight,
         color: theme.surface,
         child: Row(
           children: [
@@ -1065,10 +1138,10 @@ class _PostCardState extends State<PostCard> {
                 mediaItems,
                 0,
                 halfSize,
-                imageSize,
+                twoMediaHeight,
               ),
             ),
-            Container(width: 1.d, color: theme.surface),
+            Container(width: mediaDividerThickness, color: theme.surface),
             Expanded(
               child: _buildMediaTile(
                 context,
@@ -1076,7 +1149,7 @@ class _PostCardState extends State<PostCard> {
                 mediaItems,
                 1,
                 halfSize,
-                imageSize,
+                twoMediaHeight,
               ),
             ),
           ],
@@ -1104,7 +1177,8 @@ class _PostCardState extends State<PostCard> {
                       halfSize,
                     ),
                   ),
-                  Container(height: 1.d, color: theme.surface),
+                  Container(
+                      height: mediaDividerThickness, color: theme.surface),
                   Expanded(
                     child: _buildMediaTile(
                       context,
@@ -1118,7 +1192,7 @@ class _PostCardState extends State<PostCard> {
                 ],
               ),
             ),
-            Container(width: 1.d, color: theme.surface),
+            Container(width: mediaDividerThickness, color: theme.surface),
             Expanded(
               child: _buildMediaTile(
                 context,
@@ -1154,7 +1228,7 @@ class _PostCardState extends State<PostCard> {
                       halfSize,
                     ),
                   ),
-                  Container(width: 1.d, color: theme.surface),
+                  Container(width: mediaDividerThickness, color: theme.surface),
                   Expanded(
                     child: _buildMediaTile(
                       context,
@@ -1168,7 +1242,7 @@ class _PostCardState extends State<PostCard> {
                 ],
               ),
             ),
-            Container(height: 1.d, color: theme.surface),
+            Container(height: mediaDividerThickness, color: theme.surface),
             Expanded(
               child: Row(
                 children: [
@@ -1182,7 +1256,7 @@ class _PostCardState extends State<PostCard> {
                       halfSize,
                     ),
                   ),
-                  Container(width: 1.d, color: theme.surface),
+                  Container(width: mediaDividerThickness, color: theme.surface),
                   Expanded(
                     child: _buildMediaTile(
                       context,

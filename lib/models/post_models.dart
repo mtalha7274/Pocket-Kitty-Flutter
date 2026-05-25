@@ -1,6 +1,7 @@
 import '../core/constants/app_constants.dart';
 import '../core/utils/enums.dart';
 import 'storage_aware_media.dart';
+import 'storage_upload_models.dart';
 
 class PostMedia implements StorageAwareMedia {
   @override
@@ -107,6 +108,10 @@ class PostMediaUpload {
   final String? thumbnailLocalPath;
   final int? thumbnailHeight;
   final int? thumbnailWidth;
+  final String? storageFilePath;
+  final String? thumbnailStorageFilePath;
+  final PreparedStorageUploadSlot? preparedUploadSlot;
+  final PreparedStorageUploadSlot? preparedThumbnailUploadSlot;
 
   const PostMediaUpload({
     required this.originalPath,
@@ -117,6 +122,10 @@ class PostMediaUpload {
     this.thumbnailLocalPath,
     this.thumbnailHeight,
     this.thumbnailWidth,
+    this.storageFilePath,
+    this.thumbnailStorageFilePath,
+    this.preparedUploadSlot,
+    this.preparedThumbnailUploadSlot,
   });
 
   bool get isImage => type == AppConstants.mediaTypeImage;
@@ -156,6 +165,10 @@ class Post {
   final int commentsCount;
   final bool isLikedByMe;
   final int? locationId;
+  final int? countryId;
+  final String? locationCity;
+  final String? locationCountry;
+  final String? locationCountryCode;
   final bool isUploading;
 
   Post({
@@ -179,8 +192,30 @@ class Post {
     this.authorTier = UserTier.free,
     this.isLikedByMe = false,
     this.locationId,
+    this.countryId,
+    this.locationCity,
+    this.locationCountry,
+    this.locationCountryCode,
     this.isUploading = false,
   });
+
+  String? get locationLabel {
+    final city = locationCity?.trim();
+    final country = locationCountry?.trim();
+    final hasCity = city != null && city.isNotEmpty;
+    final hasCountry = country != null && country.isNotEmpty;
+
+    if (hasCity && hasCountry) {
+      return '$city, $country';
+    }
+    if (hasCountry) {
+      return country;
+    }
+    if (hasCity) {
+      return city;
+    }
+    return null;
+  }
 
   Map<String, dynamic> toJson() {
     return {
@@ -229,6 +264,10 @@ class Post {
       commentsCount: json['comments_count'] as int? ?? 0,
       isLikedByMe: json['is_liked_by_me'] as bool? ?? false,
       locationId: json['location_id'] as int?,
+      countryId: _readLocationCountryId(json),
+      locationCity: _readLocationCity(json),
+      locationCountry: _readLocationCountry(json),
+      locationCountryCode: _readLocationCountryCode(json),
     );
   }
 
@@ -253,6 +292,10 @@ class Post {
     int? commentsCount,
     bool? isLikedByMe,
     int? locationId,
+    int? countryId,
+    String? locationCity,
+    String? locationCountry,
+    String? locationCountryCode,
     bool? isUploading,
   }) {
     return Post(
@@ -276,8 +319,100 @@ class Post {
       commentsCount: commentsCount ?? this.commentsCount,
       isLikedByMe: isLikedByMe ?? this.isLikedByMe,
       locationId: locationId ?? this.locationId,
+      countryId: countryId ?? this.countryId,
+      locationCity: locationCity ?? this.locationCity,
+      locationCountry: locationCountry ?? this.locationCountry,
+      locationCountryCode: locationCountryCode ?? this.locationCountryCode,
       isUploading: isUploading ?? this.isUploading,
     );
+  }
+
+  static int? _readInt(Map<String, dynamic> json, List<String> keys) {
+    for (final key in keys) {
+      final value = json[key];
+      if (value is num) {
+        return value.toInt();
+      }
+    }
+    return null;
+  }
+
+  static String? _readTrimmedString(
+    Map<String, dynamic> json,
+    List<String> keys,
+  ) {
+    for (final key in keys) {
+      final value = json[key];
+      if (value is String && value.trim().isNotEmpty) {
+        return value.trim();
+      }
+    }
+    return null;
+  }
+
+  static String? _readLocationCity(Map<String, dynamic> json) {
+    final direct = _readTrimmedString(json, ['location_city', 'city']);
+    if (direct != null) {
+      return direct;
+    }
+
+    final location = json['locations'];
+    if (location is Map<String, dynamic>) {
+      return _readTrimmedString(location, ['city']);
+    }
+    return null;
+  }
+
+  static int? _readLocationCountryId(Map<String, dynamic> json) {
+    final direct = _readInt(json, ['country_id', 'location_country_id']);
+    if (direct != null) {
+      return direct;
+    }
+
+    final location = json['locations'];
+    if (location is Map<String, dynamic>) {
+      return _readInt(location, ['country_id']);
+    }
+    return null;
+  }
+
+  static String? _readLocationCountry(Map<String, dynamic> json) {
+    final direct = _readTrimmedString(json, [
+      'location_country',
+      'country',
+    ]);
+    if (direct != null) {
+      return direct;
+    }
+
+    final location = json['locations'];
+    if (location is Map<String, dynamic>) {
+      final countries = location['countries'];
+      if (countries is Map<String, dynamic>) {
+        return _readTrimmedString(countries, ['country']);
+      }
+    }
+    return null;
+  }
+
+  static String? _readLocationCountryCode(Map<String, dynamic> json) {
+    final direct = _readTrimmedString(json, [
+      'location_country_code',
+      'country_code',
+      'iso2',
+    ]);
+    if (direct != null) {
+      return direct;
+    }
+
+    final location = json['locations'];
+    if (location is Map<String, dynamic>) {
+      final countries = location['countries'];
+      if (countries is Map<String, dynamic>) {
+        return _readTrimmedString(countries, ['iso2', 'country_code']);
+      }
+    }
+    return null;
   }
 }
 

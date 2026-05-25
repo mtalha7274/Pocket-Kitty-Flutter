@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
@@ -121,19 +123,24 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
     _didInitialLoadBeforeAuthReady = !isAuthReady;
 
     final viewModel = context.read<CommunityFeedViewModel>();
-    await viewModel.ensureTopicsLoaded();
-    await viewModel.loadPosts(refresh: true);
-    if (!mounted) {
-      return;
+    unawaited(viewModel.ensureTopicsLoaded());
+
+    try {
+      await viewModel.loadPosts(refresh: true);
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _isInitialLoad = false;
+        _hasLoadedInitialPosts = true;
+      });
+      _refreshWithAuthContextIfNeeded(
+        _authViewModel.authLoadingState == LoadingState.fetched,
+      );
+    } finally {
+      _isLoadingInitialPosts = false;
     }
-    _isLoadingInitialPosts = false;
-    setState(() {
-      _isInitialLoad = false;
-      _hasLoadedInitialPosts = true;
-    });
-    _refreshWithAuthContextIfNeeded(
-      _authViewModel.authLoadingState == LoadingState.fetched,
-    );
   }
 
   void _refreshWithAuthContextIfNeeded(bool isAuthReady) {
@@ -143,24 +150,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
       return;
     }
     _hasRefreshedWithAuthContext = true;
-  }
-
-  bool _handleFeedScrollNotification(
-    ScrollNotification notification,
-    CommunityFeedViewModel viewModel,
-  ) {
-    if (notification.metrics.axis != Axis.vertical) {
-      return false;
-    }
-
-    if (notification.metrics.extentAfter < 600.h) {
-      final posts = viewModel.posts;
-      if (posts.isNotEmpty) {
-        viewModel.loadMoreIfNeeded(posts.length - 10);
-      }
-    }
-
-    return false;
   }
 
   Future<void> _onRefresh(CommunityFeedViewModel viewModel) async {
@@ -177,24 +166,46 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
         child: Consumer<CommunityFeedViewModel>(
           builder: (context, viewModel, child) {
             final authViewModel = context.watch<AuthViewModel>();
+            final isAuthLoading =
+                authViewModel.authLoadingState == LoadingState.fetching;
+            final showInitialLoading = _isInitialLoad ||
+                (isAuthLoading && viewModel.posts.isEmpty) ||
+                (viewModel.isLoading && viewModel.posts.isEmpty);
 
             return RefreshIndicator(
-              notificationPredicate: (notification) =>
-                  notification.metrics.axis == Axis.vertical,
               onRefresh: () => _onRefresh(viewModel),
               child: NestedScrollView(
                 floatHeaderSlivers: true,
                 physics: const AlwaysScrollableScrollPhysics(),
                 headerSliverBuilder: (context, innerBoxIsScrolled) {
                   return [
-                    _buildAppBarSliver(theme),
-                    _buildFilterHeaderSliver(theme),
+                    SliverOverlapAbsorber(
+                      handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
+                        context,
+                      ),
+                      sliver: _buildFeedAppBar(theme, viewModel),
+                    ),
                   ];
                 },
-                body: NotificationListener<ScrollNotification>(
-                  onNotification: (notification) =>
-                      _handleFeedScrollNotification(notification, viewModel),
-                  child: _buildFeedBody(theme, viewModel, authViewModel),
+                body: Builder(
+                  builder: (context) {
+                    return NotificationListener<ScrollNotification>(
+                      onNotification: (notification) =>
+                          _handleFeedScrollNotification(
+                        notification,
+                        viewModel,
+                      ),
+                      child: CustomScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        slivers: _buildFeedBodySlivers(
+                          context,
+                          theme,
+                          viewModel,
+                          showInitialLoading: showInitialLoading,
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
             );
@@ -237,163 +248,45 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
     );
   }
 
-  Widget _buildAppBarSliver(BaseTheme theme) {
+  SliverAppBar _buildFeedAppBar(
+    BaseTheme theme,
+    CommunityFeedViewModel viewModel,
+  ) {
+    final feedHeaderHeight = 100.h;
+
     return SliverAppBar(
       automaticallyImplyLeading: false,
-      backgroundColor: theme.surface,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      scrolledUnderElevation: 0,
+      primary: false,
       pinned: false,
       floating: true,
       snap: false,
-      primary: false,
-      toolbarHeight: 52.h,
+      toolbarHeight: feedHeaderHeight,
+      collapsedHeight: feedHeaderHeight,
+      elevation: 0,
+      backgroundColor: theme.surface,
+      surfaceTintColor: Colors.transparent,
       titleSpacing: 0,
-      title: _buildAppBarContent(theme),
+      flexibleSpace: _buildFeedHeader(theme, viewModel),
     );
   }
 
-  Widget _buildAppBarContent(BaseTheme theme) {
-    return SizedBox(
-      height: 52.h,
-      child: Row(
-        children: [
-          Gap(AppConstants.gap16Px.w),
-          Expanded(
-            child: TranslatedText(
-              ViewConstants.appTitle,
-              style: AppFonts.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          Selector<ConversationsViewModel, bool>(
-            selector: (_, viewModel) => viewModel.hasUnreadMessages,
-            builder: (context, hasUnreadMessages, child) {
-              return Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  IconButton(
-                    onPressed: () {
-                      AppRouter.push(
-                        context,
-                        const ChatsListingScreen(),
-                      );
-                    },
-                    icon: Icon(
-                      Icons.chat_bubble_outline,
-                      color: theme.primaryText,
-                      size: 24.d,
-                    ),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                  if (hasUnreadMessages)
-                    Positioned(
-                      right: 9.w,
-                      top: 12.h,
-                      child: IgnorePointer(
-                        child: Container(
-                          width: 10.d,
-                          height: 10.d,
-                          decoration: BoxDecoration(
-                            color: theme.critical,
-                            borderRadius: BorderRadius.circular(
-                              AppConstants.radiusMax,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-          AnimatedBuilder(
-            animation: _notificationBadgeViewModel,
-            builder: (context, child) {
-              return Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  IconButton(
-                    onPressed: () {
-                      // Open notifications immediately; any badge resync happens
-                      // only after the route closes.
-                      final navigation = AppRouter.push(
-                        context,
-                        const NotificationsScreen(),
-                      );
-                      navigation.then((_) {
-                        _notificationBadgeViewModel.fetchUnreadBadgeCount();
-                      });
-                    },
-                    icon: Icon(
-                      Icons.notifications_outlined,
-                      color: theme.primaryText,
-                      size: 24.d,
-                    ),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                  if (_notificationBadgeViewModel.hasUnreadBadge)
-                    Positioned(
-                      right: 6.w,
-                      top: 8.h,
-                      child: IgnorePointer(
-                        // Keep the unread badge visually on top without
-                        // blocking taps on the icon below.
-                        child: Container(
-                          constraints: BoxConstraints(
-                            minWidth: 16.w,
-                            minHeight: 16.h,
-                          ),
-                          padding: EdgeInsets.symmetric(
-                            horizontal: AppConstants.gap4Px.w,
-                            vertical: AppConstants.gap2Px.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: theme.critical,
-                            borderRadius: BorderRadius.circular(
-                              AppConstants.radiusMax,
-                            ),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            _notificationBadgeViewModel.unreadBadgeLabel,
-                            style: TextStyle(
-                              color: theme.white,
-                              fontSize: AppConstants.font10Px.f,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-          Gap(AppConstants.gap8Px.w),
-        ],
-      ),
-    );
-  }
+  Widget _buildFeedHeader(BaseTheme theme, CommunityFeedViewModel viewModel) {
+    final locationLabel =
+        viewModel.locationLabel ?? ViewConstants.worldwide.tr();
+    final selectedName = viewModel.selectedTopic?.name;
 
-  Widget _buildFilterHeaderSliver(BaseTheme theme) {
-    return SliverPersistentHeader(
-      floating: true,
-      delegate: _CommunityFeedFilterHeaderDelegate(
-        height: 48.h,
-        theme: theme,
-        child: Consumer<CommunityFeedViewModel>(
-          builder: (context, feedVm, child) {
-            final locationLabel =
-                feedVm.locationLabel ?? ViewConstants.worldwide.tr();
-            final selectedName = feedVm.selectedTopic?.name;
-            return CommunityFeedFilterTile(
+    return Container(
+      color: theme.surface,
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildFeedTitleRow(theme),
+            CommunityFeedFilterTile(
               theme: theme,
-              isTopicsLoading: feedVm.isTopicsLoading && feedVm.topics.isEmpty,
+              isTopicsLoading:
+                  viewModel.isTopicsLoading && viewModel.topics.isEmpty,
               topicLabel: selectedName ?? ViewConstants.allPosts.tr(),
               topicMuted: false,
               onTopicTap: () async {
@@ -401,12 +294,11 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                   context,
                   SelectTopicScreen(allowPickAll: true),
                 );
-                if (!context.mounted) return;
-                final vm = context.read<CommunityFeedViewModel>();
+                if (!mounted) return;
                 if (result is SelectTopicResultAll) {
-                  vm.loadPosts(topic: null, refresh: true);
+                  viewModel.loadPosts(topic: null, refresh: true);
                 } else if (result is SelectTopicResultTopic) {
-                  vm.loadPosts(topic: result.topic, refresh: true);
+                  viewModel.loadPosts(topic: result.topic, refresh: true);
                 }
               },
               locationLabel: locationLabel,
@@ -414,167 +306,254 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                 showModalSheet(
                   context: context,
                   content: LocationTypeSelectionSheet(
-                    communityFeedViewModel: feedVm,
+                    communityFeedViewModel: viewModel,
                   ),
                   backgroundColor: Colors.transparent,
                   isScrollControlled: true,
                 );
               },
-            );
-          },
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildFeedBody(
-    BaseTheme theme,
-    CommunityFeedViewModel viewModel,
-    AuthViewModel authViewModel,
-  ) {
-    final isAuthLoading =
-        authViewModel.authLoadingState == LoadingState.fetching;
-
-    if (_isInitialLoad ||
-        (isAuthLoading && viewModel.posts.isEmpty) ||
-        (viewModel.isLoading && viewModel.posts.isEmpty)) {
-      return CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) => SkeletonPostCard(
-                showDivider: index < 1,
-              ),
-              childCount: 2,
-            ),
-          ),
-          _buildBottomPaddingSliver(),
-        ],
-      );
-    }
-
-    if (viewModel.posts.isEmpty && !viewModel.isLoading) {
-      return CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Center(
-              child: TranslatedText(
-                ViewConstants.noPosts,
-                style: theme.themeData.textTheme.bodyMedium?.copyWith(
-                  color: theme.subText,
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-
-    return _buildFeed(theme, viewModel);
-  }
-
-  Widget _buildFeed(BaseTheme theme, CommunityFeedViewModel viewModel) {
-    final posts = viewModel.posts;
-    final childCount = posts.isEmpty
-        ? (viewModel.isLoadingMore ? 1 : 0)
-        : posts.length * 2 - 1 + (viewModel.isLoadingMore ? 2 : 0);
-
-    return CustomScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      slivers: [
-        SliverList(
-          delegate: SliverChildBuilderDelegate(
-            (context, index) {
-              if (index.isEven) {
-                final postIndex = index ~/ 2;
-                if (postIndex < posts.length) {
-                  return PostCard(
-                    post: posts[postIndex],
-                    viewModel: viewModel,
-                  );
-                }
-              }
-
-              if (index.isOdd) {
-                return Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: theme.dividerColor,
-                );
-              }
-
-              return _buildLoadingMoreIndicator(theme);
-            },
-            childCount: childCount,
+  Widget _buildFeedTitleRow(BaseTheme theme) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        Gap(AppConstants.gap16Px.w),
+        Expanded(
+          child: TranslatedText(
+            ViewConstants.appTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppFonts.title,
           ),
         ),
-        _buildBottomPaddingSliver(),
+        Selector<ConversationsViewModel, bool>(
+          selector: (_, viewModel) => viewModel.hasUnreadMessages,
+          builder: (context, hasUnreadMessages, child) {
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                IconButton(
+                  onPressed: () {
+                    AppRouter.push(
+                      context,
+                      const ChatsListingScreen(),
+                    );
+                  },
+                  icon: Icon(
+                    Icons.chat_bubble_outline,
+                    color: theme.primaryText,
+                    size: 24.d,
+                  ),
+                  padding: EdgeInsets.zero,
+                  constraints: BoxConstraints(),
+                ),
+                if (hasUnreadMessages)
+                  Positioned(
+                    right: 9.w,
+                    top: 12.h,
+                    child: IgnorePointer(
+                      child: Container(
+                        width: 10.d,
+                        height: 10.d,
+                        decoration: BoxDecoration(
+                          color: theme.critical,
+                          borderRadius: BorderRadius.circular(
+                            AppConstants.radiusMax,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        AnimatedBuilder(
+          animation: _notificationBadgeViewModel,
+          builder: (context, child) {
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                IconButton(
+                  onPressed: () {
+                    // Open notifications immediately; any badge resync happens
+                    // only after the route closes.
+                    final navigation = AppRouter.push(
+                      context,
+                      const NotificationsScreen(),
+                    );
+                    navigation.then((_) {
+                      _notificationBadgeViewModel.fetchUnreadBadgeCount();
+                    });
+                  },
+                  icon: Icon(
+                    Icons.notifications_outlined,
+                    color: theme.primaryText,
+                    size: 24.d,
+                  ),
+                  padding: EdgeInsets.zero,
+                  constraints: BoxConstraints(),
+                ),
+                if (_notificationBadgeViewModel.hasUnreadBadge)
+                  Positioned(
+                    right: 6.w,
+                    top: 8.h,
+                    child: IgnorePointer(
+                      child: Container(
+                        constraints: BoxConstraints(
+                          minWidth: 16.w,
+                          minHeight: 16.h,
+                        ),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: AppConstants.gap4Px.w,
+                          vertical: AppConstants.gap2Px.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.critical,
+                          borderRadius: BorderRadius.circular(
+                            AppConstants.radiusMax,
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          _notificationBadgeViewModel.unreadBadgeLabel,
+                          style: TextStyle(
+                            color: theme.white,
+                            fontSize: AppConstants.font10Px.f,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        IconButton(
+          onPressed: () {
+            AppRouter.push(context, const SettingsScreen());
+          },
+          icon: ProfileAvatar(
+            url: context.watch<AuthViewModel>().appUser?.photoUrl,
+            size: 28.d,
+          ),
+          padding: EdgeInsets.zero,
+          constraints: BoxConstraints(),
+        ),
+        Gap(AppConstants.gap8Px.w),
       ],
     );
   }
 
-  Widget _buildLoadingMoreIndicator(BaseTheme theme) {
-    return Container(
-      height: 44.h,
-      alignment: Alignment.center,
-      child: SizedBox(
-        height: 24.d,
-        width: 24.d,
-        child: CircularProgressIndicator(
-          color: theme.primary,
+  List<Widget> _buildFeedBodySlivers(
+    BuildContext context,
+    BaseTheme theme,
+    CommunityFeedViewModel viewModel, {
+    required bool showInitialLoading,
+  }) {
+    final bottomPadding = MediaQuery.paddingOf(context).bottom;
+    final slivers = <Widget>[
+      SliverOverlapInjector(
+        handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+      ),
+    ];
+
+    if (showInitialLoading) {
+      slivers.add(
+        SliverList(
+          delegate: SliverChildBuilderDelegate(
+            (context, index) => SkeletonPostCard(showDivider: index < 1),
+            childCount: 2,
+          ),
+        ),
+      );
+      slivers.add(SliverToBoxAdapter(child: SizedBox(height: bottomPadding)));
+      return slivers;
+    }
+
+    if (viewModel.posts.isEmpty && !viewModel.isLoading) {
+      slivers.add(
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(
+            child: TranslatedText(
+              ViewConstants.noPosts,
+              style: theme.themeData.textTheme.bodyMedium?.copyWith(
+                color: theme.subText,
+              ),
+            ),
+          ),
+        ),
+      );
+      return slivers;
+    }
+
+    final posts = viewModel.posts;
+    slivers.add(
+      SliverList(
+        delegate: SliverChildBuilderDelegate(
+          (context, index) {
+            if (index >= posts.length) {
+              return Container(
+                height: 44.h,
+                alignment: Alignment.center,
+                child: SizedBox(
+                  height: 24.d,
+                  width: 24.d,
+                  child: CircularProgressIndicator(
+                    color: theme.primary,
+                  ),
+                ),
+              );
+            }
+
+            final post = posts[index];
+
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PostCard(
+                  post: post,
+                  viewModel: viewModel,
+                ),
+                if (index < posts.length - 1)
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: theme.dividerColor,
+                  ),
+              ],
+            );
+          },
+          childCount: posts.length + (viewModel.isLoadingMore ? 1 : 0),
         ),
       ),
     );
+    slivers.add(SliverToBoxAdapter(child: SizedBox(height: bottomPadding)));
+    return slivers;
   }
 
-  Widget _buildBottomPaddingSliver() {
-    return SliverToBoxAdapter(
-      child: SizedBox(
-        height: MediaQuery.paddingOf(context).bottom,
-      ),
-    );
-  }
-}
-
-class _CommunityFeedFilterHeaderDelegate
-    extends SliverPersistentHeaderDelegate {
-  const _CommunityFeedFilterHeaderDelegate({
-    required this.height,
-    required this.theme,
-    required this.child,
-  });
-
-  final double height;
-  final BaseTheme theme;
-  final Widget child;
-
-  @override
-  double get minExtent => height;
-
-  @override
-  double get maxExtent => height;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
+  bool _handleFeedScrollNotification(
+    ScrollNotification notification,
+    CommunityFeedViewModel viewModel,
   ) {
-    return Material(
-      color: theme.surface,
-      child: SizedBox.expand(
-        child: child,
-      ),
-    );
-  }
+    if (notification.metrics.axis != Axis.vertical ||
+        notification.metrics.maxScrollExtent <= 0 ||
+        viewModel.posts.isEmpty) {
+      return false;
+    }
 
-  @override
-  bool shouldRebuild(_CommunityFeedFilterHeaderDelegate oldDelegate) {
-    return height != oldDelegate.height ||
-        theme != oldDelegate.theme ||
-        child != oldDelegate.child;
+    if (notification.metrics.extentAfter <= 600.h) {
+      viewModel.loadMoreIfNeeded(viewModel.posts.length - 10);
+    }
+
+    return false;
   }
 }

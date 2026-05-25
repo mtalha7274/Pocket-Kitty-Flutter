@@ -629,6 +629,7 @@ class CommunityFeedViewModel extends ChangeNotifier {
       );
 
       if (uploadResult is DataFailed) {
+        await _postRepository.deletePost(postId);
         _posts.remove(optimisticPost);
         _notifySafely();
         return;
@@ -644,6 +645,8 @@ class CommunityFeedViewModel extends ChangeNotifier {
         );
 
         if (updateResult is DataFailed) {
+          await _postRepository.deleteUploadedPostMedia(uploadedMedia);
+          await _postRepository.deletePost(postId);
           _posts.remove(optimisticPost);
           _notifySafely();
           return;

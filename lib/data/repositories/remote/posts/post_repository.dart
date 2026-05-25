@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:path/path.dart' as path;
 import 'package:pet_assistant/main.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -11,8 +10,10 @@ import '../../../../core/resources/data_state.dart';
 import '../../../../core/resources/error_handler.dart';
 import '../../../../core/utils/community_storage_paths.dart';
 import '../../../../core/utils/enums.dart';
+import '../../../../core/utils/media_upload_content_type.dart';
 import '../../../../models/post_models.dart';
 import '../../../../models/notifications_models.dart';
+import '../../../../models/storage_upload_models.dart';
 import '../../../../viewmodels/auth_view_model.dart';
 import '../storage/storage_repository.dart';
 
@@ -32,79 +33,128 @@ class PostRepository {
     required int postId,
     required List<PostMediaUpload> mediaUploads,
   }) async {
+    final uploadResults = await Future.wait(
+      List.generate(
+        mediaUploads.length,
+        (index) => _uploadSinglePostMedia(
+          authId: authId,
+          postId: postId,
+          mediaUpload: mediaUploads[index],
+          order: index + 1,
+        ),
+      ),
+    );
+
     final uploadedMedia = <PostMedia>[];
+    final uploadedPathsToCleanup = <String>[];
+    for (final uploadResult in uploadResults) {
+      if (uploadResult is DataFailed) {
+        await _cleanupUploadedPaths(uploadedPathsToCleanup);
+        return DataFailed(
+          uploadResult.error ?? ViewConstants.somethingWentWrong,
+        );
+      }
 
-    for (int index = 0; index < mediaUploads.length; index++) {
-      final mediaUpload = mediaUploads[index];
-      final file = File(mediaUpload.localFilePath);
+      final media = uploadResult.data;
+      if (media != null) {
+        uploadedMedia.add(media.media);
+        uploadedPathsToCleanup.addAll(media.uploadedPaths);
+      }
+    }
 
-      if (!await file.exists()) {
+    return DataSuccess(uploadedMedia);
+  }
+
+  Future<DataState<_UploadedPostMedia>> _uploadSinglePostMedia({
+    required String authId,
+    required int postId,
+    required PostMediaUpload mediaUpload,
+    required int order,
+  }) async {
+    final file = File(mediaUpload.localFilePath);
+    if (!await file.exists()) {
+      return const DataFailed(ViewConstants.somethingWentWrong);
+    }
+
+    final mediaFilePath = mediaUpload.storageFilePath ??
+        CommunityStoragePaths.postMedia(
+          authId: authId,
+          postId: postId,
+          order: order,
+          sourcePath: mediaUpload.localFilePath,
+          mediaType: mediaUpload.type,
+        );
+
+    final mediaUploadFuture = _uploadPreparedFile(
+      bucket: AppConstants.communityStorageBucket,
+      filePath: mediaFilePath,
+      file: file,
+      contentType: resolveMediaUploadContentType(
+        filePath: mediaUpload.localFilePath,
+        mediaType: mediaUpload.type,
+      ),
+      preparedSlot: mediaUpload.preparedUploadSlot,
+    );
+
+    Future<DataState<String>>? thumbnailUploadFuture;
+    if (mediaUpload.isVideo) {
+      final localThumbnailPath = mediaUpload.thumbnailLocalPath;
+      if (localThumbnailPath == null) {
         return const DataFailed(ViewConstants.somethingWentWrong);
       }
 
-      final mediaFilePath = CommunityStoragePaths.postMedia(
-        authId: authId,
-        postId: postId,
-        order: index + 1,
-        sourcePath: mediaUpload.localFilePath,
-        mediaType: mediaUpload.type,
-      );
-      final mediaExtension = path.extension(mediaFilePath).toLowerCase();
-      final mediaUploadResult = await _storageRepository.uploadFile(
-        bucket: AppConstants.communityStorageBucket,
-        filePath: mediaFilePath,
-        file: file,
-        contentType: _contentTypeForExtension(mediaExtension, mediaUpload.type),
-      );
-
-      if (mediaUploadResult is DataFailed) {
-        return DataFailed(
-          mediaUploadResult.error ?? ViewConstants.somethingWentWrong,
-        );
+      final thumbnailFile = File(localThumbnailPath);
+      if (!await thumbnailFile.exists()) {
+        return const DataFailed(ViewConstants.somethingWentWrong);
       }
 
-      String? thumbnailPath;
-      if (mediaUpload.isVideo) {
-        final localThumbnailPath = mediaUpload.thumbnailLocalPath;
-        if (localThumbnailPath == null) {
-          return const DataFailed(ViewConstants.somethingWentWrong);
-        }
-
-        final thumbnailFile = File(localThumbnailPath);
-        if (!await thumbnailFile.exists()) {
-          return const DataFailed(ViewConstants.somethingWentWrong);
-        }
-
-        final uploadedThumbnailPath = CommunityStoragePaths.postThumbnail(
-          authId: authId,
-          postId: postId,
-          order: index + 1,
-          sourcePath: localThumbnailPath,
-        );
-        final thumbnailExtension =
-            path.extension(uploadedThumbnailPath).toLowerCase();
-
-        final thumbnailUploadResult = await _storageRepository.uploadFile(
-          bucket: AppConstants.communityStorageBucket,
-          filePath: uploadedThumbnailPath,
-          file: thumbnailFile,
-          contentType: _contentTypeForExtension(
-            thumbnailExtension,
-            AppConstants.mediaTypeImage,
-          ),
-        );
-
-        if (thumbnailUploadResult is DataFailed) {
-          return DataFailed(
-            thumbnailUploadResult.error ?? ViewConstants.somethingWentWrong,
+      final thumbnailFilePath = mediaUpload.thumbnailStorageFilePath ??
+          CommunityStoragePaths.postThumbnail(
+            authId: authId,
+            postId: postId,
+            order: order,
+            sourcePath: localThumbnailPath,
           );
-        }
 
-        thumbnailPath = thumbnailUploadResult.data;
+      thumbnailUploadFuture = _uploadPreparedFile(
+        bucket: AppConstants.communityStorageBucket,
+        filePath: thumbnailFilePath,
+        file: thumbnailFile,
+        contentType: resolveMediaUploadContentType(
+          filePath: localThumbnailPath,
+          mediaType: AppConstants.mediaTypeImage,
+        ),
+        preparedSlot: mediaUpload.preparedThumbnailUploadSlot,
+      );
+    }
+
+    final uploadFutures = <Future<DataState<String>>>[mediaUploadFuture];
+    if (thumbnailUploadFuture != null) {
+      uploadFutures.add(thumbnailUploadFuture);
+    }
+
+    final uploadResults = await Future.wait(uploadFutures);
+    final mediaUploadResult = uploadResults.first;
+    if (mediaUploadResult is DataFailed) {
+      return DataFailed(
+        mediaUploadResult.error ?? ViewConstants.somethingWentWrong,
+      );
+    }
+
+    String? thumbnailPath;
+    if (thumbnailUploadFuture != null) {
+      final thumbnailUploadResult = uploadResults[1];
+      if (thumbnailUploadResult is DataFailed) {
+        return DataFailed(
+          thumbnailUploadResult.error ?? ViewConstants.somethingWentWrong,
+        );
       }
+      thumbnailPath = thumbnailUploadResult.data;
+    }
 
-      uploadedMedia.add(
-        PostMedia(
+    return DataSuccess(
+      _UploadedPostMedia(
+        media: PostMedia(
           url: mediaUploadResult.data!,
           width: mediaUpload.width,
           height: mediaUpload.height,
@@ -114,41 +164,67 @@ class PostRepository {
           thumbnailHeight: mediaUpload.thumbnailHeight,
           thumbnailWidth: mediaUpload.thumbnailWidth,
         ),
-      );
-    }
-
-    return DataSuccess(uploadedMedia);
+        uploadedPaths: [
+          mediaUploadResult.data!,
+          if (thumbnailPath != null) thumbnailPath,
+        ],
+      ),
+    );
   }
 
-  String _contentTypeForExtension(String extension, String mediaType) {
-    if (mediaType == AppConstants.mediaTypeVideo) {
-      switch (extension) {
-        case '.mov':
-          return 'video/quicktime';
-        case '.m4v':
-          return 'video/x-m4v';
-        case '.3gp':
-          return 'video/3gpp';
-        case '.avi':
-          return 'video/x-msvideo';
-        case '.mkv':
-          return 'video/x-matroska';
-        case '.webm':
-          return 'video/webm';
-        default:
-          return 'video/mp4';
+  Future<DataState<String>> _uploadPreparedFile({
+    required String bucket,
+    required String filePath,
+    required File file,
+    required String contentType,
+    required PreparedStorageUploadSlot? preparedSlot,
+  }) async {
+    PreparedStorageUpload? preparedUpload;
+    if (preparedSlot != null && preparedSlot.contentType == contentType) {
+      final preparedUploadState = await preparedSlot.reservationFuture;
+      if (preparedUploadState is DataSuccess &&
+          preparedUploadState.data != null) {
+        preparedUpload = preparedUploadState.data;
       }
     }
 
-    switch (extension) {
-      case '.jpg':
-      case '.jpeg':
-        return 'image/jpeg';
-      case '.png':
-        return 'image/png';
-      default:
-        return 'image/webp';
+    return _storageRepository.uploadFile(
+      bucket: bucket,
+      filePath: filePath,
+      file: file,
+      contentType: contentType,
+      preparedUpload: preparedUpload,
+    );
+  }
+
+  Future<DataState<void>> deleteUploadedPostMedia(
+    List<PostMedia> mediaItems,
+  ) async {
+    final paths = <String>{
+      for (final media in mediaItems) media.url,
+      for (final media in mediaItems)
+        if (media.thumbnailUrl != null && media.thumbnailUrl!.trim().isNotEmpty)
+          media.thumbnailUrl!,
+    }.toList(growable: false);
+
+    return _cleanupUploadedPaths(paths);
+  }
+
+  Future<DataState<void>> _cleanupUploadedPaths(List<String> paths) async {
+    final normalizedPaths = paths
+        .map((path) => path.trim())
+        .where((path) => path.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
+
+    if (normalizedPaths.isEmpty) {
+      return const DataSuccess(null);
     }
+
+    return _storageRepository.deleteImages(
+      bucket: AppConstants.communityStorageBucket,
+      filePaths: normalizedPaths,
+    );
   }
 
   Future<DataState<void>> _createNotification({
@@ -221,9 +297,71 @@ class PostRepository {
         final List<Post> posts = (response as List)
             .map((json) => Post.fromJson(json as Map<String, dynamic>))
             .toList();
-        return posts;
+        return _hydrateMissingPostLocations(posts);
       },
     );
+  }
+
+  Future<List<Post>> _hydrateMissingPostLocations(List<Post> posts) async {
+    final missingLocationIds = posts
+        .where((post) => post.locationId != null && post.locationLabel == null)
+        .map((post) => post.locationId!)
+        .toSet()
+        .toList();
+
+    if (missingLocationIds.isEmpty) {
+      return posts;
+    }
+
+    try {
+      final response = await _supabase
+          .from(AppConstants.locationsTable)
+          .select('id, city, country_id, countries(country, iso2)')
+          .inFilter('id', missingLocationIds);
+
+      final locationsById = <int, Map<String, dynamic>>{};
+      for (final location in response as List) {
+        final locationJson = location as Map<String, dynamic>;
+        final locationId = (locationJson['id'] as num?)?.toInt();
+        if (locationId != null) {
+          locationsById[locationId] = locationJson;
+        }
+      }
+
+      return posts.map((post) {
+        final locationId = post.locationId;
+        if (locationId == null || post.locationLabel != null) {
+          return post;
+        }
+
+        final locationJson = locationsById[locationId];
+        if (locationJson == null) {
+          return post;
+        }
+
+        final countries = locationJson['countries'];
+        final countryJson =
+            countries is Map<String, dynamic> ? countries : null;
+
+        return post.copyWith(
+          countryId: (locationJson['country_id'] as num?)?.toInt(),
+          locationCity: _trimmedString(locationJson['city']),
+          locationCountry: _trimmedString(countryJson?['country']),
+          locationCountryCode: _trimmedString(countryJson?['iso2']),
+        );
+      }).toList();
+    } catch (_) {
+      return posts;
+    }
+  }
+
+  String? _trimmedString(Object? value) {
+    if (value is! String) {
+      return null;
+    }
+
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
   }
 
   Future<DataState<Map<int, Map<String, dynamic>>>> getAuthorsByIds(
@@ -256,7 +394,10 @@ class PostRepository {
                 "*, users!posts_author_id_fkey(name, photo_url), post_likes(count), post_comments(count)")
             .single();
 
-        return Post.fromJson(response);
+        final posts = await _hydrateMissingPostLocations([
+          Post.fromJson(response),
+        ]);
+        return posts.first;
       },
     );
   }
@@ -270,7 +411,10 @@ class PostRepository {
             .eq('id', postId)
             .single();
 
-        return Post.fromJson(response);
+        final posts = await _hydrateMissingPostLocations([
+          Post.fromJson(response),
+        ]);
+        return posts.first;
       },
     );
   }
@@ -287,7 +431,10 @@ class PostRepository {
                 "*, users!posts_author_id_fkey(name, photo_url), post_likes(count), post_comments(count)")
             .single();
 
-        return Post.fromJson(response);
+        final posts = await _hydrateMissingPostLocations([
+          Post.fromJson(response),
+        ]);
+        return posts.first;
       },
     );
   }
@@ -589,4 +736,14 @@ class PostRepository {
       },
     );
   }
+}
+
+class _UploadedPostMedia {
+  const _UploadedPostMedia({
+    required this.media,
+    required this.uploadedPaths,
+  });
+
+  final PostMedia media;
+  final List<String> uploadedPaths;
 }

@@ -1,6 +1,12 @@
 /* eslint-disable require-jsdoc */
 
 const {defineSecret} = require("firebase-functions/params");
+const {
+  RUNTIME_DEV,
+  RUNTIME_LOCAL,
+  RUNTIME_PROD,
+  isEmulator,
+} = require("./config");
 
 const CLOUDFLARE_ACCESS_KEY_ID =
   defineSecret("CLOUDFLARE_ACCESS_KEY_ID");
@@ -11,14 +17,14 @@ const CLOUDFLARE_ACCOUNT_API_TOKEN =
   defineSecret("CLOUDFLARE_ACCOUNT_API_TOKEN");
 const SUPABASE_SECRET_KEY_DEV = defineSecret("SUPABASE_SECRET_KEY_DEV");
 const SUPABASE_SECRET_KEY_PROD = defineSecret("SUPABASE_SECRET_KEY_PROD");
-
-const isDev = process.env.FUNCTIONS_EMULATOR === "true";
+const SUPABASE_URL_DEV = defineSecret("SUPABASE_URL_DEV");
+const SUPABASE_URL_PROD = defineSecret("SUPABASE_URL_PROD");
 
 const supabaseSecrets = [
   SUPABASE_SECRET_KEY_DEV,
   SUPABASE_SECRET_KEY_PROD,
-  "SUPABASE_URL_DEV",
-  "SUPABASE_URL_PROD",
+  SUPABASE_URL_DEV,
+  SUPABASE_URL_PROD,
 ];
 
 const storageSecrets = [
@@ -29,43 +35,63 @@ const storageSecrets = [
   CLOUDFLARE_ACCOUNT_API_TOKEN,
 ];
 
-function getSupabaseUrl() {
-  return readRequiredEnvValue(isDev ? "SUPABASE_URL_DEV" : "SUPABASE_URL_PROD");
+function resolveRuntimeMode(environment) {
+  if (isEmulator) return RUNTIME_LOCAL;
+  return environment === "prod" ? RUNTIME_PROD : RUNTIME_DEV;
 }
 
-function getSupabaseServiceRoleKey() {
-  return readRequiredSecretValue(
-      isDev ? SUPABASE_SECRET_KEY_DEV : SUPABASE_SECRET_KEY_PROD,
-      isDev ? "SUPABASE_SECRET_KEY_DEV" : "SUPABASE_SECRET_KEY_PROD",
-  );
+function getSupabaseUrl(environment) {
+  const mode = resolveRuntimeMode(environment);
+  if (mode === RUNTIME_LOCAL) {
+    return readRequiredEnvValue("SUPABASE_URL_DEV");
+  }
+  const urlSecret = mode === RUNTIME_PROD ?
+    SUPABASE_URL_PROD :
+    SUPABASE_URL_DEV;
+  return readRequiredSecretValue(urlSecret);
+}
+
+function getSupabaseServiceRoleKey(environment) {
+  const mode = resolveRuntimeMode(environment);
+  if (mode === RUNTIME_LOCAL) {
+    return readRequiredEnvValue("SUPABASE_SECRET_KEY_DEV");
+  }
+  const serviceRoleSecret = mode === RUNTIME_DEV ?
+    SUPABASE_SECRET_KEY_DEV :
+    SUPABASE_SECRET_KEY_PROD;
+  return readRequiredSecretValue(serviceRoleSecret);
 }
 
 function getCloudflareAccessKeyId() {
-  return readRequiredSecretValue(
-      CLOUDFLARE_ACCESS_KEY_ID,
-      "CLOUDFLARE_ACCESS_KEY_ID",
-  );
+  if (isEmulator) {
+    return readRequiredEnvValue("CLOUDFLARE_ACCESS_KEY_ID");
+  }
+  return readRequiredSecretValue(CLOUDFLARE_ACCESS_KEY_ID);
 }
 
 function getCloudflareSecretAccessKey() {
-  return readRequiredSecretValue(
-      CLOUDFLARE_SECRET_ACCESS_KEY,
-      "CLOUDFLARE_SECRET_ACCESS_KEY",
-  );
+  if (isEmulator) {
+    return readRequiredEnvValue("CLOUDFLARE_SECRET_ACCESS_KEY");
+  }
+  return readRequiredSecretValue(CLOUDFLARE_SECRET_ACCESS_KEY);
 }
 
 function getCloudflareS3Api() {
-  return readRequiredSecretValue(CLOUDFLARE_S3_API, "CLOUDFLARE_S3_API");
+  if (isEmulator) {
+    return readRequiredEnvValue("CLOUDFLARE_S3_API");
+  }
+  return readRequiredSecretValue(CLOUDFLARE_S3_API);
 }
 
 function getCloudflareAccountApiToken() {
-  return readRequiredSecretValue(
-      CLOUDFLARE_ACCOUNT_API_TOKEN,
-      "CLOUDFLARE_ACCOUNT_API_TOKEN",
-  );
+  if (isEmulator) {
+    return readRequiredEnvValue("CLOUDFLARE_ACCOUNT_API_TOKEN");
+  }
+  return readRequiredSecretValue(CLOUDFLARE_ACCOUNT_API_TOKEN);
 }
 
-function resolveR2BucketName(logicalBucket) {
+function resolveR2BucketName(logicalBucket, environment) {
+  const isDev = resolveRuntimeMode(environment) !== RUNTIME_PROD;
   switch (logicalBucket) {
     case "community":
       return isDev ? "community-dev" : "community";
@@ -88,10 +114,10 @@ function readRequiredEnvValue(envKey) {
   return value;
 }
 
-function readRequiredSecretValue(secretParam, secretName) {
+function readRequiredSecretValue(secretParam) {
   const value = secretParam.value()?.trim();
   if (!value) {
-    throw new Error(`Missing Secret Manager value for ${secretName}.`);
+    throw new Error(`Missing Secret Manager value for ${secretParam.name}.`);
   }
 
   return value;
@@ -104,8 +130,8 @@ module.exports = {
   getCloudflareSecretAccessKey,
   getSupabaseServiceRoleKey,
   getSupabaseUrl,
-  isDev,
   resolveR2BucketName,
+  resolveRuntimeMode,
   storageSecrets,
   supabaseSecrets,
 };

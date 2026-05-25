@@ -13,6 +13,7 @@ import '../../config/router/app_router.dart';
 import '../../config/theme/base.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/view_constants.dart';
+import '../../core/utils/community_storage_paths.dart';
 import '../../core/utils/community_video_controller_cache.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
@@ -22,6 +23,7 @@ import '../../data/repositories/remote/posts/user_repository.dart';
 import '../../data/repositories/remote/storage/storage_repository.dart';
 import '../../injection_container.dart';
 import '../../models/post_models.dart';
+import '../../models/storage_upload_models.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/community_feed_view_model.dart';
 import '../../viewmodels/post_detail_view_model.dart';
@@ -72,6 +74,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
   bool _isCompressing = false;
   double _compressionProgress = 0.0;
   String? _compressedImagePath;
+  PreparedStorageUploadSlot? _preparedCommentImageUploadSlot;
   int? _replyingToCommentId;
   String? _replyingToAuthorName;
   final Map<int, VideoPlayerController> _videoControllers = {};
@@ -1012,6 +1015,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     setState(() {
       _selectedImage = null;
       _compressedImagePath = null;
+      _preparedCommentImageUploadSlot = null;
       _isCompressing = false;
       _compressionProgress = 0.0;
     });
@@ -1028,9 +1032,12 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
   Future<void> _handleImageSelected(XFile image) async {
     if (_selectedImage != null) return;
 
+    final preparedUploadSlot = _createPreparedCommentImageUploadSlot();
+
     if (mounted) {
       setState(() {
         _selectedImage = image;
+        _preparedCommentImageUploadSlot = preparedUploadSlot;
         _isCompressing = true;
         _compressionProgress = 0.0;
       });
@@ -1081,7 +1088,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
         await Future.delayed(const Duration(milliseconds: 200));
       }
 
-      if (mounted) {
+      if (mounted && _selectedImage?.path == image.path) {
         setState(() {
           _compressedImagePath = compressedFile.path;
           _isCompressing = false;
@@ -1093,13 +1100,37 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
       await progressSubscription.cancel();
       stopwatch.stop();
 
-      if (mounted) {
+      if (mounted && _selectedImage?.path == image.path) {
         setState(() {
           _isCompressing = false;
           _compressionProgress = 0.0;
         });
       }
     }
+  }
+
+  PreparedStorageUploadSlot? _createPreparedCommentImageUploadSlot() {
+    final authId = context.read<AuthViewModel>().appUser?.authId;
+    if (authId == null || authId.isEmpty) {
+      return null;
+    }
+
+    final slotKey = DateTime.now().microsecondsSinceEpoch.toString();
+    final filePath = CommunityStoragePaths.commentDraftMedia(
+      authId: authId,
+      draftId: slotKey,
+    );
+    const contentType = 'image/webp';
+
+    return PreparedStorageUploadSlot(
+      filePath: filePath,
+      contentType: contentType,
+      reservationFuture: sl<StorageRepository>().prepareUpload(
+        bucket: AppConstants.communityStorageBucket,
+        filePath: filePath,
+        contentType: contentType,
+      ),
+    );
   }
 
   Future<void> _handleComment(BuildContext context) async {
@@ -1157,6 +1188,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
     _viewModel.commentsViewModel.createComment(
       optimisticComment: optimisticComment,
       imagePath: imagePath,
+      preparedImageUploadSlot: _preparedCommentImageUploadSlot,
       parentId: parentId,
     );
 
@@ -1165,6 +1197,7 @@ class _NotificationDetailScreenState extends State<PostDetailScreen>
       setState(() {
         _selectedImage = null;
         _compressedImagePath = null;
+        _preparedCommentImageUploadSlot = null;
         _isCompressing = false;
         _compressionProgress = 0.0;
         _replyingToCommentId = null;

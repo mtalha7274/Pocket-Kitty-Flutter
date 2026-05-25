@@ -13,10 +13,12 @@ const {
   getCloudflareS3Api,
   getCloudflareSecretAccessKey,
   getSupabaseUrl,
-  isDev,
   resolveR2BucketName,
+  resolveRuntimeMode,
   storageSecrets,
 } = require("../runtimeConfig");
+
+const {RUNTIME_PROD} = config;
 
 const AWS_ALGORITHM = "AWS4-HMAC-SHA256";
 const AWS_REGION = "auto";
@@ -28,145 +30,160 @@ const EMPTY_PAYLOAD_HASH = crypto
     .update("")
     .digest("hex");
 
-const createR2UploadUrl = onCall(
-    {secrets: storageSecrets},
-    async (request) => {
-      const data = normalizeRequestData(request.data);
-      const logicalBucket = normalizeLogicalBucket(data.bucket);
-      const objectPath = normalizeRequiredRelativePath(
-          data.filePath,
-          "filePath",
-      );
-      const contentType = normalizeOptionalString(data.contentType);
-      const accessToken = normalizeRequiredString(
-          data.supabaseAccessToken,
-          "supabaseAccessToken",
-      );
+function buildStorageFunctions(environment) {
+  const isDev = resolveRuntimeMode(environment) !== RUNTIME_PROD;
 
-      const authContext = await authenticateSupabaseUser(accessToken);
-      await authorizeObjectPath({
-        logicalBucket,
-        objectPath,
-        authId: authContext.authId,
-      });
-
-      const bucketConfig = resolveBucketConfig(logicalBucket);
-      const presignedRequest = buildPresignedPutRequest({
-        endpoint: bucketConfig.endpoint,
-        bucketName: bucketConfig.bucketName,
-        objectPath,
-        accessKeyId: bucketConfig.accessKeyId,
-        secretAccessKey: bucketConfig.secretAccessKey,
-        contentType,
-        expiresInSeconds: config.r2UploadUrlTtlSeconds,
-      });
-
-      return {
-        filePath: objectPath,
-        headers: presignedRequest.headers,
-        uploadUrl: presignedRequest.url,
-      };
-    },
-);
-
-const deleteR2Object = onCall(
-    {secrets: storageSecrets},
-    async (request) => {
-      const data = normalizeRequestData(request.data);
-      const logicalBucket = normalizeLogicalBucket(data.bucket);
-      const objectPath = normalizeRequiredRelativePath(
-          data.filePath,
-          "filePath",
-      );
-      const accessToken = normalizeRequiredString(
-          data.supabaseAccessToken,
-          "supabaseAccessToken",
-      );
-
-      const authContext = await authenticateSupabaseUser(accessToken);
-      await authorizeObjectPath({
-        logicalBucket,
-        objectPath,
-        authId: authContext.authId,
-      });
-
-      const bucketConfig = resolveBucketConfig(logicalBucket);
-      await deleteObject({
-        endpoint: bucketConfig.endpoint,
-        bucketName: bucketConfig.bucketName,
-        objectPath,
-        accessKeyId: bucketConfig.accessKeyId,
-        secretAccessKey: bucketConfig.secretAccessKey,
-      });
-
-      return {
-        success: true,
-      };
-    },
-);
-
-const generateR2SignedUrl = onCall(
-    {secrets: storageSecrets},
-    async (request) => {
-      const data = normalizeRequestData(request.data);
-      const logicalBucket = normalizeLogicalBucket(data.bucket);
-      if (logicalBucket !== CHAT_BUCKET) {
-        throw new HttpsError(
-            "invalid-argument",
-            "Signed URL generation is only supported for chat media.",
+  const createR2UploadUrl = onCall(
+      {secrets: storageSecrets},
+      async (request) => {
+        const data = normalizeRequestData(request.data);
+        const logicalBucket = normalizeLogicalBucket(data.bucket);
+        const objectPath = normalizeRequiredRelativePath(
+            data.filePath,
+            "filePath",
         );
-      }
+        const contentType = normalizeOptionalString(data.contentType);
+        const accessToken = normalizeRequiredString(
+            data.supabaseAccessToken,
+            "supabaseAccessToken",
+        );
 
-      const objectPath = normalizeRequiredRelativePath(
-          data.filePath,
-          "filePath",
-      );
-      const accessToken = normalizeRequiredString(
-          data.supabaseAccessToken,
-          "supabaseAccessToken",
-      );
+        const authContext = await authenticateSupabaseUser(
+            accessToken, environment, isDev,
+        );
+        await authorizeObjectPath({
+          logicalBucket,
+          objectPath,
+          authId: authContext.authId,
+          environment,
+        });
 
-      const authContext = await authenticateSupabaseUser(accessToken);
-      await authorizeObjectPath({
-        logicalBucket,
-        objectPath,
-        authId: authContext.authId,
-      });
+        const bucketConfig = resolveBucketConfig(logicalBucket, environment);
+        const presignedRequest = buildPresignedPutRequest({
+          endpoint: bucketConfig.endpoint,
+          bucketName: bucketConfig.bucketName,
+          objectPath,
+          accessKeyId: bucketConfig.accessKeyId,
+          secretAccessKey: bucketConfig.secretAccessKey,
+          contentType,
+          expiresInSeconds: config.r2UploadUrlTtlSeconds,
+        });
 
-      const bucketConfig = resolveBucketConfig(logicalBucket);
-      const expiresAt = new Date(
-          Date.now() + config.r2ReadSignedUrlTtlSeconds * 1000,
-      );
-      const presignedRequest = buildPresignedGetRequest({
-        endpoint: bucketConfig.endpoint,
-        bucketName: bucketConfig.bucketName,
-        objectPath,
-        accessKeyId: bucketConfig.accessKeyId,
-        secretAccessKey: bucketConfig.secretAccessKey,
-        expiresInSeconds: config.r2ReadSignedUrlTtlSeconds,
-      });
+        return {
+          filePath: objectPath,
+          headers: presignedRequest.headers,
+          uploadUrl: presignedRequest.url,
+        };
+      },
+  );
 
-      return {
-        expiresAt: expiresAt.toISOString(),
-        signedUrl: presignedRequest.url,
-      };
-    },
-);
+  const deleteR2Object = onCall(
+      {secrets: storageSecrets},
+      async (request) => {
+        const data = normalizeRequestData(request.data);
+        const logicalBucket = normalizeLogicalBucket(data.bucket);
+        const objectPath = normalizeRequiredRelativePath(
+            data.filePath,
+            "filePath",
+        );
+        const accessToken = normalizeRequiredString(
+            data.supabaseAccessToken,
+            "supabaseAccessToken",
+        );
 
-async function authenticateSupabaseUser(accessToken) {
-  const supabase = getSupabaseClient();
+        const authContext = await authenticateSupabaseUser(
+            accessToken, environment, isDev,
+        );
+        await authorizeObjectPath({
+          logicalBucket,
+          objectPath,
+          authId: authContext.authId,
+          environment,
+        });
+
+        const bucketConfig = resolveBucketConfig(logicalBucket, environment);
+        await deleteObject({
+          endpoint: bucketConfig.endpoint,
+          bucketName: bucketConfig.bucketName,
+          objectPath,
+          accessKeyId: bucketConfig.accessKeyId,
+          secretAccessKey: bucketConfig.secretAccessKey,
+        });
+
+        return {
+          success: true,
+        };
+      },
+  );
+
+  const generateR2SignedUrl = onCall(
+      {secrets: storageSecrets},
+      async (request) => {
+        const data = normalizeRequestData(request.data);
+        const logicalBucket = normalizeLogicalBucket(data.bucket);
+        if (logicalBucket !== CHAT_BUCKET) {
+          throw new HttpsError(
+              "invalid-argument",
+              "Signed URL generation is only supported for chat media.",
+          );
+        }
+
+        const objectPath = normalizeRequiredRelativePath(
+            data.filePath,
+            "filePath",
+        );
+        const accessToken = normalizeRequiredString(
+            data.supabaseAccessToken,
+            "supabaseAccessToken",
+        );
+
+        const authContext = await authenticateSupabaseUser(
+            accessToken, environment, isDev,
+        );
+        await authorizeObjectPath({
+          logicalBucket,
+          objectPath,
+          authId: authContext.authId,
+          environment,
+        });
+
+        const bucketConfig = resolveBucketConfig(logicalBucket, environment);
+        const expiresAt = new Date(
+            Date.now() + config.r2ReadSignedUrlTtlSeconds * 1000,
+        );
+        const presignedRequest = buildPresignedGetRequest({
+          endpoint: bucketConfig.endpoint,
+          bucketName: bucketConfig.bucketName,
+          objectPath,
+          accessKeyId: bucketConfig.accessKeyId,
+          secretAccessKey: bucketConfig.secretAccessKey,
+          expiresInSeconds: config.r2ReadSignedUrlTtlSeconds,
+        });
+
+        return {
+          expiresAt: expiresAt.toISOString(),
+          signedUrl: presignedRequest.url,
+        };
+      },
+  );
+
+  return {createR2UploadUrl, deleteR2Object, generateR2SignedUrl};
+}
+
+async function authenticateSupabaseUser(accessToken, environment, isDev) {
+  const supabase = getSupabaseClient(environment);
   const {data, error} = await supabase.auth.getUser(accessToken);
   if (error || !data.user) {
-    const environment = isDev ? "dev" : "prod";
+    const envLabel = isDev ? "dev" : "prod";
     logger.warn("Supabase storage auth failed", {
-      environment,
+      environment: envLabel,
       reason: error?.message ?? "Missing authenticated user",
-      supabaseHost: safeHostForLogs(getSupabaseUrl()),
+      supabaseHost: safeHostForLogs(getSupabaseUrl(environment)),
     });
     if (error?.message === "Invalid API key") {
       throw new HttpsError(
           "failed-precondition",
-          `Supabase Functions config is invalid for ${environment}. ` +
+          `Supabase Functions config is invalid for ${envLabel}. ` +
           `Check that ${isDev ? "SUPABASE_URL_DEV" : "SUPABASE_URL_PROD"} ` +
           `matches ${isDev ? "SUPABASE_SECRET_KEY_DEV" :
             "SUPABASE_SECRET_KEY_PROD"}.`,
@@ -187,6 +204,7 @@ async function authorizeObjectPath({
   logicalBucket,
   objectPath,
   authId,
+  environment,
 }) {
   if (logicalBucket === COMMUNITY_BUCKET) {
     authorizeCommunityPath(objectPath, authId);
@@ -194,8 +212,8 @@ async function authorizeObjectPath({
   }
 
   if (logicalBucket === CHAT_BUCKET) {
-    const appUserId = await fetchAppUserId(authId);
-    await authorizeChatPath(objectPath, appUserId);
+    const appUserId = await fetchAppUserId(authId, environment);
+    await authorizeChatPath(objectPath, appUserId, environment);
     return;
   }
 
@@ -206,8 +224,8 @@ function md5Hash(value) {
   return crypto.createHash("md5").update(String(value)).digest("hex");
 }
 
-async function fetchAppUserId(authId) {
-  const supabase = getSupabaseClient();
+async function fetchAppUserId(authId, environment) {
+  const supabase = getSupabaseClient(environment);
   const {data: appUser, error: appUserError} = await supabase
       .from("users")
       .select("id")
@@ -251,7 +269,7 @@ function authorizeCommunityPath(objectPath, authId) {
   }
 }
 
-async function authorizeChatPath(objectPath, appUserId) {
+async function authorizeChatPath(objectPath, appUserId, environment) {
   const pathSegments = objectPath.split("/");
   if (pathSegments.length < 2) {
     throw new HttpsError("permission-denied", "Invalid chat media path.");
@@ -265,7 +283,7 @@ async function authorizeChatPath(objectPath, appUserId) {
     );
   }
 
-  const supabase = getSupabaseClient();
+  const supabase = getSupabaseClient(environment);
   const {data, error} = await supabase
       .from("conversations")
       .select("participant_1_id, participant_2_id")
@@ -288,7 +306,7 @@ async function authorizeChatPath(objectPath, appUserId) {
   }
 }
 
-function resolveBucketConfig(logicalBucket) {
+function resolveBucketConfig(logicalBucket, environment) {
   const endpoint = getCloudflareS3Api();
   const accessKeyId = getCloudflareAccessKeyId();
   const secretAccessKey = getCloudflareSecretAccessKey();
@@ -296,7 +314,7 @@ function resolveBucketConfig(logicalBucket) {
 
   return {
     accessKeyId,
-    bucketName: resolveR2BucketName(logicalBucket),
+    bucketName: resolveR2BucketName(logicalBucket, environment),
     endpoint,
     secretAccessKey,
   };
@@ -697,8 +715,14 @@ function parsePositiveInt(value) {
   return Number.isInteger(parsedValue) && parsedValue > 0 ? parsedValue : null;
 }
 
+const prodStorage = buildStorageFunctions("prod");
+const devStorage = buildStorageFunctions("dev");
+
 module.exports = {
-  createR2UploadUrl,
-  deleteR2Object,
-  generateR2SignedUrl,
+  createR2UploadUrl: prodStorage.createR2UploadUrl,
+  deleteR2Object: prodStorage.deleteR2Object,
+  generateR2SignedUrl: prodStorage.generateR2SignedUrl,
+  createR2UploadUrlDev: devStorage.createR2UploadUrl,
+  deleteR2ObjectDev: devStorage.deleteR2Object,
+  generateR2SignedUrlDev: devStorage.generateR2SignedUrl,
 };

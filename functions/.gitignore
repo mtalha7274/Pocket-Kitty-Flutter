@@ -1,7 +1,6 @@
 node_modules/
 .env
 .env.*
-!.env.example
 .secret.local
 !.secret.local.example
 *.local

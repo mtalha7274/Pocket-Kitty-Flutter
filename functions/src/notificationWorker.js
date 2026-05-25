@@ -9,8 +9,8 @@ const logger = require("firebase-functions/logger");
 const SUPPORTED_TYPES = Object.keys(handlers);
 const {NOTIFICATION_STATUS} = config;
 
-async function fetchPendingNotifications() {
-  const supabase = getSupabaseClient();
+async function fetchPendingNotifications(environment) {
+  const supabase = getSupabaseClient(environment);
   const {data, error} = await supabase
       .from("notifications")
       .select("*")
@@ -25,8 +25,8 @@ async function fetchPendingNotifications() {
   return data || [];
 }
 
-async function getDeviceTokens(recipientId) {
-  const supabase = getSupabaseClient();
+async function getDeviceTokens(recipientId, environment) {
+  const supabase = getSupabaseClient(environment);
   const {data, error} = await supabase
       .from("devices")
       .select("token")
@@ -56,8 +56,8 @@ function groupNotifications(notifications) {
   return groups;
 }
 
-async function markNotifications(ids, status) {
-  const supabase = getSupabaseClient();
+async function markNotifications(ids, status, environment) {
+  const supabase = getSupabaseClient(environment);
   const update = {push_status: status};
   if (status === NOTIFICATION_STATUS.SENT) {
     update.push_sent_at = new Date().toISOString();
@@ -95,8 +95,8 @@ async function sendToTokens(tokens, payload) {
   return response;
 }
 
-async function processNotifications() {
-  const notifications = await fetchPendingNotifications();
+async function processNotifications(environment) {
+  const notifications = await fetchPendingNotifications(environment);
 
   if (notifications.length === 0) {
     logger.info("No pending notifications");
@@ -112,17 +112,17 @@ async function processNotifications() {
     const recipientId = group[0].recipient_id;
     const handler = handlers[group[0].type];
 
-    const tokens = await getDeviceTokens(recipientId);
+    const tokens = await getDeviceTokens(recipientId, environment);
     if (tokens.length === 0) {
       logger.info("No device tokens, skipping", {recipientId});
-      await markNotifications(ids, NOTIFICATION_STATUS.CANCELLED);
+      await markNotifications(ids, NOTIFICATION_STATUS.CANCELLED, environment);
       continue;
     }
 
     try {
       const payload = handler.buildPayload(group);
       await sendToTokens(tokens, payload);
-      await markNotifications(ids, NOTIFICATION_STATUS.SENT);
+      await markNotifications(ids, NOTIFICATION_STATUS.SENT, environment);
     } catch (err) {
       logger.error("Failed to send push", {recipientId, error: err.message});
     }

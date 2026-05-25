@@ -1,6 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../config/app_config.dart';
 import '../core/constants/app_constants.dart';
 import '../core/services/auth_session_store.dart';
 import '../injection_container.dart';
@@ -85,7 +86,7 @@ class MediaUrlResolver {
     required String relativePath,
   }) async {
     final callable = FirebaseFunctions.instance.httpsCallable(
-      'generateR2SignedUrl',
+      AppConfig.generateR2SignedUrl,
     );
     final normalizedPath = relativePath.trim().replaceFirst(RegExp(r'^/+'), '');
 

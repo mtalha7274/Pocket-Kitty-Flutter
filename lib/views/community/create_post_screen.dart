@@ -24,10 +24,13 @@ import 'package:provider/provider.dart';
 
 import '../../config/router/app_router.dart';
 import '../../core/resources/custom_exceptions.dart';
+import '../../core/utils/community_storage_paths.dart';
 import '../../core/utils/ui_utils.dart';
 import '../../config/theme/base.dart';
 import '../../config/theme/fonts.dart';
+import '../../data/repositories/remote/storage/storage_repository.dart';
 import '../../models/post_models.dart';
+import '../../models/storage_upload_models.dart';
 import '../../injection_container.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/community_feed_view_model.dart';
@@ -49,11 +52,14 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   static const double _keyboardActionBarSize = 44.0;
 
   late final CreatePostViewModel _viewModel;
+  late final StorageRepository _storageRepository;
   final TextEditingController _controller = TextEditingController();
   final TextEditingController _titleController = TextEditingController();
   final FocusNode _titleFocusNode = FocusNode();
   final FocusNode _contentFocusNode = FocusNode();
   final List<_ComposerMediaDraft> _selectedMedia = [];
+  final List<PreparedStorageUploadSlot> _unusedPreparedMediaSlots = [];
+  final List<PreparedStorageUploadSlot> _unusedPreparedThumbnailSlots = [];
   bool _showHeadingField = false;
   bool _topicValidationError = false;
 
@@ -61,6 +67,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   void initState() {
     super.initState();
     _viewModel = sl<CreatePostViewModel>();
+    _storageRepository = sl<StorageRepository>();
     unawaited(_bootstrapCreatePostTopics());
     _controller.addListener(() {
       setState(() {});
@@ -135,6 +142,8 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     final localMediaItems = <PostMedia>[];
     final mediaUploads = <PostMediaUpload>[];
     final locationId = feedViewModel.createPostLocationId;
+    final selectedLocation =
+        locationId == null ? null : feedViewModel.selectedCommunityLocation;
 
     for (final draft in _selectedMedia) {
       final file = File(draft.uploadPath);
@@ -160,6 +169,20 @@ class _CreatePostScreenState extends State<CreatePostScreen>
           thumbnailLocalPath: draft.thumbnailPath,
           thumbnailHeight: draft.thumbnailHeight,
           thumbnailWidth: draft.thumbnailWidth,
+          storageFilePath: draft.preparedUploadSlot?.filePath,
+          thumbnailStorageFilePath: draft.preparedThumbnailUploadSlot?.filePath,
+          preparedUploadSlot: draft.preparedUploadSlot ??
+              _preparePostMediaUploadSlot(
+                slotKey: draft.id,
+                contentType: _expectedUploadContentTypeForMediaDraft(draft),
+              ),
+          preparedThumbnailUploadSlot: draft.preparedThumbnailUploadSlot ??
+              (draft.isVideo
+                  ? _preparePostThumbnailUploadSlot(
+                      slotKey: '${draft.id}_thumbnail',
+                      contentType: 'image/jpeg',
+                    )
+                  : null),
         );
         mediaUploads.add(upload);
         localMediaItems.add(upload.toLocalPostMedia());
@@ -182,6 +205,10 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       createdAt: DateTime.now(),
       isUploading: true,
       locationId: locationId,
+      countryId: selectedLocation?.countryId,
+      locationCity: selectedLocation?.city,
+      locationCountry: selectedLocation?.country,
+      locationCountryCode: selectedLocation?.countryCode,
     );
 
     final uploadData = {
@@ -477,7 +504,8 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   Widget _buildImageLayout(
       BuildContext context, BaseTheme theme, double availableWidth) {
     final imageSize = availableWidth;
-    final halfSize = (availableWidth - 1.d) / 2;
+    final mediaDividerThickness = 2.d;
+    final halfSize = (availableWidth - mediaDividerThickness) / 2;
 
     if (_selectedMedia.length == 1) {
       return Container(
@@ -494,9 +522,10 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     }
 
     if (_selectedMedia.length == 2) {
+      final twoMediaHeight = imageSize / 2;
       return Container(
         width: imageSize,
-        height: imageSize,
+        height: twoMediaHeight,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppConstants.radius10Px),
         ),
@@ -508,17 +537,19 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                   topLeft: Radius.circular(AppConstants.radius10Px),
                   bottomLeft: Radius.circular(AppConstants.radius10Px),
                 ),
-                child: _buildImageItem(context, theme, 0, halfSize, imageSize),
+                child: _buildImageItem(
+                    context, theme, 0, halfSize, twoMediaHeight),
               ),
             ),
-            Container(width: 1.d, color: theme.surface),
+            Container(width: mediaDividerThickness, color: theme.surface),
             Expanded(
               child: ClipRRect(
                 borderRadius: BorderRadius.only(
                   topRight: Radius.circular(AppConstants.radius10Px),
                   bottomRight: Radius.circular(AppConstants.radius10Px),
                 ),
-                child: _buildImageItem(context, theme, 1, halfSize, imageSize),
+                child: _buildImageItem(
+                    context, theme, 1, halfSize, twoMediaHeight),
               ),
             ),
           ],
@@ -547,7 +578,8 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                           context, theme, 0, halfSize, halfSize),
                     ),
                   ),
-                  Container(height: 1.d, color: theme.surface),
+                  Container(
+                      height: mediaDividerThickness, color: theme.surface),
                   Expanded(
                     child: ClipRRect(
                       borderRadius: BorderRadius.only(
@@ -560,7 +592,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                 ],
               ),
             ),
-            Container(width: 1.d, color: theme.surface),
+            Container(width: mediaDividerThickness, color: theme.surface),
             Expanded(
               child: ClipRRect(
                 borderRadius: BorderRadius.only(
@@ -596,7 +628,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                           context, theme, 0, halfSize, halfSize),
                     ),
                   ),
-                  Container(width: 1.d, color: theme.surface),
+                  Container(width: mediaDividerThickness, color: theme.surface),
                   Expanded(
                     child: ClipRRect(
                       borderRadius: BorderRadius.only(
@@ -609,7 +641,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                 ],
               ),
             ),
-            Container(height: 1.d, color: theme.surface),
+            Container(height: mediaDividerThickness, color: theme.surface),
             Expanded(
               child: Row(
                 children: [
@@ -622,7 +654,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                           context, theme, 2, halfSize, halfSize),
                     ),
                   ),
-                  Container(width: 1.d, color: theme.surface),
+                  Container(width: mediaDividerThickness, color: theme.surface),
                   Expanded(
                     child: ClipRRect(
                       borderRadius: BorderRadius.only(
@@ -815,15 +847,20 @@ class _CreatePostScreenState extends State<CreatePostScreen>
 
   Future<void> _handleImageSelected(XFile image) async {
     if (_selectedMedia.length >= AppConstants.maxPostMediaCount) return;
+    final draftId = DateTime.now().microsecondsSinceEpoch.toString();
 
     final draft = _ComposerMediaDraft(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      id: draftId,
       originalPath: image.path,
       previewPath: image.path,
       uploadPath: image.path,
       type: AppConstants.mediaTypeImage,
       isProcessing: true,
       progress: 0.0,
+      preparedUploadSlot: _preparePostMediaUploadSlot(
+        slotKey: draftId,
+        contentType: 'image/webp',
+      ),
     );
 
     if (mounted) {
@@ -873,29 +910,31 @@ class _CreatePostScreenState extends State<CreatePostScreen>
         await Future.delayed(const Duration(milliseconds: 200));
       }
 
-      if (mounted) {
-        _updateMediaDraft(
-          draft.id,
-          (current) => current.copyWith(
-            uploadPath: compressedFile.path,
-            isProcessing: false,
-            progress: 0.0,
-          ),
-        );
+      if (mounted &&
+          !_updateMediaDraft(
+            draft.id,
+            (current) => current.copyWith(
+              uploadPath: compressedFile.path,
+              isProcessing: false,
+              progress: 0.0,
+            ),
+          )) {
+        _discardUnusedPreparedSlotsIfIdle();
       }
     } catch (_) {
       compressionCompleted = true;
       await progressSubscription.cancel();
       stopwatch.stop();
 
-      if (mounted) {
-        _updateMediaDraft(
-          draft.id,
-          (current) => current.copyWith(
-            isProcessing: false,
-            progress: 0.0,
-          ),
-        );
+      if (mounted &&
+          !_updateMediaDraft(
+            draft.id,
+            (current) => current.copyWith(
+              isProcessing: false,
+              progress: 0.0,
+            ),
+          )) {
+        _discardUnusedPreparedSlotsIfIdle();
       }
     }
   }
@@ -914,13 +953,22 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       return;
     }
 
+    final draftId = DateTime.now().microsecondsSinceEpoch.toString();
     final draft = _ComposerMediaDraft(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      id: draftId,
       originalPath: video.path,
       uploadPath: video.path,
       type: AppConstants.mediaTypeVideo,
       isProcessing: true,
       progress: 0.0,
+      preparedUploadSlot: _preparePostMediaUploadSlot(
+        slotKey: draftId,
+        contentType: 'video/mp4',
+      ),
+      preparedThumbnailUploadSlot: _preparePostThumbnailUploadSlot(
+        slotKey: '${draftId}_thumbnail',
+        contentType: 'image/jpeg',
+      ),
     );
 
     if (mounted) {
@@ -944,7 +992,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
 
       _updateMediaProgress(draft.id, 1.0);
 
-      _updateMediaDraft(
+      if (!_updateMediaDraft(
         draft.id,
         (current) => current.copyWith(
           previewPath: preparedVideo.thumbnailLocalPath ?? current.previewPath,
@@ -957,7 +1005,9 @@ class _CreatePostScreenState extends State<CreatePostScreen>
           isProcessing: false,
           progress: 0.0,
         ),
-      );
+      )) {
+        _discardUnusedPreparedSlotsIfIdle();
+      }
     } catch (error) {
       if (!mounted) return;
 
@@ -970,16 +1020,18 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     }
   }
 
-  void _updateMediaDraft(
+  bool _updateMediaDraft(
     String id,
     _ComposerMediaDraft Function(_ComposerMediaDraft current) update,
   ) {
     final index = _selectedMedia.indexWhere((media) => media.id == id);
-    if (index == -1 || !mounted) return;
+    if (index == -1 || !mounted) return false;
 
     setState(() {
       _selectedMedia[index] = update(_selectedMedia[index]);
     });
+
+    return true;
   }
 
   void _updateMediaProgress(String id, double progress) {
@@ -991,18 +1043,126 @@ class _CreatePostScreenState extends State<CreatePostScreen>
 
   void _removeMedia(int index) {
     if (!mounted) return;
+
+    late final _ComposerMediaDraft removedDraft;
     setState(() {
-      _selectedMedia.removeAt(index);
+      removedDraft = _selectedMedia.removeAt(index);
     });
+
+    _recyclePreparedSlot(
+      removedDraft.preparedUploadSlot,
+      _unusedPreparedMediaSlots,
+    );
+    _recyclePreparedSlot(
+      removedDraft.preparedThumbnailUploadSlot,
+      _unusedPreparedThumbnailSlots,
+    );
+    _discardUnusedPreparedSlotsIfIdle();
   }
 
   void _removeMediaById(String id) {
     final index = _selectedMedia.indexWhere((media) => media.id == id);
     if (index == -1 || !mounted) return;
 
+    late final _ComposerMediaDraft removedDraft;
     setState(() {
-      _selectedMedia.removeAt(index);
+      removedDraft = _selectedMedia.removeAt(index);
     });
+
+    _recyclePreparedSlot(
+      removedDraft.preparedUploadSlot,
+      _unusedPreparedMediaSlots,
+    );
+    _recyclePreparedSlot(
+      removedDraft.preparedThumbnailUploadSlot,
+      _unusedPreparedThumbnailSlots,
+    );
+    _discardUnusedPreparedSlotsIfIdle();
+  }
+
+  PreparedStorageUploadSlot? _preparePostMediaUploadSlot({
+    required String slotKey,
+    required String contentType,
+  }) {
+    return _prepareUploadSlot(
+      pool: _unusedPreparedMediaSlots,
+      contentType: contentType,
+      filePathBuilder: (authId) => CommunityStoragePaths.postDraftMedia(
+        authId: authId,
+        draftId: slotKey,
+      ),
+    );
+  }
+
+  PreparedStorageUploadSlot? _preparePostThumbnailUploadSlot({
+    required String slotKey,
+    required String contentType,
+  }) {
+    return _prepareUploadSlot(
+      pool: _unusedPreparedThumbnailSlots,
+      contentType: contentType,
+      filePathBuilder: (authId) => CommunityStoragePaths.postDraftThumbnail(
+        authId: authId,
+        draftId: slotKey,
+      ),
+    );
+  }
+
+  PreparedStorageUploadSlot? _prepareUploadSlot({
+    required List<PreparedStorageUploadSlot> pool,
+    required String contentType,
+    required String Function(String authId) filePathBuilder,
+  }) {
+    final authId = context.read<AuthViewModel>().appUser?.authId;
+    if (authId == null || authId.isEmpty) {
+      return null;
+    }
+
+    final filePath = filePathBuilder(authId);
+    final index = pool.lastIndexWhere(
+      (slot) => slot.contentType == contentType,
+    );
+    if (index != -1) {
+      return pool.removeAt(index);
+    }
+
+    return PreparedStorageUploadSlot(
+      filePath: filePath,
+      contentType: contentType,
+      reservationFuture: _storageRepository.prepareUpload(
+        bucket: AppConstants.communityStorageBucket,
+        filePath: filePath,
+        contentType: contentType,
+      ),
+    );
+  }
+
+  void _recyclePreparedSlot(
+    PreparedStorageUploadSlot? slot,
+    List<PreparedStorageUploadSlot> pool,
+  ) {
+    if (slot == null || _selectedMedia.isEmpty) {
+      return;
+    }
+
+    pool.add(slot);
+  }
+
+  String _expectedUploadContentTypeForMediaDraft(_ComposerMediaDraft draft) {
+    if (draft.isImage) {
+      return 'image/webp';
+    }
+
+    return 'video/mp4';
+  }
+
+  void _discardUnusedPreparedSlotsIfIdle() {
+    if (_selectedMedia.isNotEmpty) {
+      return;
+    }
+
+    _unusedPreparedMediaSlots.clear();
+    _unusedPreparedThumbnailSlots.clear();
   }
 
   void _requestContentFocus() {
@@ -1040,6 +1200,8 @@ class _ComposerMediaDraft {
   final int? height;
   final bool isProcessing;
   final double progress;
+  final PreparedStorageUploadSlot? preparedUploadSlot;
+  final PreparedStorageUploadSlot? preparedThumbnailUploadSlot;
 
   const _ComposerMediaDraft({
     required this.id,
@@ -1054,6 +1216,8 @@ class _ComposerMediaDraft {
     this.height,
     this.isProcessing = false,
     this.progress = 0.0,
+    this.preparedUploadSlot,
+    this.preparedThumbnailUploadSlot,
   });
 
   bool get isImage => type == AppConstants.mediaTypeImage;
@@ -1069,6 +1233,8 @@ class _ComposerMediaDraft {
     int? height,
     bool? isProcessing,
     double? progress,
+    PreparedStorageUploadSlot? preparedUploadSlot,
+    PreparedStorageUploadSlot? preparedThumbnailUploadSlot,
   }) {
     return _ComposerMediaDraft(
       id: id,
@@ -1083,6 +1249,9 @@ class _ComposerMediaDraft {
       height: height ?? this.height,
       isProcessing: isProcessing ?? this.isProcessing,
       progress: progress ?? this.progress,
+      preparedUploadSlot: preparedUploadSlot ?? this.preparedUploadSlot,
+      preparedThumbnailUploadSlot:
+          preparedThumbnailUploadSlot ?? this.preparedThumbnailUploadSlot,
     );
   }
 }

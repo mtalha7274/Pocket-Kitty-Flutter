@@ -85,8 +85,8 @@ class LinkRichText extends StatelessWidget {
           text: matchedText,
           style: style.copyWith(
             color: theme.link,
-            decoration: TextDecoration.underline,
-            decorationColor: theme.link,
+            fontWeight: FontWeight.bold,
+            decoration: TextDecoration.none,
           ),
           recognizer: TapGestureRecognizer()
             ..onTap = () {

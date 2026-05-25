@@ -49,7 +49,8 @@ Future<void> initializeFirebase() async {
     await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform);
 
-    if (AppConfig.debug) {
+    if (AppConfig.firebaseFunctionsEnvironment ==
+        FirebaseFunctionsEnvironment.local) {
       final String address;
       if (Platform.isAndroid) {
         address = '10.0.2.2';

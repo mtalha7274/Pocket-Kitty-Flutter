@@ -18,7 +18,6 @@ import '../../core/utils/community_video_controller_cache.dart';
 import '../../core/extensions/double.dart';
 import '../../core/extensions/int.dart';
 import '../../core/utils/enums.dart';
-import '../../core/utils/time_utils.dart';
 import '../../core/utils/ui_utils.dart';
 import '../../models/post_models.dart';
 import '../../viewmodels/auth_view_model.dart';
@@ -384,8 +383,8 @@ class _PostCardState extends State<PostCard> {
     final authorName = widget.post.authorName ?? ViewConstants.unknown.tr();
     final authorPhotoUrl = widget.post.authorPhotoUrl;
 
-    final timeAgo = widget.post.createdAt != null
-        ? formatTimeAgo(widget.post.createdAt!)
+    final compactTime = widget.post.createdAt != null
+        ? _formatCompactTimeAgo(widget.post.createdAt!)
         : ViewConstants.unknownTime.tr();
 
     final mediaItems = widget.post.mediaUrls ?? [];
@@ -395,6 +394,15 @@ class _PostCardState extends State<PostCard> {
     final hasTextSection = hasTitle || hasContent;
     final topicName = widget.post.topicName?.trim();
     final hasTopic = topicName != null && topicName.isNotEmpty;
+    final isWorldwidePost = widget.post.locationId == null;
+    final translatedWorldwide = ViewConstants.worldwide.tr();
+    final worldwideLabel =
+        translatedWorldwide.trim().isEmpty ? 'Worldwide' : translatedWorldwide;
+    final locationLabel =
+        widget.post.locationLabel ?? (isWorldwidePost ? worldwideLabel : null);
+    final hasLocation =
+        isWorldwidePost || (locationLabel != null && locationLabel.isNotEmpty);
+    final hasMetadata = hasTopic || hasLocation;
 
     final isUploading = widget.post.isUploading;
 
@@ -416,81 +424,136 @@ class _PostCardState extends State<PostCard> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    GestureDetector(
-                      onTap: () => AppRouter.push(
-                        context,
-                        UserProfileScreen(
-                          id: widget.post.authorId,
-                          name: authorName,
-                          photoUrl: authorPhotoUrl,
-                          authorTier: widget.post.authorTier,
-                        ),
-                      ),
-                      behavior: HitTestBehavior.opaque,
-                      child: Row(
-                        children: [
-                          ProfileAvatar(
-                            url: authorPhotoUrl,
-                            size: 40.d,
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => AppRouter.push(
+                          context,
+                          UserProfileScreen(
+                            id: widget.post.authorId,
+                            name: authorName,
+                            photoUrl: authorPhotoUrl,
+                            authorTier: widget.post.authorTier,
                           ),
-                          SizedBox(width: AppConstants.gap12Px.w),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
+                        ),
+                        behavior: HitTestBehavior.opaque,
+                        child: Row(
+                          children: [
+                            ProfileAvatar(
+                              url: authorPhotoUrl,
+                              size: 40.d,
+                            ),
+                            SizedBox(width: AppConstants.gap12Px.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    authorName,
-                                    overflow: TextOverflow.ellipsis,
-                                    maxLines: 1,
-                                    style: theme.themeData.textTheme.titleSmall
-                                        ?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: theme.primaryText,
-                                    ),
-                                  ),
-                                  UserTierBadge(tier: widget.post.authorTier),
-                                ],
-                              ),
-                              Row(
-                                children: [
-                                  Text(
-                                    hasTopic ? "$timeAgo • " : timeAgo,
-                                    style: theme.themeData.textTheme.bodySmall
-                                        ?.copyWith(
-                                      color: theme.subText,
-                                      fontSize: AppConstants.font12Px.f,
-                                    ),
-                                  ),
-                                  if (hasTopic)
-                                    GestureDetector(
-                                      onTap: () {
-                                        AppRouter.push(
-                                          context,
-                                          const SelectTopicScreen(),
-                                        );
-                                      },
-                                      behavior: HitTestBehavior.opaque,
-                                      child: Text(
-                                        topicName,
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          authorName,
+                                          overflow: TextOverflow.ellipsis,
+                                          maxLines: 1,
+                                          style: theme
+                                              .themeData.textTheme.titleSmall
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                            color: theme.primaryText,
+                                          ),
+                                        ),
+                                      ),
+                                      UserTierBadge(
+                                        tier: widget.post.authorTier,
+                                      ),
+                                      SizedBox(width: AppConstants.gap4Px.w),
+                                      Text(
+                                        '•',
                                         style: theme
                                             .themeData.textTheme.bodySmall
                                             ?.copyWith(
-                                          color: widget.post.topicIsOfficial ==
-                                                  true
-                                              ? theme.primary
-                                              : theme.subText,
-                                          fontWeight: FontWeight.bold,
+                                          color: theme.subText,
                                           fontSize: AppConstants.font12Px.f,
                                         ),
                                       ),
+                                      SizedBox(width: AppConstants.gap4Px.w),
+                                      Text(
+                                        compactTime,
+                                        style: theme
+                                            .themeData.textTheme.bodySmall
+                                            ?.copyWith(
+                                          color: theme.subText,
+                                          fontSize: AppConstants.font12Px.f,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (hasMetadata)
+                                    Wrap(
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      spacing: AppConstants.gap4Px.w,
+                                      runSpacing: AppConstants.gap4Px.h,
+                                      children: [
+                                        if (hasTopic)
+                                          GestureDetector(
+                                            onTap: () {
+                                              AppRouter.push(
+                                                context,
+                                                const SelectTopicScreen(),
+                                              );
+                                            },
+                                            behavior: HitTestBehavior.opaque,
+                                            child: Text(
+                                              topicName,
+                                              style: theme
+                                                  .themeData.textTheme.bodySmall
+                                                  ?.copyWith(
+                                                color: widget.post
+                                                            .topicIsOfficial ==
+                                                        true
+                                                    ? theme.primary
+                                                    : theme.subText,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize:
+                                                    AppConstants.font12Px.f,
+                                              ),
+                                            ),
+                                          ),
+                                        if (hasTopic && hasLocation)
+                                          Text(
+                                            '•',
+                                            style: theme
+                                                .themeData.textTheme.bodySmall
+                                                ?.copyWith(
+                                              color: theme.subText,
+                                              fontSize: AppConstants.font12Px.f,
+                                            ),
+                                          ),
+                                        if (hasLocation)
+                                          Text(
+                                            locationLabel ?? worldwideLabel,
+                                            key: const ValueKey(
+                                              'post_location_chip_label',
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: theme
+                                                .themeData.textTheme.bodySmall
+                                                ?.copyWith(
+                                              color: theme.subText,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: AppConstants.font12Px.f,
+                                            ),
+                                          ),
+                                      ],
                                     ),
                                 ],
                               ),
-                            ],
-                          ),
-                        ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     GestureDetector(
@@ -563,6 +626,26 @@ class _PostCardState extends State<PostCard> {
       },
       child: card,
     );
+  }
+
+  String _formatCompactTimeAgo(DateTime dateTime) {
+    final difference = DateTime.now().difference(dateTime);
+    if (difference.inDays >= 365) {
+      return '${difference.inDays ~/ 365}y';
+    }
+    if (difference.inDays >= 7) {
+      return '${difference.inDays ~/ 7}w';
+    }
+    if (difference.inDays >= 1) {
+      return '${difference.inDays}d';
+    }
+    if (difference.inHours >= 1) {
+      return '${difference.inHours}h';
+    }
+    if (difference.inMinutes >= 1) {
+      return '${difference.inMinutes}m';
+    }
+    return '1m';
   }
 
   bool _isOwnPost(BuildContext context) {
@@ -784,10 +867,11 @@ class _PostCardState extends State<PostCard> {
               primaryActionTitle: ViewConstants.delete,
               secondaryAction: () => AppRouter.pop(context),
               primaryAction: () async {
-                if (widget.post.id == null) return;
+                final postId = widget.post.id;
+                if (postId == null) return;
 
-                final deleted =
-                    await widget.viewModel.deletePost(widget.post.id!);
+                final deleted = await widget.viewModel.deletePost(postId);
+                if (!context.mounted) return;
                 if (deleted) {
                   widget.onPostDeleted?.call();
                 }

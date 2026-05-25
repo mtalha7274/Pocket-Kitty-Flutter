@@ -142,6 +142,8 @@ class _CreatePostScreenState extends State<CreatePostScreen>
     final localMediaItems = <PostMedia>[];
     final mediaUploads = <PostMediaUpload>[];
     final locationId = feedViewModel.createPostLocationId;
+    final selectedLocation =
+        locationId == null ? null : feedViewModel.selectedCommunityLocation;
 
     for (final draft in _selectedMedia) {
       final file = File(draft.uploadPath);
@@ -203,6 +205,10 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       createdAt: DateTime.now(),
       isUploading: true,
       locationId: locationId,
+      countryId: selectedLocation?.countryId,
+      locationCity: selectedLocation?.city,
+      locationCountry: selectedLocation?.country,
+      locationCountryCode: selectedLocation?.countryCode,
     );
 
     final uploadData = {
@@ -535,8 +541,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                     context, theme, 0, halfSize, twoMediaHeight),
               ),
             ),
-            Container(
-                width: mediaDividerThickness, color: theme.surface),
+            Container(width: mediaDividerThickness, color: theme.surface),
             Expanded(
               child: ClipRRect(
                 borderRadius: BorderRadius.only(
@@ -587,8 +592,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                 ],
               ),
             ),
-            Container(
-                width: mediaDividerThickness, color: theme.surface),
+            Container(width: mediaDividerThickness, color: theme.surface),
             Expanded(
               child: ClipRRect(
                 borderRadius: BorderRadius.only(
@@ -624,8 +628,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                           context, theme, 0, halfSize, halfSize),
                     ),
                   ),
-                  Container(
-                      width: mediaDividerThickness, color: theme.surface),
+                  Container(width: mediaDividerThickness, color: theme.surface),
                   Expanded(
                     child: ClipRRect(
                       borderRadius: BorderRadius.only(
@@ -638,8 +641,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                 ],
               ),
             ),
-            Container(
-                height: mediaDividerThickness, color: theme.surface),
+            Container(height: mediaDividerThickness, color: theme.surface),
             Expanded(
               child: Row(
                 children: [
@@ -652,8 +654,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                           context, theme, 2, halfSize, halfSize),
                     ),
                   ),
-                  Container(
-                      width: mediaDividerThickness, color: theme.surface),
+                  Container(width: mediaDividerThickness, color: theme.surface),
                   Expanded(
                     child: ClipRRect(
                       borderRadius: BorderRadius.only(

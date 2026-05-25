@@ -297,9 +297,71 @@ class PostRepository {
         final List<Post> posts = (response as List)
             .map((json) => Post.fromJson(json as Map<String, dynamic>))
             .toList();
-        return posts;
+        return _hydrateMissingPostLocations(posts);
       },
     );
+  }
+
+  Future<List<Post>> _hydrateMissingPostLocations(List<Post> posts) async {
+    final missingLocationIds = posts
+        .where((post) => post.locationId != null && post.locationLabel == null)
+        .map((post) => post.locationId!)
+        .toSet()
+        .toList();
+
+    if (missingLocationIds.isEmpty) {
+      return posts;
+    }
+
+    try {
+      final response = await _supabase
+          .from(AppConstants.locationsTable)
+          .select('id, city, country_id, countries(country, iso2)')
+          .inFilter('id', missingLocationIds);
+
+      final locationsById = <int, Map<String, dynamic>>{};
+      for (final location in response as List) {
+        final locationJson = location as Map<String, dynamic>;
+        final locationId = (locationJson['id'] as num?)?.toInt();
+        if (locationId != null) {
+          locationsById[locationId] = locationJson;
+        }
+      }
+
+      return posts.map((post) {
+        final locationId = post.locationId;
+        if (locationId == null || post.locationLabel != null) {
+          return post;
+        }
+
+        final locationJson = locationsById[locationId];
+        if (locationJson == null) {
+          return post;
+        }
+
+        final countries = locationJson['countries'];
+        final countryJson =
+            countries is Map<String, dynamic> ? countries : null;
+
+        return post.copyWith(
+          countryId: (locationJson['country_id'] as num?)?.toInt(),
+          locationCity: _trimmedString(locationJson['city']),
+          locationCountry: _trimmedString(countryJson?['country']),
+          locationCountryCode: _trimmedString(countryJson?['iso2']),
+        );
+      }).toList();
+    } catch (_) {
+      return posts;
+    }
+  }
+
+  String? _trimmedString(Object? value) {
+    if (value is! String) {
+      return null;
+    }
+
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
   }
 
   Future<DataState<Map<int, Map<String, dynamic>>>> getAuthorsByIds(
@@ -332,7 +394,10 @@ class PostRepository {
                 "*, users!posts_author_id_fkey(name, photo_url), post_likes(count), post_comments(count)")
             .single();
 
-        return Post.fromJson(response);
+        final posts = await _hydrateMissingPostLocations([
+          Post.fromJson(response),
+        ]);
+        return posts.first;
       },
     );
   }
@@ -346,7 +411,10 @@ class PostRepository {
             .eq('id', postId)
             .single();
 
-        return Post.fromJson(response);
+        final posts = await _hydrateMissingPostLocations([
+          Post.fromJson(response),
+        ]);
+        return posts.first;
       },
     );
   }
@@ -363,7 +431,10 @@ class PostRepository {
                 "*, users!posts_author_id_fkey(name, photo_url), post_likes(count), post_comments(count)")
             .single();
 
-        return Post.fromJson(response);
+        final posts = await _hydrateMissingPostLocations([
+          Post.fromJson(response),
+        ]);
+        return posts.first;
       },
     );
   }

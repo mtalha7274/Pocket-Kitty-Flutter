@@ -105,6 +105,16 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(CommunityFeedScreen), findsOneWidget);
+    expect(find.text('Feed'), findsOneWidget);
+    expect(find.text('Fundraiser'), findsOneWidget);
+
+    await tester.tap(find.text('Fundraiser'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Help Milo walk again after emergency surgery'),
+      findsAtLeastNWidgets(1),
+    );
   });
 }
 

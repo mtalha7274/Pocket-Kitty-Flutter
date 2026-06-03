@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import '../../config/theme/fonts.dart';
 import '../../core/utils/enums.dart';
+import '../../features/fundraiser/screens/create_fundraiser_screen.dart';
+import '../../features/fundraiser/screens/fundraiser_feed_screen.dart';
 import '../../models/post_topic_model.dart';
 import '../../models/post_models.dart';
 import '../chat/chats_listing_screen.dart';
@@ -46,12 +48,14 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
   late final NotificationsViewModel _notificationBadgeViewModel;
   late final AuthViewModel _authViewModel;
   late final FeedVideoController _feedVideoController;
+  TabController? _tabController;
   bool _hasLoadedInitialPosts = false;
   bool _isInitialLoad = true;
   bool _hasStartedNotificationBadgeWorker = false;
   bool _isLoadingInitialPosts = false;
   bool _didInitialLoadBeforeAuthReady = false;
   bool _hasRefreshedWithAuthContext = false;
+  int _selectedTabIndex = 0;
 
   @override
   void initState() {
@@ -69,6 +73,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _tabController?.removeListener(_handleTabIndexChanged);
     _feedVideoController.pauseAll();
     _authViewModel.removeListener(_onAuthStateChanged);
     super.dispose();
@@ -83,7 +88,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
   @override
   void activate() {
     super.activate();
-    _feedVideoController.resumeEvaluation();
+    if (_selectedTabIndex == 0) {
+      _feedVideoController.resumeEvaluation();
+    }
   }
 
   @override
@@ -92,7 +99,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
         state == AppLifecycleState.inactive) {
       _feedVideoController.pauseAll();
     } else if (state == AppLifecycleState.resumed) {
-      _feedVideoController.resumeEvaluation();
+      if (_selectedTabIndex == 0) {
+        _feedVideoController.resumeEvaluation();
+      }
     }
   }
 
@@ -158,117 +167,198 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
     await viewModel.loadNewPosts(topic: viewModel.selectedTopic);
   }
 
+  void _bindTabController(TabController controller) {
+    if (_tabController == controller) return;
+
+    _tabController?.removeListener(_handleTabIndexChanged);
+    _tabController = controller;
+    _tabController?.addListener(_handleTabIndexChanged);
+  }
+
+  void _handleTabIndexChanged() {
+    final tabController = _tabController;
+    if (tabController == null || _selectedTabIndex == tabController.index) {
+      return;
+    }
+
+    setState(() {
+      _selectedTabIndex = tabController.index;
+    });
+
+    if (_selectedTabIndex == 0) {
+      _feedVideoController.resumeEvaluation();
+    } else {
+      _feedVideoController.pauseAll();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>().baseTheme;
 
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Consumer<CommunityFeedViewModel>(
-          builder: (context, viewModel, child) {
-            final authViewModel = context.watch<AuthViewModel>();
-            final isAuthLoading =
-                authViewModel.authLoadingState == LoadingState.fetching;
-            final showInitialLoading = _isInitialLoad ||
-                (isAuthLoading && viewModel.posts.isEmpty) ||
-                (viewModel.isLoading && viewModel.posts.isEmpty);
+    return DefaultTabController(
+      length: 2,
+      child: Builder(
+        builder: (tabContext) {
+          _bindTabController(DefaultTabController.of(tabContext));
 
-            return RefreshIndicator(
-              onRefresh: () => _onRefresh(viewModel),
+          return Scaffold(
+            body: SafeArea(
+              bottom: false,
               child: NestedScrollView(
                 floatHeaderSlivers: true,
-                physics: const AlwaysScrollableScrollPhysics(),
                 headerSliverBuilder: (context, innerBoxIsScrolled) {
                   return [
-                    SliverOverlapAbsorber(
-                      handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
-                        context,
+                    _buildFloatingTitleBar(theme),
+                    SliverPersistentHeader(
+                      pinned: true,
+                      delegate: _CommunityTabsHeaderDelegate(
+                        theme: theme,
                       ),
-                      sliver: _buildFeedAppBar(theme, viewModel),
                     ),
                   ];
                 },
-                body: Builder(
-                  builder: (context) {
-                    return NotificationListener<ScrollNotification>(
-                      onNotification: (notification) =>
-                          _handleFeedScrollNotification(
-                        notification,
-                        viewModel,
-                      ),
-                      child: CustomScrollView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        slivers: _buildFeedBodySlivers(
-                          context,
-                          theme,
-                          viewModel,
-                          showInitialLoading: showInitialLoading,
-                        ),
-                      ),
-                    );
-                  },
+                body: TabBarView(
+                  children: [
+                    _buildFeedTab(theme),
+                    const FundraiserFeedScreen(),
+                  ],
                 ),
               ),
-            );
-          },
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () async {
-          final viewModel = context.read<CommunityFeedViewModel>();
-          final result =
-              await AppRouter.push(context, const CreatePostScreen());
-          if (result is Map<String, dynamic>) {
-            final optimisticPost = result['optimisticPost'] as Post;
-            final title = result['title'] as String?;
-            final content = result['content'] as String;
-            final topic = result['topic'] as PostTopicModel?;
-            final mediaUploads =
-                result['mediaUploads'] as List<PostMediaUpload>;
-            final locationId = result['locationId'] as int?;
-
-            viewModel.uploadPostInBackground(
-              optimisticPost: optimisticPost,
-              title: title,
-              content: content,
-              topic: topic,
-              mediaUploads: mediaUploads,
-              locationId: locationId,
-            );
-          }
+            ),
+            floatingActionButton: _buildFloatingActionButton(theme),
+            floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+          );
         },
-        shape: CircleBorder(),
-        backgroundColor: theme.primary,
-        child: Icon(
-          Icons.add,
-          color: theme.white,
-          size: 32.d,
-        ),
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 
-  SliverAppBar _buildFeedAppBar(
-    BaseTheme theme,
-    CommunityFeedViewModel viewModel,
-  ) {
-    final feedHeaderHeight = 100.h;
+  Widget _buildFeedTab(BaseTheme theme) {
+    return Consumer<CommunityFeedViewModel>(
+      builder: (context, viewModel, child) {
+        final authViewModel = context.watch<AuthViewModel>();
+        final isAuthLoading =
+            authViewModel.authLoadingState == LoadingState.fetching;
+        final showInitialLoading = _isInitialLoad ||
+            (isAuthLoading && viewModel.posts.isEmpty) ||
+            (viewModel.isLoading && viewModel.posts.isEmpty);
+
+        return RefreshIndicator(
+          onRefresh: () => _onRefresh(viewModel),
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (notification) => _handleFeedScrollNotification(
+              notification,
+              viewModel,
+            ),
+            child: CustomScrollView(
+              key: const PageStorageKey<String>('community_feed_posts'),
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: _buildFeedBodySlivers(
+                context,
+                theme,
+                viewModel,
+                showInitialLoading: showInitialLoading,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  SliverAppBar _buildFloatingTitleBar(BaseTheme theme) {
+    final titleHeight = 48.h;
 
     return SliverAppBar(
       automaticallyImplyLeading: false,
       primary: false,
-      pinned: false,
       floating: true,
       snap: false,
-      toolbarHeight: feedHeaderHeight,
-      collapsedHeight: feedHeaderHeight,
+      pinned: false,
+      toolbarHeight: titleHeight,
+      collapsedHeight: titleHeight,
       elevation: 0,
+      scrolledUnderElevation: 0,
       backgroundColor: theme.surface,
       surfaceTintColor: Colors.transparent,
       titleSpacing: 0,
-      flexibleSpace: _buildFeedHeader(theme, viewModel),
+      flexibleSpace: SizedBox(
+        height: titleHeight,
+        child: _buildFeedTitleRow(theme),
+      ),
+    );
+  }
+
+  Widget _buildFloatingActionButton(BaseTheme theme) {
+    if (_selectedTabIndex == 1) {
+      return _buildCreateFundraiserFab(theme);
+    }
+
+    return _buildCreatePostFab(theme);
+  }
+
+  Widget _buildCreatePostFab(BaseTheme theme) {
+    return FloatingActionButton(
+      onPressed: _openCreatePost,
+      shape: const CircleBorder(),
+      backgroundColor: theme.primary,
+      child: Icon(
+        Icons.add,
+        color: theme.white,
+        size: 32.d,
+      ),
+    );
+  }
+
+  Future<void> _openCreatePost() async {
+    final viewModel = context.read<CommunityFeedViewModel>();
+    final result = await AppRouter.push(context, const CreatePostScreen());
+    if (result is Map<String, dynamic>) {
+      final optimisticPost = result['optimisticPost'] as Post;
+      final title = result['title'] as String?;
+      final content = result['content'] as String;
+      final topic = result['topic'] as PostTopicModel?;
+      final mediaUploads = result['mediaUploads'] as List<PostMediaUpload>;
+      final locationId = result['locationId'] as int?;
+
+      viewModel.uploadPostInBackground(
+        optimisticPost: optimisticPost,
+        title: title,
+        content: content,
+        topic: topic,
+        mediaUploads: mediaUploads,
+        locationId: locationId,
+      );
+    }
+  }
+
+  Widget _buildCreateFundraiserFab(BaseTheme theme) {
+    return FloatingActionButton(
+      onPressed: _openCreateFundraiser,
+      shape: const CircleBorder(),
+      backgroundColor: theme.primary,
+      child: Icon(
+        Icons.pets,
+        color: theme.white,
+        size: 30.d,
+      ),
+    );
+  }
+
+  Future<void> _openCreateFundraiser() async {
+    final submitted = await AppRouter.push<bool>(
+      context,
+      const CreateFundraiserScreen(),
+    );
+
+    if (!mounted || submitted != true) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Your fundraiser has been submitted for review.'),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
@@ -284,7 +374,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildFeedTitleRow(theme),
             CommunityFeedFilterTile(
               theme: theme,
               isTopicsLoading:
@@ -462,8 +551,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
   }) {
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
     final slivers = <Widget>[
-      SliverOverlapInjector(
-        handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+      SliverToBoxAdapter(
+        child: _buildFeedHeader(theme, viewModel),
       ),
     ];
 
@@ -557,5 +646,134 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
     }
 
     return false;
+  }
+}
+
+class _CommunityTabsHeaderDelegate extends SliverPersistentHeaderDelegate {
+  const _CommunityTabsHeaderDelegate({
+    required this.theme,
+  });
+
+  final BaseTheme theme;
+
+  double get _tabBarHeight => 40.h;
+
+  double get _bottomSpacing => AppConstants.gap12Px.h;
+
+  double get _height => _tabBarHeight + _bottomSpacing;
+
+  @override
+  double get minExtent => _height;
+
+  @override
+  double get maxExtent => _height;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return ColoredBox(
+      color: theme.surface,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: theme.dividerColor),
+              ),
+            ),
+            child: SizedBox(
+              height: _tabBarHeight,
+              child: TabBar(
+                padding: EdgeInsets.zero,
+                labelPadding: EdgeInsets.zero,
+                indicatorPadding: EdgeInsets.zero,
+                indicatorSize: TabBarIndicatorSize.tab,
+                tabAlignment: TabAlignment.fill,
+                dividerColor: Colors.transparent,
+                dividerHeight: 0,
+                indicator: UnderlineTabIndicator(
+                  borderSide: BorderSide(
+                    color: theme.primary,
+                    width: 2.6,
+                  ),
+                  insets: EdgeInsets.zero,
+                ),
+                labelColor: theme.primary,
+                unselectedLabelColor: theme.subText,
+                overlayColor: WidgetStatePropertyAll(theme.overlay),
+                labelStyle: TextStyle(
+                  fontSize: AppConstants.font14Px.f,
+                  fontWeight: FontWeight.w700,
+                ),
+                unselectedLabelStyle: TextStyle(
+                  fontSize: AppConstants.font14Px.f,
+                  fontWeight: FontWeight.w600,
+                ),
+                tabs: const [
+                  Tab(
+                    child: _CommunityTabLabel(
+                      icon: Icons.dynamic_feed_outlined,
+                      label: 'Feed',
+                    ),
+                  ),
+                  Tab(
+                    child: _CommunityTabLabel(
+                      icon: Icons.volunteer_activism_outlined,
+                      label: 'Fundraiser',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          SizedBox(height: _bottomSpacing),
+        ],
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _CommunityTabsHeaderDelegate oldDelegate) {
+    return oldDelegate.theme != theme;
+  }
+}
+
+class _CommunityTabLabel extends StatelessWidget {
+  const _CommunityTabLabel({
+    required this.icon,
+    required this.label,
+  });
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final iconTheme = IconTheme.of(context);
+    final textStyle = DefaultTextStyle.of(context).style;
+
+    return Center(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 19.d,
+            color: iconTheme.color,
+          ),
+          Gap(AppConstants.gap6Px.w),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textStyle,
+          ),
+        ],
+      ),
+    );
   }
 }

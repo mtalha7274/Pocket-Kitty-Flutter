@@ -119,6 +119,7 @@ location,Location
 lostPet,Lost Pet
 funnyMoment,Funny Moment
 createPost,Create Post
+createFundraiser,Create Fundraiser
 postAction,Post
 addHeading,Add heading
 postHeadingHint,Add a title
@@ -161,12 +162,17 @@ deleteCommentDescription,This comment will be permanently removed and cannot be 
 deletePost,Delete Post
 deletePostDescription,Are you sure you want to delete this post? This action cannot be undone.
 hidePost,Hide Post
+hideFundraiser,Hide Fundraiser
 reportPost,Report Post
+reportFundraiser,Report Fundraiser
 reportUser,Report User
 blockUser,Block User
+blockOwner,Block Owner
 blockUserDescription,Are you sure you want to block this user?
+blockOwnerDescription,Are you sure you want to block this fundraiser owner?
 helpUsKeepAppSafe,Help us keep {} safe
 reportPostPrompt,Why are you reporting this post? Choose the option that fits best so we can review it quickly.
+reportFundraiserPrompt,Why are you reporting this fundraiser? Choose the option that fits best so we can review it carefully.
 reportUserPrompt,Why are you reporting this user? Choose the option that fits best so we can review it carefully.
 reportReason,Reason
 reportReasonHint,Tell us why you're reporting this
@@ -186,9 +192,12 @@ submitReport,Submit
 reportSubmittedDescription,Thanks for letting us know. We'll review this report carefully and take action if needed.
 done,Done
 postHidden,Post hidden
+fundraiserHidden,Fundraiser hidden
 postReported,Post reported
+fundraiserReported,Fundraiser reported
 userReported,User reported
 userBlocked,User blocked
+ownerBlocked,Owner blocked
 commentAction,Post
 send,Send
 unknownTime,Unknown time
